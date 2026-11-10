@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A file’s mode is only part of the answer. Connect process credentials, ownership, parent directories, and permission classes before changing access."><meta name="theme-color" content="#f7f5ef"><title>Lesson 05 — Linux Users, Groups, and Permissions</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/lesson.css"><script src="assets/lesson.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to lesson</a><header class="site-header"><a class="brand" href="01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 05</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Lesson sections"><ol><li><a href="#1-the-big-picture-identity--resource--operation"><span>01</span>The big picture: identity + resource + operation</a></li><li><a href="#2-users-uids-groups-and-gids"><span>02</span>Users, UIDs, groups, and GIDs</a></li><li><a href="#3-ownership-and-permissions-on-a-file"><span>03</span>Ownership and permissions on a file</a></li><li><a href="#4-symbolic-and-numeric-chmod"><span>04</span>Symbolic and numeric <code>chmod</code></a></li><li><a href="#5-directory-permissions-the-important-difference"><span>05</span>Directory permissions: the important difference</a></li><li><a href="#6-default-modes-and-umask"><span>06</span>Default modes and <code>umask</code></a></li><li><a href="#7-ownership-chown-chgrp-and-the-primary-group"><span>07</span>Ownership: <code>chown</code>, <code>chgrp</code>, and the primary group</a></li><li><a href="#8-special-permission-bits-setuid-setgid-sticky"><span>08</span>Special permission bits: setuid, setgid, sticky</a></li><li><a href="#9-acls-access-beyond-ownergroupother"><span>09</span>ACLs: access beyond owner/group/other</a></li><li><a href="#10-process-credentials-and-access-beyond-rwx"><span>10</span>Process credentials and access beyond <code>rwx</code></a></li><li><a href="#11-accounts-and-groups-in-real-administration"><span>11</span>Accounts and groups in real administration</a></li><li><a href="#12-three-practical-situations"><span>12</span>Three practical situations</a></li><li><a href="#13-troubleshooting-access-a-repeatable-method"><span>13</span>Troubleshooting access: a repeatable method</a></li><li><a href="#hands-on-practice--safe-experiments"><span>14</span>Hands-on practice — safe experiments</a></li><li><a href="#exercise-1--map-your-identity"><span>15</span>Exercise 1 — Map your identity</a></li><li><a href="#exercise-2--read-real-permission-strings"><span>16</span>Exercise 2 — Read real permission strings</a></li><li><a href="#exercise-3--prepare-your-isolated-laboratory"><span>17</span>Exercise 3 — Prepare your isolated laboratory</a></li><li><a href="#exercise-4--translate-symbolic-and-numeric-modes"><span>18</span>Exercise 4 — Translate symbolic and numeric modes</a></li><li><a href="#exercise-5--test-denied-file-reads"><span>19</span>Exercise 5 — Test denied file reads</a></li><li><a href="#exercise-6--read-vs-traverse-on-directories"><span>20</span>Exercise 6 — Read vs traverse on directories</a></li><li><a href="#exercise-7--delete-a-read-only-file"><span>21</span>Exercise 7 — Delete a read-only file</a></li><li><a href="#exercise-8--observe-how-umask-works"><span>22</span>Exercise 8 — Observe how umask works</a></li><li><a href="#exercise-9--observe-directory-setgid-inheritance"><span>23</span>Exercise 9 — Observe directory setgid inheritance</a></li><li><a href="#exercise-10--diagnose-access-using-the-full-path"><span>24</span>Exercise 10 — Diagnose access using the full path</a></li><li><a href="#self-check-reason-about-permissions"><span>25</span>Self-check: reason about permissions</a></li><li><a href="#command-reference"><span>26</span>Command reference</a></li><li><a href="#five-rules-to-remember"><span>27</span>Five rules to remember</a></li></ol></nav></aside>
+<main id="main"><header class="hero"><div class="eyebrow">05 / Identity &amp; permissions</div><h1>Who can do what?<br><em>Understand the access check.</em></h1><p class="lede">A file’s mode is only part of the answer. Connect process credentials, ownership, parent directories, and permission classes before changing access.</p>
+</header>
+<section class="chapter" aria-labelledby="1-the-big-picture-identity--resource--operation"><div class="chapter-number">SECTION 01</div><h2 id="1-the-big-picture-identity--resource--operation">The big picture: identity + resource + operation</h2><p>Linux is a multi-user operating system. Access is not decided by the human-readable username alone. Each process carries credentials (user and group identities), and filesystem objects carry ownership and permission metadata. When a process attempts an operation, the kernel checks whether its credentials permit that operation <strong>at that location</strong>.</p>
+<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0501-caption">
+<strong class="diagram-title">Who decides whether access is allowed?</strong>
+<div class="vector-scroll" role="region" aria-labelledby="diagram-0501-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 497" width="680" height="497" role="img" aria-labelledby="v-diagram-0501-title v-diagram-0501-desc">
+<title id="v-diagram-0501-title">Who decides whether access is allowed?</title><desc id="v-diagram-0501-desc">Who decides whether access is allowed? Running process UID 1000 (alice) · GIDs 1000, 1002 Operation: read file. Filesystem object Owner UID: 3000 · owning GID: 1002 Mode: rw-r----- 1. Kernel checks Traversable path? Matching class? Other controls? 2. Decision: READ allowed by group bits Group 1002 matches and the group read bit is set. The kernel combines process identity, ownership, path and access rules. Directory traversal and further policy still matter. How an access check works</desc>
+<defs><marker id="v-diagram-0501-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<rect x="20" y="20" width="290" height="115" rx="12" class="v-panel"/><text x="34" y="48" class="v-label" text-anchor="start">Running process</text><text x="34" y="72" class="v-small" text-anchor="start">UID 1000 (alice)</text><text x="34" y="93" class="v-small" text-anchor="start">GIDs 1000, 1002 · read file</text><rect x="370" y="20" width="290" height="115" rx="12" class="v-panel"/><text x="384" y="48" class="v-label" text-anchor="start">Filesystem object</text><text x="384" y="72" class="v-small" text-anchor="start">Owner UID 3000 · GID 1002</text><text x="384" y="93" class="v-small" text-anchor="start">Mode rw-r-----</text><path d="M165 137V235H238" class="v-wire " marker-end="url(#v-diagram-0501-arrow)"/><path d="M515 137V235H442" class="v-wire " marker-end="url(#v-diagram-0501-arrow)"/><path d="M340 170 438 235 340 300 242 235Z" class="v-decision"/><text x="340" y="225" class="v-small" text-anchor="middle">Kernel checks</text><text x="340" y="246" class="v-small" text-anchor="middle">path / class / policy</text><path d="M340 302V363" class="v-wire " marker-end="url(#v-diagram-0501-arrow)"/><rect x="170" y="367" width="340" height="105" rx="12" class="v-core"/><text x="184" y="395" class="v-label" text-anchor="start">READ allowed by group bits</text><text x="184" y="419" class="v-small" text-anchor="start">Group 1002 matches; read bit set.</text><text x="184" y="440" class="v-small" text-anchor="start">Traversal and further policy matter.</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">The kernel combines process identity, ownership, path and access rules. Directory traversal and further policy still matter.</p>
+<figcaption id="diagram-0501-caption">How an access check works</figcaption></figure>
+<p>Example: Alice runs <code>cat /srv/project/report.txt</code>. <code>cat</code> executes as a process with Alice's credentials. Linux resolves every directory in the path, checks that Alice can traverse them, and then checks whether her process can <strong>read</strong> the file. A file may be readable but still inaccessible if a parent directory blocks traversal.</p>
+<p><strong>Distinguish four concepts:</strong> an <em>account</em> identifies a user, a <em>process</em> acts with credentials, an <em>inode</em> records the file's owner/group/mode, and a <em>pathname</em> determines how the process reaches that inode. Other mechanisms (ACLs, capabilities, security modules, filesystem/mount settings) can impose additional rules.</p>
+</section><section class="chapter" aria-labelledby="2-users-uids-groups-and-gids"><div class="chapter-number">SECTION 02</div><h2 id="2-users-uids-groups-and-gids">Users, UIDs, groups, and GIDs</h2><p>A <strong>UID (user ID)</strong> is a numeric identity; a <strong>GID (group ID)</strong> is a numeric group identity. Names such as <code>alice</code> and <code>developers</code> are human-readable representations resolved by the system. A user normally has a <strong>primary group</strong> and zero or more <strong>supplementary groups</strong>.</p>
+<pre><code class="language-bash">whoami        # name associated with your effective user identity
+id            # UID, primary GID, and supplementary groups
+id -u         # numeric effective UID
+id -g         # numeric effective primary GID
+id -G         # numeric group IDs
+id -nG        # group names
+</code></pre>
+<p>Illustrative output:</p>
+<pre><code class="language-text">uid=1000(alice) gid=1000(alice) groups=1000(alice),1002(developers)
+</code></pre>
+<p>Alice is identified by UID <code>1000</code>, with primary GID <code>1000</code>; she also belongs to <code>developers</code> (GID <code>1002</code>). A file with group owner <code>developers</code> may grant her group-based access, provided neither the owner rule nor an applicable ACL changes the result.</p>
+<h3 id="account-information-vs-running-process-credentials">Account information vs running process credentials</h3>
+<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>Stored or held where?</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Account name / UID</td>
+<td>Identity database (local or network)</td>
+<td>Converts names to numeric IDs</td>
+</tr>
+<tr>
+<td>Primary group / supplementary groups</td>
+<td>Account/group database; applied to login session</td>
+<td>Defines possible group memberships</td>
+</tr>
+<tr>
+<td>Real UID/GID</td>
+<td>Process credentials</td>
+<td>Usually original invoking identity</td>
+</tr>
+<tr>
+<td>Effective UID/GID</td>
+<td>Process credentials</td>
+<td>Commonly used for authorization checks</td>
+</tr>
+<tr>
+<td>Supplementary group set</td>
+<td>Process credentials</td>
+<td>Used for group permission matching</td>
+</tr>
+<tr>
+<td>Owner UID/GID</td>
+<td>File inode metadata</td>
+<td>Compared against process credentials</td>
+</tr>
+</tbody>
+</table></div>
+<p>A running session's group list does not necessarily update instantly when an administrator changes group membership; a new login/session may be needed. For basic learning, <code>id</code> shows the identities used by your current shell.</p>
+<h3 id="where-user-and-group-information-comes-from">Where user and group information comes from</h3>
+<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0502-caption">
+<strong class="diagram-title">Account data and process credentials</strong>
+<div class="vector-scroll" role="region" aria-labelledby="diagram-0502-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 343" width="680" height="343" role="img" aria-labelledby="v-diagram-0502-title v-diagram-0502-desc">
+<title id="v-diagram-0502-title">Account data and process credentials</title><desc id="v-diagram-0502-desc">Account data and process credentials 1. Account databases /etc/passwd · /etc/group · /etc/shadow (restricted) Or LDAP / another directory. 2. NSS / login session Name and UID/GID lookup · authentication and setup · group memberships applied. 3. Process credentials Real / effective UID and GID · supplementary groups. Used by kernel checks. Human-readable names map to IDs; running processes carry IDs. Changing account records does not retroactively replace credentials in an already-running process. A new session may be needed for new group membership. Account and identity sources</desc>
+<defs><marker id="v-diagram-0502-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<rect x="20" y="50" width="190" height="150" rx="12" class="v-panel"/><text x="34" y="78" class="v-label" text-anchor="start">Account databases</text><text x="34" y="102" class="v-small" text-anchor="start">/etc/passwd</text><text x="34" y="123" class="v-small" text-anchor="start">/etc/group</text><text x="34" y="144" class="v-small" text-anchor="start">/etc/shadow (restricted)</text><text x="34" y="165" class="v-small" text-anchor="start">or LDAP / directory</text><path d="M212 125H245" class="v-wire " marker-end="url(#v-diagram-0502-arrow)"/><rect x="249" y="50" width="190" height="150" rx="12" class="v-panel"/><text x="263" y="78" class="v-small v-label" text-anchor="start">NSS / login session</text><text x="263" y="102" class="v-small" text-anchor="start">Name → UID/GID lookup</text><text x="263" y="123" class="v-small" text-anchor="start">Authentication / setup</text><text x="263" y="144" class="v-small" text-anchor="start">Apply group membership</text><path d="M441 125H474" class="v-wire " marker-end="url(#v-diagram-0502-arrow)"/><rect x="478" y="50" width="182" height="150" rx="12" class="v-core"/><text x="492" y="78" class="v-small v-label" text-anchor="start">Process credentials</text><text x="492" y="102" class="v-small" text-anchor="start">Real / effective IDs</text><text x="492" y="123" class="v-small" text-anchor="start">Supplementary groups</text><text x="492" y="144" class="v-small" text-anchor="start">Used by kernel checks</text><path d="M20 245H660" class="v-boundary"/><text x="20" y="286" class="v-small" text-anchor="start">Changing account records does not replace live credentials.</text><text x="20" y="316" class="v-small" text-anchor="start">A new login / session may be needed for new group membership.</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">Human-readable names map to IDs; running processes carry IDs. Changing account records does not retroactively replace credentials in an already-running process. A new session may be needed for new group membership.</p>
+<figcaption id="diagram-0502-caption">Account and identity sources</figcaption></figure>
+<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Path or component</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/etc/passwd</code></td>
+<td>Account name, UID, primary GID, home path, login shell; <strong>not normally password hashes</strong></td>
+</tr>
+<tr>
+<td><code>/etc/group</code></td>
+<td>Group name, GID, explicitly listed group members</td>
+</tr>
+<tr>
+<td><code>/etc/shadow</code></td>
+<td>Restricted password-hash and password-aging information for local accounts</td>
+</tr>
+<tr>
+<td>NSS / <code>getent</code></td>
+<td>Resolves account information from configured sources (local files, directory services, etc.)</td>
+</tr>
+<tr>
+<td>PAM</td>
+<td>Framework commonly used during authentication/session setup, distinct from file authorization</td>
+</tr>
+</tbody>
+</table></div>
+<p>A sample <code>/etc/passwd</code> entry:</p>
+<pre><code class="language-text">alice:x:1000:1000:Alice:/home/alice:/bin/bash
+</code></pre>
+<p>Fields are <code>name:password-placeholder:UID:GID:comment:home:shell</code>. The <code>x</code> does <strong>not</strong> contain a plaintext password. Inspect safely:</p>
+<pre><code class="language-bash">getent passwd &quot;$(id -un)&quot;
+getent group &quot;$(id -gn)&quot;
+</code></pre>
+<p><strong>Root and privilege:</strong> UID <code>0</code> is the traditional superuser, which has extensive powers. <code>sudo</code> runs commands with privileges allowed by local policy; it does not mean every user may run every command. Linux also has fine-grained <strong>capabilities</strong>, so privilege is more nuanced than simply “root or not root.” You will not need elevated privileges in this lesson.</p>
+</section><section class="chapter" aria-labelledby="3-ownership-and-permissions-on-a-file"><div class="chapter-number">SECTION 03</div><h2 id="3-ownership-and-permissions-on-a-file">Ownership and permissions on a file</h2><p>Run:</p>
+<pre><code class="language-bash">ls -l /etc/passwd
+stat /etc/passwd
+</code></pre>
+<p>Illustrative <code>ls -l</code> entry:</p>
+<pre><code class="language-text">-rw-r----- 1 alice project 42 Oct 1 10:00 note.txt
+</code></pre>
+<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0503-caption">
+<strong class="diagram-title">Anatomy of a permission listing</strong>
+<div class="vector-scroll" role="region" aria-labelledby="diagram-0503-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 357" width="680" height="357" role="img" aria-labelledby="v-diagram-0503-title v-diagram-0503-desc">
+<title id="v-diagram-0503-title">Anatomy of a permission listing</title><desc id="v-diagram-0503-desc">Anatomy of a permission listing Example: ls -l note.txt -rw-r----- 1 alice project 42 Oct 1 10:00 note.txt Field Meaning File type: - Regular file Owner = u: rw- Read / write Group = g: r-- Read only Others = o: --- No access Following fields Hard-link count · owner · group · size · timestamp · filename Dissecting ls -l</desc>
+<defs><marker id="v-diagram-0503-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<rect x="20" y="20" width="145" height="70" rx="6" class="v-soft"/><text x="92" y="63" class="v-label" text-anchor="middle">-</text><rect x="185" y="20" width="145" height="70" rx="6" class="v-soft"/><text x="257" y="63" class="v-label" text-anchor="middle">rw-</text><rect x="350" y="20" width="145" height="70" rx="6" class="v-soft"/><text x="422" y="63" class="v-label" text-anchor="middle">r--</text><rect x="515" y="20" width="145" height="70" rx="6" class="v-soft"/><text x="587" y="63" class="v-label" text-anchor="middle">---</text><path d="M92 92V145" class="v-wire " marker-end="url(#v-diagram-0503-arrow)"/><rect x="20" y="149" width="145" height="130" rx="12" class="v-panel"/><text x="34" y="180" class="v-small v-label" text-anchor="start">Type</text><text x="34" y="215" class="v-label" text-anchor="start">-</text><text x="34" y="250" class="v-small" text-anchor="start">regular file</text><path d="M257 92V145" class="v-wire " marker-end="url(#v-diagram-0503-arrow)"/><rect x="185" y="149" width="145" height="130" rx="12" class="v-core"/><text x="199" y="180" class="v-small v-label" text-anchor="start">Owner · u</text><text x="199" y="215" class="v-label" text-anchor="start">rw-</text><text x="199" y="250" class="v-small" text-anchor="start">read / write</text><path d="M422 92V145" class="v-wire " marker-end="url(#v-diagram-0503-arrow)"/><rect x="350" y="149" width="145" height="130" rx="12" class="v-panel"/><text x="364" y="180" class="v-small v-label" text-anchor="start">Group · g</text><text x="364" y="215" class="v-label" text-anchor="start">r--</text><text x="364" y="250" class="v-small" text-anchor="start">read only</text><path d="M587 92V145" class="v-wire " marker-end="url(#v-diagram-0503-arrow)"/><rect x="515" y="149" width="145" height="130" rx="12" class="v-focus"/><text x="529" y="180" class="v-small v-label" text-anchor="start">Others · o</text><text x="529" y="215" class="v-label" text-anchor="start">---</text><text x="529" y="250" class="v-small" text-anchor="start">no access</text><text x="20" y="329" class="v-mono" text-anchor="start">Then: link count → owner → group → size → timestamp → filename.</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+
+<figcaption id="diagram-0503-caption">Dissecting ls -l</figcaption></figure>
+<p>Read it left to right: <strong>type</strong> (<code>-</code> regular file; <code>d</code> directory; <code>l</code> symlink), <strong>nine permission characters</strong> (owner, group, others), <strong>hard-link count</strong>, <strong>owner</strong>, <strong>group</strong>, <strong>size</strong>, <strong>timestamp</strong>, <strong>name</strong>. Extra suffixes such as <code>+</code> can indicate an ACL; other security indicators vary by system.</p>
+<p>The three permission classes are:</p>
+<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Display</th>
+<th>Example <code>rw-r-----</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>u</strong> = user/owner</td>
+<td>Characters 2–4</td>
+<td><code>rw-</code>: owner can read and write</td>
+</tr>
+<tr>
+<td><strong>g</strong> = owning group</td>
+<td>Characters 5–7</td>
+<td><code>r--</code>: group may read</td>
+</tr>
+<tr>
+<td><strong>o</strong> = others</td>
+<td>Characters 8–10</td>
+<td><code>---</code>: everyone else denied</td>
+</tr>
+</tbody>
+</table></div>
+<p>The three permission bits are <strong>r</strong> (read), <strong>w</strong> (write), and <strong>x</strong> (execute). Their meaning depends on whether the inode represents a file or directory; see §5.</p>
+<h3 id="how-linux-chooses-the-permission-class">How Linux chooses the permission class</h3>
+<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0504-caption">
+<strong class="diagram-title">Owner, group, or other?</strong>
+<div class="vector-scroll" role="region" aria-labelledby="diagram-0504-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 516" width="680" height="516" role="img" aria-labelledby="v-diagram-0504-title v-diagram-0504-desc">
+<title id="v-diagram-0504-title">Owner, group, or other?</title><desc id="v-diagram-0504-desc">Owner, group, or other? 1. UID matches owner? Yes → use OWNER bits. Stop selecting classes. No → check group membership. 2. Group matches? Yes → use GROUP bits. No → use OTHER bits. For basic mode bits Linux selects one class; it does not add them together. Example: owner --- / other r-- → the owner still cannot read. Owner, group and other selection</desc>
+<defs><marker id="v-diagram-0504-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<path d="M340 20 465 85 340 150 215 85Z" class="v-decision"/><text x="340" y="75" class="v-small" text-anchor="middle">UID matches</text><text x="340" y="96" class="v-small" text-anchor="middle">file owner?</text><path d="M213 85H120V195" class="v-wire " marker-end="url(#v-diagram-0504-arrow)"/><text x="150" y="73" class="v-mono" text-anchor="start">yes</text><rect x="20" y="199" width="210" height="85" rx="12" class="v-core"/><text x="34" y="227" class="v-label" text-anchor="start">Use OWNER bits</text><path d="M467 85H550V175" class="v-wire " marker-end="url(#v-diagram-0504-arrow)"/><text x="491" y="73" class="v-mono" text-anchor="start">no</text><path d="M550 180 655 245 550 310 445 245Z" class="v-decision"/><text x="550" y="235" class="v-small" text-anchor="middle">Group</text><text x="550" y="256" class="v-small" text-anchor="middle">matches?</text><path d="M443 245H340V350" class="v-wire " marker-end="url(#v-diagram-0504-arrow)"/><text x="345" y="232" class="v-mono" text-anchor="start">yes</text><rect x="240" y="354" width="210" height="85" rx="12" class="v-core"/><text x="254" y="382" class="v-label" text-anchor="start">Use GROUP bits</text><path d="M550 312V350" class="v-wire " marker-end="url(#v-diagram-0504-arrow)"/><text x="565" y="340" class="v-mono" text-anchor="start">no</text><rect x="480" y="354" width="180" height="85" rx="12" class="v-focus"/><text x="494" y="382" class="v-label" text-anchor="start">Use OTHER bits</text><text x="20" y="490" class="v-mono" text-anchor="start">One class is selected. Permissions are not added together.</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">For basic mode bits Linux selects one class; it does not add them together. Example: owner --- / other r-- → the owner still cannot read.</p>
+<figcaption id="diagram-0504-caption">Owner, group and other selection</figcaption></figure>
+<p>For the <em>basic permission bits</em>, the decision is <strong>not</strong> “try owner, then group, then other until one allows access.” Instead:</p>
+<ol>
+<li>If the process's relevant UID matches the file owner, the <strong>owner</strong> bits apply.</li>
+<li>Otherwise, if a relevant process GID matches the file's group, the <strong>group</strong> bits apply.</li>
+<li>Otherwise, the <strong>other</strong> bits apply.</li>
+</ol>
+<p><strong>Classes are not cumulative.</strong> If Alice owns a file but its owner bits deny read, she cannot rely on broader <code>group</code> or <code>other</code> bits for that same file. POSIX ACLs extend this simple three-class model (discussed later). A process with elevated privilege can sometimes bypass ordinary DAC checks, subject to other controls.</p>
+</section><section class="chapter" aria-labelledby="4-symbolic-and-numeric-chmod"><div class="chapter-number">SECTION 04</div><h2 id="4-symbolic-and-numeric-chmod">Symbolic and numeric <code>chmod</code></h2><p>The owner (or an appropriately privileged process) can generally change a file's mode with <code>chmod</code>.</p>
+<p><strong>Symbolic syntax:</strong> <code>chmod [u|g|o|a][+|-|=][r|w|x] FILE</code>.</p>
+<pre><code class="language-bash">chmod u+rw note.txt      # add owner read and write
+chmod g+r note.txt       # add group read
+chmod o-rwx note.txt     # remove all other bits
+chmod u=rw,g=r,o= note.txt  # set exactly rw-r-----
+</code></pre>
+<p><strong>Numeric syntax:</strong> each class gets one octal digit, with <code>r=4</code>, <code>w=2</code>, <code>x=1</code>.</p>
+<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Digit</th>
+<th>Bits</th>
+<th>Meaning on regular file</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0</code></td>
+<td><code>---</code></td>
+<td>No access</td>
+</tr>
+<tr>
+<td><code>1</code></td>
+<td><code>--x</code></td>
+<td>Execute only</td>
+</tr>
+<tr>
+<td><code>2</code></td>
+<td><code>-w-</code></td>
+<td>Write only</td>
+</tr>
+<tr>
+<td><code>3</code></td>
+<td><code>-wx</code></td>
+<td>Write and execute</td>
+</tr>
+<tr>
+<td><code>4</code></td>
+<td><code>r--</code></td>
+<td>Read only</td>
+</tr>
+<tr>
+<td><code>5</code></td>
+<td><code>r-x</code></td>
+<td>Read and execute</td>
+</tr>
+<tr>
+<td><code>6</code></td>
+<td><code>rw-</code></td>
+<td>Read and write</td>
+</tr>
+<tr>
+<td><code>7</code></td>
+<td><code>rwx</code></td>
+<td>Read, write, execute</td>
+</tr>
+</tbody>
+</table></div>
+<p>Examples:</p>
+<pre><code class="language-bash">chmod 600 secret.txt     # rw-------
+chmod 640 report.txt     # rw-r-----
+chmod 644 readme.txt     # rw-r--r--
+chmod 700 private_dir    # rwx------
+chmod 755 script.sh      # rwxr-xr-x
+</code></pre>
+<p><strong>Do not automatically use <code>777</code>.</strong> It grants write permission to everyone and commonly creates unnecessary security risk. Also avoid blanket recursive changes such as <code>chmod -R 777 /path</code>.</p>
+</section><section class="chapter" aria-labelledby="5-directory-permissions-the-important-difference"><div class="chapter-number">SECTION 05</div><h2 id="5-directory-permissions-the-important-difference">Directory permissions: the important difference</h2><p>A directory is a mapping of <strong>entry names to filesystem objects</strong>. Its bits control the name lookup and mutation operations, not just the contents of files inside it.</p>
+<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Bit</th>
+<th>On a regular file</th>
+<th>On a directory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>r</code></td>
+<td>Read file contents</td>
+<td>Read/list entry names (e.g., <code>ls names</code>)</td>
+</tr>
+<tr>
+<td><code>w</code></td>
+<td>Modify file contents</td>
+<td>Add, remove, rename entries <strong>with traversal permission</strong></td>
+</tr>
+<tr>
+<td><code>x</code></td>
+<td>Execute as a program (subject to file format and other checks)</td>
+<td><strong>Search/traverse</strong> the directory; resolve a known entry name</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0505-caption">
+<strong class="diagram-title">A directory is not an ordinary file</strong>
+<div class="vector-scroll" role="region" aria-labelledby="diagram-0505-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 437" width="680" height="437" role="img" aria-labelledby="v-diagram-0505-title v-diagram-0505-desc">
+<title id="v-diagram-0505-title">A directory is not an ordinary file</title><desc id="v-diagram-0505-desc">A directory is not an ordinary file Object r w x Regular file Read bytes Modify bytes Execute Directory List names Change entries Traverse Directory: r-- Can see names; cannot traverse files. Directory: --x Cannot list names; can look up known names (file permissions still apply). Directory: -wx Can change entries but cannot list names. Every ancestor needs x to resolve /home/alice/project/file.txt. The same r, w, x bits control different operations. File permissions versus directory permissions</desc>
+<defs><marker id="v-diagram-0505-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<text x="20" y="24" class="v-tag" text-anchor="start">SAME BITS, DIFFERENT OPERATIONS</text><rect x="20" y="50" width="310" height="132" rx="12" class="v-panel"/><text x="34" y="78" class="v-label" text-anchor="start">Regular file</text><text x="34" y="102" class="v-small" text-anchor="start">r: read bytes</text><text x="34" y="123" class="v-small" text-anchor="start">w: modify bytes</text><text x="34" y="144" class="v-small" text-anchor="start">x: execute</text><rect x="350" y="50" width="310" height="132" rx="12" class="v-core"/><text x="364" y="78" class="v-label" text-anchor="start">Directory</text><text x="364" y="102" class="v-small" text-anchor="start">r: list names</text><text x="364" y="123" class="v-small" text-anchor="start">w: change entries</text><text x="364" y="144" class="v-small" text-anchor="start">x: traverse</text><path d="M20 272V260H70L84 272H200V360H20Z" class="v-file"/><text x="34" y="303" class="v-label" text-anchor="start">r--</text><text x="34" y="327" class="v-small" text-anchor="start">See names only</text><path d="M250 272V260H300L314 272H430V360H250Z" class="v-file"/><text x="264" y="303" class="v-label" text-anchor="start">--x</text><text x="264" y="327" class="v-small" text-anchor="start">Known-name lookup</text><path d="M480 272V260H530L544 272H660V360H480Z" class="v-file"/><text x="494" y="303" class="v-label" text-anchor="start">-wx</text><text x="494" y="327" class="v-small" text-anchor="start">Change entries</text><text x="20" y="231" class="v-tag" text-anchor="start">DIRECTORY EXAMPLES</text><text x="20" y="407" class="v-mono" text-anchor="start">Every ancestor needs x: /home/alice/project/file.txt</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">Every ancestor needs x to resolve /home/alice/project/file.txt. The same r, w, x bits control different operations.</p>
+<figcaption id="diagram-0505-caption">File permissions versus directory permissions</figcaption></figure>
+<p>A few non-obvious consequences:</p>
+<ul>
+<li>A directory with <code>--x</code> but no <code>r</code> can allow access to <strong>known filenames</strong>, assuming permissions elsewhere allow it, without permitting a name listing.</li>
+<li>A directory with <code>r--</code> but no <code>x</code> can expose entry names but prevent normal traversal and metadata access through those names.</li>
+<li>Accessing <code>/home/alice/project/data.txt</code> requires <code>x</code> on <strong>each</strong> directory in the path (including <code>/</code>, <code>/home</code>, <code>/home/alice</code>, <code>/home/alice/project</code>).</li>
+<li>Deleting or renaming a file normally depends mainly on <code>w+x</code> on its parent directory, <strong>not</strong> whether the file's own mode has <code>w</code>. Sticky directories, mount rules, ACLs, and filesystem attributes can add restrictions.</li>
+</ul>
+<pre><code class="language-bash">ls -ld / /home &quot;$HOME&quot; /tmp   # inspect directory itself
+namei -l &quot;$HOME/somefile&quot;     # if installed: inspect each path component
+</code></pre>
+<h3 id="a-file-can-be-readable-but-unreachable">A file can be readable but unreachable</h3>
+<p>Suppose <code>report.txt</code> has <code>644</code>, but <code>/home/alice/private</code> has <code>700</code>. Bob cannot open <code>/home/alice/private/report.txt</code> despite the file's <code>other</code> read bit: he cannot traverse the private directory. Diagnosing <code>Permission denied</code> requires looking at the <strong>whole path</strong>, not only the final file.</p>
+</section><section class="chapter" aria-labelledby="6-default-modes-and-umask"><div class="chapter-number">SECTION 06</div><h2 id="6-default-modes-and-umask">Default modes and <code>umask</code></h2><p>New objects receive permission bits based on the <strong>mode requested by the creating program</strong>, then filtered by the process's <code>umask</code> (and potentially ACL rules). Common programs request <code>666</code> for new regular files (no executable bits by default) and <code>777</code> for new directories.</p>
+<p><strong>Important formula:</strong> <code>result = requested_mode &amp; ~umask</code>, evaluated bitwise. This is <strong>not generally ordinary arithmetic subtraction</strong>.</p>
+<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0506-caption">
+<strong class="diagram-title">Creating files: requested mode AND NOT umask</strong>
+<div class="vector-scroll" role="region" aria-labelledby="diagram-0506-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 464" width="680" height="464" role="img" aria-labelledby="v-diagram-0506-title v-diagram-0506-desc">
+<title id="v-diagram-0506-title">Creating files: requested mode AND NOT umask</title><desc id="v-diagram-0506-desc">Creating files: requested mode AND NOT umask Object Requested umask 022 removes Actual mode File 666 · rw-rw-rw- Group write · other write 644 · rw-r--r-- Directory 777 · rwxrwxrwx Group write · other write 755 · rwxr-xr-x Example assumes no default ACL. Bitwise formula: requested &amp; ~umask . Regular files normally do not request x by default. umask changes only NEW objects; it never rewrites existing modes. How umask filters requested bits</desc>
+<defs><marker id="v-diagram-0506-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<text x="20" y="24" class="v-tag" text-anchor="start">REQUESTED MODE</text><text x="265" y="24" class="v-tag" text-anchor="start">REMOVE MASKED BITS</text><text x="510" y="24" class="v-tag" text-anchor="start">ACTUAL MODE</text><rect x="20" y="50" width="170" height="100" rx="12" class="v-panel"/><text x="34" y="78" class="v-label" text-anchor="start">File</text><text x="34" y="102" class="v-small" text-anchor="start">666</text><text x="34" y="123" class="v-small" text-anchor="start">rw-rw-rw-</text><path d="M192 100H243" class="v-wire " marker-end="url(#v-diagram-0506-arrow)"/><rect x="247" y="50" width="180" height="100" rx="12" class="v-focus"/><text x="261" y="78" class="v-label" text-anchor="start">umask 022</text><text x="261" y="102" class="v-small" text-anchor="start">Remove group write</text><text x="261" y="123" class="v-small" text-anchor="start">Remove other write</text><path d="M429 100H480" class="v-wire " marker-end="url(#v-diagram-0506-arrow)"/><rect x="484" y="50" width="176" height="100" rx="12" class="v-core"/><text x="498" y="78" class="v-label" text-anchor="start">644</text><text x="498" y="102" class="v-small" text-anchor="start">rw-r--r--</text><rect x="20" y="225" width="170" height="100" rx="12" class="v-panel"/><text x="34" y="253" class="v-label" text-anchor="start">Directory</text><text x="34" y="277" class="v-small" text-anchor="start">777</text><text x="34" y="298" class="v-small" text-anchor="start">rwxrwxrwx</text><path d="M192 275H243" class="v-wire " marker-end="url(#v-diagram-0506-arrow)"/><rect x="247" y="225" width="180" height="100" rx="12" class="v-focus"/><text x="261" y="253" class="v-label" text-anchor="start">umask 022</text><text x="261" y="277" class="v-small" text-anchor="start">Remove group write</text><text x="261" y="298" class="v-small" text-anchor="start">Remove other write</text><path d="M429 275H480" class="v-wire " marker-end="url(#v-diagram-0506-arrow)"/><rect x="484" y="225" width="176" height="100" rx="12" class="v-core"/><text x="498" y="253" class="v-label" text-anchor="start">755</text><text x="498" y="277" class="v-small" text-anchor="start">rwxr-xr-x</text><rect x="20" y="370" width="640" height="70" rx="8" class="v-soft"/><text x="340" y="412" class="v-mono" text-anchor="middle">requested &amp; ~umask — bitwise, not subtraction</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">Example assumes no default ACL. Bitwise formula: <code>requested &amp; ~umask</code>. Regular files normally do not request x by default. umask changes only NEW objects; it never rewrites existing modes.</p>
+<figcaption id="diagram-0506-caption">How umask filters requested bits</figcaption></figure>
+<p>With a typical <code>umask 022</code>:</p>
+<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>New object</th>
+<th style="text-align:right">Requested</th>
+<th style="text-align:right">Mask</th>
+<th style="text-align:right">Typical result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Regular file</td>
+<td style="text-align:right"><code>666</code></td>
+<td style="text-align:right"><code>022</code></td>
+<td style="text-align:right"><code>644</code> (<code>rw-r--r--</code>)</td>
+</tr>
+<tr>
+<td>Directory</td>
+<td style="text-align:right"><code>777</code></td>
+<td style="text-align:right"><code>022</code></td>
+<td style="text-align:right"><code>755</code> (<code>rwxr-xr-x</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>With <code>umask 077</code>, typical results are <code>600</code> and <code>700</code>. A process can request a more restrictive mode than <code>666</code> or <code>777</code>, and default ACLs can change the result. <code>umask</code> affects <strong>future creation</strong>, not existing files. A shell's umask is inherited by processes it starts unless changed.</p>
+<pre><code class="language-bash">umask       # current mask
+umask -S    # symbolic display in many shells
+</code></pre>
+</section><section class="chapter" aria-labelledby="7-ownership-chown-chgrp-and-the-primary-group"><div class="chapter-number">SECTION 07</div><h2 id="7-ownership-chown-chgrp-and-the-primary-group">Ownership: <code>chown</code>, <code>chgrp</code>, and the primary group</h2><p>An inode stores an owner UID and owning GID. Changing permissions (<code>chmod</code>) is different from changing ownership:</p>
+<pre><code class="language-bash">chown alice report.txt          # change owner (usually needs privilege)
+chown alice:project report.txt  # change owner and group
+chgrp project report.txt        # change owning group, if permitted
+</code></pre>
+<p>Ordinary users generally cannot arbitrarily change a file's owner. On Linux they may change the group of a file they own to a group they belong to, subject to filesystem and security policy. New files typically receive the creating process's filesystem group ID; directories with the <strong>setgid</strong> bit can instead cause new entries to inherit the directory's group.</p>
+<p><strong>Practical scenario:</strong> In a shared application folder, a group <code>project</code> owns the files and the directory is setgid so newly created files inherit <code>project</code>. The <em>group mode</em> or ACL still determines whether collaborators can read/write them; setgid alone does not guarantee group write access.</p>
+</section><section class="chapter" aria-labelledby="8-special-permission-bits-setuid-setgid-sticky"><div class="chapter-number">SECTION 08</div><h2 id="8-special-permission-bits-setuid-setgid-sticky">Special permission bits: setuid, setgid, sticky</h2><p>Beyond ordinary <code>rwx</code>, Unix-style filesystems provide three special bits.</p>
+<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0507-caption">
+<strong class="diagram-title">Special bits: setuid, setgid, sticky</strong>
+<div class="vector-scroll" role="region" aria-labelledby="diagram-0507-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 475" width="680" height="475" role="img" aria-labelledby="v-diagram-0507-title v-diagram-0507-desc">
+<title id="v-diagram-0507-title">Special bits: setuid, setgid, sticky</title><desc id="v-diagram-0507-desc">Special bits: setuid, setgid, sticky setuid · 4xxx On executable files, effective UID can become the file owner on exec. Mode letter: s or S. setgid · 2xxx On a directory, new entries commonly inherit the directory group. Mode letter: s or S. sticky · 1xxx On shared directories, restrict removal / rename of other users’ entries. Mode letter: t or T. Three additional mode bits change behavior under specific conditions. Common example: /tmp is often mode 1777 → drwxrwxrwt. Special mode bits illustrated</desc>
+<defs><marker id="v-diagram-0507-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<rect x="20" y="30" width="200" height="250" rx="12" class="v-panel"/><text x="36" y="64" class="v-label" text-anchor="start">setuid</text><text x="36" y="112" class="v-root" text-anchor="start">4xxx</text><text x="36" y="160" class="v-small" text-anchor="start">Executable files:</text><text x="36" y="184" class="v-small" text-anchor="start">effective UID can</text><text x="36" y="208" class="v-small" text-anchor="start">become file owner.</text><text x="36" y="232" class="v-small" text-anchor="start">Mode: s or S</text><rect x="240" y="30" width="200" height="250" rx="12" class="v-core"/><text x="256" y="64" class="v-label" text-anchor="start">setgid</text><text x="256" y="112" class="v-root" text-anchor="start">2xxx</text><text x="256" y="160" class="v-small" text-anchor="start">Directories:</text><text x="256" y="184" class="v-small" text-anchor="start">new entries commonly</text><text x="256" y="208" class="v-small" text-anchor="start">inherit directory group.</text><text x="256" y="232" class="v-small" text-anchor="start">Mode: s or S</text><rect x="460" y="30" width="200" height="250" rx="12" class="v-panel"/><text x="476" y="64" class="v-label" text-anchor="start">sticky</text><text x="476" y="112" class="v-root" text-anchor="start">1xxx</text><text x="476" y="160" class="v-small" text-anchor="start">Shared directories:</text><text x="476" y="184" class="v-small" text-anchor="start">restrict removal / rename</text><text x="476" y="208" class="v-small" text-anchor="start">of others’ entries.</text><text x="476" y="232" class="v-small" text-anchor="start">Mode: t or T</text><path d="M20 362V350H70L84 362H260V450H20Z" class="v-file"/><text x="34" y="393" class="v-label" text-anchor="start">/tmp</text><text x="34" y="417" class="v-small" text-anchor="start">Often mode 1777</text><path d="M262 400H355" class="v-wire " marker-end="url(#v-diagram-0507-arrow)"/><text x="380" y="408" class="v-mono" text-anchor="start">drwxrwxrwt</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">Three additional mode bits change behavior under specific conditions. Common example: /tmp is often mode 1777 → drwxrwxrwt.</p>
+<figcaption id="diagram-0507-caption">Special mode bits illustrated</figcaption></figure>
+<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Bit</th>
+<th>Typical location</th>
+<th>Effect</th>
+<th>Mode display</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>setuid</strong> (<code>4xxx</code>)</td>
+<td>Executable file</td>
+<td>On supported executions, changes effective UID to the file owner</td>
+<td><code>s</code>/<code>S</code> in owner execute place</td>
+</tr>
+<tr>
+<td><strong>setgid</strong> (<code>2xxx</code>)</td>
+<td>Executable or directory</td>
+<td>Executable: changes effective GID under applicable rules; directory: new children normally inherit its group</td>
+<td><code>s</code>/<code>S</code> in group execute place</td>
+</tr>
+<tr>
+<td><strong>sticky</strong> (<code>1xxx</code>)</td>
+<td>Shared writable directory</td>
+<td>Restricts removal/rename of entries to authorized owners or privileged processes</td>
+<td><code>t</code>/<code>T</code> in other execute place</td>
+</tr>
+</tbody>
+</table></div>
+<p>Example: <code>drwxrwxrwt</code> corresponds to a shared writable directory with the sticky bit (<code>1777</code>), as <code>/tmp</code> commonly is. The sticky bit prevents unrelated users from deleting each other's entries even though the directory is writable to all.</p>
+<p>Uppercase <code>S</code> or <code>T</code> means the corresponding execute/search bit is absent. Setuid/setgid on executable files have security implications and can be ignored or restricted in some contexts (e.g., <code>nosuid</code> mounts); do not practice making privileged executables in this lesson.</p>
+<p>A safe personal directory experiment:</p>
+<pre><code class="language-bash">mkdir team-dir
+chmod g+s team-dir
+ls -ld team-dir
+</code></pre>
+</section><section class="chapter" aria-labelledby="9-acls-access-beyond-ownergroupother"><div class="chapter-number">SECTION 09</div><h2 id="9-acls-access-beyond-ownergroupother">ACLs: access beyond owner/group/other</h2><p>The traditional mode model has only one owner, one owning group, and one <code>other</code> class. <strong>POSIX Access Control Lists (ACLs)</strong> can allow named users or groups different access rights without changing the file's owner.</p>
+<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0508-caption">
+<strong class="diagram-title">ACL: named entries and an effective mask</strong>
+<div class="vector-scroll" role="region" aria-labelledby="diagram-0508-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 323" width="680" height="323" role="img" aria-labelledby="v-diagram-0508-title v-diagram-0508-desc">
+<title id="v-diagram-0508-title">ACL: named entries and an effective mask</title><desc id="v-diagram-0508-desc">ACL: named entries and an effective mask Illustrative ACL entry Permissions owner alice rw- group project r-- user bob rw- mask r-- other --- Mask limits effective access bob requests rw-; mask allows r--; effective access is r--. Extended permissions support identities outside the three basic classes. Inspect with getfacl : group bits in ls -l may represent the ACL mask, not the raw group entry. The mask also limits the owning group, but not owner or other. ACL and effective mask</desc>
+<defs><marker id="v-diagram-0508-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<rect x="20" y="25" width="260" height="220" rx="12" class="v-panel"/><text x="34" y="53" class="v-label" text-anchor="start">Illustrative ACL</text><text x="34" y="77" class="v-small" text-anchor="start">owner alice   rw-</text><text x="34" y="98" class="v-small" text-anchor="start">group project r--</text><text x="34" y="119" class="v-small" text-anchor="start">user bob      rw-</text><text x="34" y="140" class="v-small" text-anchor="start">mask          r--</text><text x="34" y="161" class="v-small" text-anchor="start">other         ---</text><path d="M282 135H338" class="v-wire " marker-end="url(#v-diagram-0508-arrow)"/><rect x="342" y="25" width="318" height="130" rx="12" class="v-core"/><text x="356" y="53" class="v-label" text-anchor="start">Mask limits effective access</text><text x="356" y="77" class="v-small" text-anchor="start">bob requests rw-</text><text x="356" y="98" class="v-small" text-anchor="start">mask permits r--</text><text x="356" y="119" class="v-small" text-anchor="start">effective access: r--</text><path d="M342 191H660" class="v-boundary"/><text x="342" y="230" class="v-mono" text-anchor="start">Inspect with getfacl.</text><text x="342" y="262" class="v-small" text-anchor="start">ls -l group bits may show the mask,</text><text x="342" y="287" class="v-small" text-anchor="start">not the raw owning-group entry.</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">Extended permissions support identities outside the three basic classes. Inspect with <code>getfacl</code>: group bits in ls -l may represent the ACL mask, not the raw group entry. The mask also limits the owning group, but not owner or other.</p>
+<figcaption id="diagram-0508-caption">ACL and effective mask</figcaption></figure>
+<p>For instance, a file could give <code>alice</code> read/write, the <code>project</code> group read, and explicitly give <code>bob</code> read. ACLs can include a <strong>mask</strong> that limits the effective permissions of named users, named groups, and the owning group. The owner and other entries are not limited by that ACL mask.</p>
+<pre><code class="language-bash">getfacl report.txt                   # inspect ACL, when installed
+setfacl -m u:bob:r-- report.txt     # illustrative: grant named user read
+setfacl -m u:bob:- report.txt       # illustrative: remove their read/write/execute
+setfacl -x u:bob report.txt         # illustrative: remove the named entry
+</code></pre>
+<p>Commands involving <code>bob</code> are <strong>examples</strong>, not practice instructions: that user may not exist on your system. Modifying the ACL mask or using <code>chmod</code> can change ACL effective permissions unexpectedly. <strong>Default ACLs</strong> on directories can influence permissions inherited by new children. Some systems or filesystems lack POSIX ACL support or these utilities.</p>
+</section><section class="chapter" aria-labelledby="10-process-credentials-and-access-beyond-rwx"><div class="chapter-number">SECTION 10</div><h2 id="10-process-credentials-and-access-beyond-rwx">Process credentials and access beyond <code>rwx</code></h2><p>A program's ability to read a file is tied to the credentials of the <strong>running process</strong>, not to the name of its executable. A web server, shell, and scheduled task might execute the same binary with different users and therefore different access. <code>sudo</code> changes the execution context according to configured rules; it does not modify a file's permissions.</p>
+<p>Examples of additional restrictions to remember:</p>
+<ul>
+<li><strong>Mount options:</strong> a read-only mount blocks writes even if a file is mode <code>777</code>; <code>noexec</code> and <code>nosuid</code> affect execution-related behavior.</li>
+<li><strong>SELinux or AppArmor:</strong> security policy can deny access beyond traditional mode bits.</li>
+<li><strong>Filesystem ACLs and attributes:</strong> named entries, immutability, and similar features may impose restrictions.</li>
+<li><strong>Path permissions:</strong> missing <code>x</code> on a parent directory blocks pathname resolution.</li>
+<li><strong>Container/user namespaces:</strong> numeric identities and privilege boundaries can be mapped or restricted.</li>
+</ul>
+<p>Do not treat permissive <code>chmod</code> as a universal fix for <code>Permission denied</code>. Check the specific operation and where the denial occurs.</p>
+</section><section class="chapter" aria-labelledby="11-accounts-and-groups-in-real-administration"><div class="chapter-number">SECTION 11</div><h2 id="11-accounts-and-groups-in-real-administration">Accounts and groups in real administration</h2><p>Users aren't necessarily humans. Services commonly run under <strong>dedicated service accounts</strong> (for example, a database process may run under a database-specific UID). Giving each service a separate identity limits accidental access to unrelated files. The process's UID/GID—not the name of the application—determines its ordinary filesystem privileges.</p>
+<p>Common administrative commands (reference only; <strong>do not run</strong> in this lesson):</p>
+<pre><code class="language-bash">sudo useradd -m analyst       # create a local account and home directory
+sudo passwd analyst           # set/change local password
+sudo groupadd analytics       # create a group
+sudo usermod -aG analytics analyst  # append a supplementary group
+sudo userdel analyst          # delete account; options affect home removal
+</code></pre>
+<p>The <code>-a</code> in <code>usermod -aG</code> matters: using <code>-G</code> without <code>-a</code> can replace the user's supplementary group list. Actual administrative tooling and defaults vary across distributions; Debian-based systems also provide <code>adduser</code> wrappers. Check existing accounts with <code>getent passwd</code> and <code>getent group</code> rather than assuming only local text files are used.</p>
+<h3 id="authentication-authorization-and-escalation-are-different">Authentication, authorization, and escalation are different</h3>
+<ul>
+<li><strong>Authentication:</strong> establish who you are (e.g. password or SSH public-key authentication).</li>
+<li><strong>Authorization:</strong> decide whether the authenticated process is allowed to perform an operation (e.g. directory <code>x</code>, file <code>r</code>, ACL, security policy).</li>
+<li><strong>Privilege escalation:</strong> run a specific operation with additional authority (e.g. <code>sudo</code> if permitted by policy).</li>
+</ul>
+<p><code>sudo</code> policies are frequently defined through <code>/etc/sudoers</code> and <code>/etc/sudoers.d/</code>. These are not file permissions on your target file; they govern <em>who may execute which commands as which identity</em>. Administrators should edit sudoers rules with <code>visudo</code> rather than blindly overwriting policy files.</p>
+</section><section class="chapter" aria-labelledby="12-three-practical-situations"><div class="chapter-number">SECTION 12</div><h2 id="12-three-practical-situations">Three practical situations</h2><h3 id="situation-a--a-shared-project-directory">Situation A — A shared project directory</h3>
+<p>Suppose <code>alice</code> and <code>bob</code> are members of group <code>project</code>. A project directory can be owned by <code>alice:project</code>, grant group members traversal and modification, and have the setgid bit to keep new content in the group:</p>
+<pre><code class="language-bash"># Administrator-configured example, not a practice task:
+# chgrp project /srv/team
+# chmod 2770 /srv/team
+# ls -ld /srv/team
+# drwxrws--- alice project /srv/team
+</code></pre>
+<p>The leading <code>2</code> enables setgid on the directory. New items generally inherit group <code>project</code>, but their <em>permissions</em> still depend on how they were created, umask, and possibly default ACLs. If members need group write access to new files, a suitable group-friendly umask or default ACL is also necessary. Every parent directory must also be traversable by intended users.</p>
+<h3 id="situation-b--ssh-private-keys">Situation B — SSH private keys</h3>
+<p>Your SSH client and server commonly enforce restrictions above normal filesystem DAC checks. A typical secure setup is:</p>
+<pre><code class="language-text">~/.ssh/                 700    owner-only access
+~/.ssh/id_ed25519       600    private key; never share
+~/.ssh/authorized_keys  600    authorized public-key list (server side)
+</code></pre>
+<p>These modes are common safe defaults, not universal requirements for every SSH implementation. Public keys such as <code>id_ed25519.pub</code> are not secret. Making a private key world-readable is unsafe; some SSH clients reject overly permissive private-key files.</p>
+<h3 id="situation-c--a-container-or-service-cannot-write-a-volume">Situation C — A container or service cannot write a volume</h3>
+<p>The container process might run as UID <code>1001</code>, while a bind-mounted host directory is owned by UID <code>1000</code> and mode <code>700</code>. Even if the usernames appear similar, numeric IDs and ID mapping matter. Check the container's effective UID/GIDs, the host object's owner/group, mount flags, and any container-specific security settings. Prefer a deliberate UID/group mapping or targeted filesystem permissions over <code>chmod 777</code>.</p>
+<h3 id="symbolic-links-and-access-checks">Symbolic links and access checks</h3>
+<p>A symbolic link has its own inode and stores a target pathname. When opening the target, Linux follows the link and checks <strong>the target and every traversed directory</strong>, not typically the displayed <code>lrwxrwxrwx</code> mode of the symlink itself. Removing a symlink normally removes the link's directory entry, not the target file. Link handling can additionally be restricted in security-sensitive directories.</p>
+</section><section class="chapter" aria-labelledby="13-troubleshooting-access-a-repeatable-method"><div class="chapter-number">SECTION 13</div><h2 id="13-troubleshooting-access-a-repeatable-method">Troubleshooting access: a repeatable method</h2><figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0509-caption">
+<strong class="diagram-title">Debug Permission denied methodically</strong>
+<div class="vector-scroll" role="region" aria-labelledby="diagram-0509-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 570" width="680" height="570" role="img" aria-labelledby="v-diagram-0509-title v-diagram-0509-desc">
+<title id="v-diagram-0509-title">Debug Permission denied methodically</title><desc id="v-diagram-0509-desc">Debug Permission denied methodically 1. What operation? Read / write / execute / delete. 2. Which process? UID, GID and supplementary groups. 3. Which pathname? x on every ancestor; namei -l. 4. Which inode? Owner, group, mode; ls -l; stat. 5. Other restrictions? ACL, read-only mount, SELinux / AppArmor. A missing read or write bit is only one possible cause. Fix the narrowest justified cause, not chmod 777. Permission denied troubleshooting</desc>
+<defs><marker id="v-diagram-0509-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<circle cx="49" cy="61" r="22" class="v-core"/><text x="49" y="67" class="v-label" text-anchor="middle">1</text><rect x="100" y="20" width="560" height="82" rx="12" class="v-panel"/><text x="114" y="48" class="v-label" text-anchor="start">What operation?</text><text x="114" y="72" class="v-small" text-anchor="start">Read / write / execute / delete</text><path d="M49 85V144" class="v-wire " marker-end="url(#v-diagram-0509-arrow)"/><circle cx="49" cy="171" r="22" class="v-core"/><text x="49" y="177" class="v-label" text-anchor="middle">2</text><rect x="100" y="130" width="560" height="82" rx="12" class="v-panel"/><text x="114" y="158" class="v-label" text-anchor="start">Which process?</text><text x="114" y="182" class="v-small" text-anchor="start">UID, GID, supplementary groups</text><path d="M49 195V254" class="v-wire " marker-end="url(#v-diagram-0509-arrow)"/><circle cx="49" cy="281" r="22" class="v-core"/><text x="49" y="287" class="v-label" text-anchor="middle">3</text><rect x="100" y="240" width="560" height="82" rx="12" class="v-panel"/><text x="114" y="268" class="v-label" text-anchor="start">Which pathname?</text><text x="114" y="292" class="v-small" text-anchor="start">x on every ancestor; namei -l</text><path d="M49 305V364" class="v-wire " marker-end="url(#v-diagram-0509-arrow)"/><circle cx="49" cy="391" r="22" class="v-core"/><text x="49" y="397" class="v-label" text-anchor="middle">4</text><rect x="100" y="350" width="560" height="82" rx="12" class="v-panel"/><text x="114" y="378" class="v-label" text-anchor="start">Which inode?</text><text x="114" y="402" class="v-small" text-anchor="start">Owner / group / mode; ls -l; stat</text><path d="M49 415V474" class="v-wire " marker-end="url(#v-diagram-0509-arrow)"/><circle cx="49" cy="501" r="22" class="v-core"/><text x="49" y="507" class="v-label" text-anchor="middle">5</text><rect x="100" y="460" width="560" height="82" rx="12" class="v-panel"/><text x="114" y="488" class="v-label" text-anchor="start">Other restrictions?</text><text x="114" y="512" class="v-small" text-anchor="start">ACL, read-only mount, SELinux / AppArmor</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">A missing read or write bit is only one possible cause. Fix the narrowest justified cause, not chmod 777.</p>
+<figcaption id="diagram-0509-caption">Permission denied troubleshooting</figcaption></figure>
+<ol>
+<li><strong>Identify the operation.</strong> Are you reading the file, writing to it, executing it, creating a file, or deleting an entry?</li>
+<li><strong>Find the identity.</strong> <code>id</code>, <code>whoami</code>; if a service fails, inspect the <em>service process's</em> user/group, not just yours.</li>
+<li><strong>Inspect every ancestor directory.</strong> <code>namei -l /path/to/file</code> (if installed) or <code>ls -ld</code> components; check directory traversal (<code>x</code>).</li>
+<li><strong>Inspect the target.</strong> <code>ls -l</code>, <code>stat</code> for owner/GID/mode; apply the relevant permission class.</li>
+<li><strong>Inspect additional controls.</strong> <code>getfacl</code>, mounts via <code>findmnt</code>, and, when applicable, SELinux/AppArmor diagnostics.</li>
+<li><strong>Make the smallest justified change.</strong> Prefer correct ownership, group membership, directory modes, or targeted ACLs to broad <code>chmod 777</code>.</li>
+</ol>
+<p>Useful Linux commands:</p>
+<pre><code class="language-bash">id
+ls -ld /path/to/dir
+ls -l /path/to/file
+stat -c '%A %a UID=%u GID=%g %n' /path/to/file
+namei -l /path/to/file               # optional
+getfacl /path/to/file                # optional
+findmnt -T /path/to/file
+</code></pre>
+<hr />
+</section><section class="chapter" aria-labelledby="hands-on-practice--safe-experiments"><div class="chapter-number">SECTION 14</div><h2 id="hands-on-practice--safe-experiments">Hands-on practice — safe experiments</h2><p><strong>Rules:</strong> Work as an ordinary user. Use <strong>only a fresh directory you own</strong> under your home directory. Do not use <code>sudo</code> or recursively change permissions on existing system directories. Run commands in the <strong>same shell</strong> unless noted. Expected failure messages are part of learning.</p>
+</section><section class="chapter" aria-labelledby="exercise-1--map-your-identity"><div class="chapter-number">SECTION 15</div><h2 id="exercise-1--map-your-identity">Exercise 1 — Map your identity</h2><pre><code class="language-bash">whoami
+id
+id -u; id -g; id -G
+getent passwd &quot;$(id -un)&quot;
+getent group &quot;$(id -gn)&quot;
+</code></pre>
+<p><strong>Observe:</strong> Find your UID, primary GID, supplementary groups, home directory, and login shell. Why can a group display show membership that is not spelled out beside your username in <code>/etc/group</code>? (Hint: the primary GID is stored with the account.)</p>
+</section><section class="chapter" aria-labelledby="exercise-2--read-real-permission-strings"><div class="chapter-number">SECTION 16</div><h2 id="exercise-2--read-real-permission-strings">Exercise 2 — Read real permission strings</h2><pre><code class="language-bash">ls -l /etc/passwd
+ls -ld / &quot;$HOME&quot; /tmp
+stat -c '%A %a %U:%G %n' /etc/passwd &quot;$HOME&quot; /tmp
+</code></pre>
+<p><strong>Predict and explain:</strong> Which entries are files or directories? Is <code>/</code> the same as <code>/root</code>? If <code>/tmp</code> shows <code>t</code>, explain what it changes. Do not attempt to edit any of these paths.</p>
+</section><section class="chapter" aria-labelledby="exercise-3--prepare-your-isolated-laboratory"><div class="chapter-number">SECTION 17</div><h2 id="exercise-3--prepare-your-isolated-laboratory">Exercise 3 — Prepare your isolated laboratory</h2><pre><code class="language-bash">lab=&quot;$(mktemp -d &quot;$HOME/linux-permissions-XXXXXX&quot;)&quot;
+cd &quot;$lab&quot; || exit 1
+printf 'Learning permissions\n' &gt; note.txt
+mkdir private-dir
+printf 'known name\n' &gt; private-dir/known.txt
+printf 'Lab path: %s\n' &quot;$lab&quot;
+ls -ld . private-dir
+ls -l note.txt private-dir/known.txt
+</code></pre>
+<p><strong>Why <code>mktemp -d</code>?</strong> It creates a fresh directory and avoids overwriting an existing practice folder. The new directory is normally private to your account; keep <code>lab</code> available in the same shell. <code>&gt; note.txt</code> creates or truncates the file; only perform it in your lab.</p>
+</section><section class="chapter" aria-labelledby="exercise-4--translate-symbolic-and-numeric-modes"><div class="chapter-number">SECTION 18</div><h2 id="exercise-4--translate-symbolic-and-numeric-modes">Exercise 4 — Translate symbolic and numeric modes</h2><p>Before each command, predict the resulting mode:</p>
+<pre><code class="language-bash">chmod 600 note.txt
+ls -l note.txt
+chmod g+r note.txt
+ls -l note.txt
+chmod g-r note.txt
+ls -l note.txt
+chmod u=rw,g=r,o= note.txt
+stat -c '%A %a %n' note.txt
+</code></pre>
+<p><strong>Explain:</strong> Why doesn't <code>g+r</code> mean every Linux user can read the file? Does access for another user also depend on traversing your lab directory?</p>
+</section><section class="chapter" aria-labelledby="exercise-5--test-denied-file-reads"><div class="chapter-number">SECTION 19</div><h2 id="exercise-5--test-denied-file-reads">Exercise 5 — Test denied file reads</h2><pre><code class="language-bash">chmod 000 note.txt
+cat note.txt           # expected: Permission denied for an ordinary user
+chmod 600 note.txt     # restore owner read/write
+cat note.txt
+</code></pre>
+<p><strong>Question:</strong> Did the file disappear when the mode became <code>000</code>? Could an appropriately privileged process access it? Why is mode different from ownership?</p>
+</section><section class="chapter" aria-labelledby="exercise-6--read-vs-traverse-on-directories"><div class="chapter-number">SECTION 20</div><h2 id="exercise-6--read-vs-traverse-on-directories">Exercise 6 — Read vs traverse on directories</h2><pre><code class="language-bash">chmod 300 private-dir                 # owner: write + traverse, but not list
+ls private-dir                        # expected: Permission denied
+cat private-dir/known.txt            # expected: succeeds by known name
+chmod 700 private-dir                 # restore normal owner access
+ls private-dir
+</code></pre>
+<p><strong>Explain:</strong> How can you open <code>known.txt</code> without being allowed to list <code>private-dir</code>? This demonstrates the distinction between <code>r</code> and <code>x</code> on directories.</p>
+</section><section class="chapter" aria-labelledby="exercise-7--delete-a-read-only-file"><div class="chapter-number">SECTION 21</div><h2 id="exercise-7--delete-a-read-only-file">Exercise 7 — Delete a read-only file</h2><pre><code class="language-bash">printf 'temporary\n' &gt; deletable.txt
+chmod 400 deletable.txt
+ls -l deletable.txt
+rm -f deletable.txt
+ls -l deletable.txt                   # expected: No such file
+</code></pre>
+<p><strong>Explain:</strong> Why was the deletion allowed even without the file's <code>w</code> bit? Which object's permissions mattered? The sticky-bit case is an important exception.</p>
+</section><section class="chapter" aria-labelledby="exercise-8--observe-how-umask-works"><div class="chapter-number">SECTION 22</div><h2 id="exercise-8--observe-how-umask-works">Exercise 8 — Observe how umask works</h2><p>Use a <strong>subshell</strong> so the changed umask does not affect your login shell:</p>
+<pre><code class="language-bash">(
+  umask 077
+  umask
+  : &gt; restricted.txt
+  mkdir restricted-dir
+  stat -c '%A %a %n' restricted.txt restricted-dir
+)
+</code></pre>
+<p><strong>Expected for typical tools without a default ACL:</strong> file <code>600</code>, directory <code>700</code>. Compare with the existing lab objects. Why are execute bits absent from a newly created ordinary file?</p>
+</section><section class="chapter" aria-labelledby="exercise-9--observe-directory-setgid-inheritance"><div class="chapter-number">SECTION 23</div><h2 id="exercise-9--observe-directory-setgid-inheritance">Exercise 9 — Observe directory setgid inheritance</h2><pre><code class="language-bash">mkdir team-dir
+chmod g+s team-dir
+mkdir team-dir/subdir
+printf 'shared group example\n' &gt; team-dir/item.txt
+ls -ld team-dir team-dir/subdir
+ls -l team-dir/item.txt
+</code></pre>
+<p><strong>Observe:</strong> <code>team-dir</code> shows <code>s</code> or <code>S</code> in the group execute position; new child objects commonly inherit its group. Does this automatically grant group members write access? No: inspect the group bits and effective umask/ACL.</p>
+</section><section class="chapter" aria-labelledby="exercise-10--diagnose-access-using-the-full-path"><div class="chapter-number">SECTION 24</div><h2 id="exercise-10--diagnose-access-using-the-full-path">Exercise 10 — Diagnose access using the full path</h2><pre><code class="language-bash">stat -c '%A %a %n' . note.txt
+if command -v namei &gt;/dev/null 2&gt;&amp;1; then namei -l &quot;$lab/private-dir/known.txt&quot;; fi
+if command -v getfacl &gt;/dev/null 2&gt;&amp;1; then getfacl note.txt; fi
+findmnt -T &quot;$lab&quot;
+</code></pre>
+<p><strong>Explain:</strong> Which filesystem hosts the lab? Can an inaccessible ancestor stop a read despite <code>644</code> on the file? What is the difference between an ACL grant and an ordinary owning-group permission?</p>
+<h3 id="optional-cleanup">Optional cleanup</h3>
+<p><strong>Only if you have confirmed that the printed <code>lab</code> path is the disposable directory created by Exercise 3:</strong></p>
+<pre><code class="language-bash">cd &quot;$HOME&quot; || exit 1
+printf 'Lab to remove: %s\n' &quot;$lab&quot;
+# After checking that path, you may run:
+# rm -r -- &quot;$lab&quot;
+</code></pre>
+<p>The cleanup is intentionally commented out to prevent accidental deletion. Never paste a generic <code>rm -rf</code> command into a shell without checking its target.</p>
+<hr />
+</section><section class="chapter" aria-labelledby="self-check-reason-about-permissions"><div class="chapter-number">SECTION 25</div><h2 id="self-check-reason-about-permissions">Self-check: reason about permissions</h2><ol>
+<li>A process has UID <code>1000</code> and groups <code>1000,1002</code>. A file is owned by UID <code>3000</code>, GID <code>1002</code>, mode <code>640</code>. Can it read? Write?</li>
+<li>Alice <strong>owns</strong> a file with mode <code>004</code>. Can her ordinary unprivileged process read it via the <code>other</code> class?</li>
+<li>A file is <code>644</code>, but its parent directory is <code>700</code>, owned by a different user. Can you open the file by pathname?</li>
+<li>What is the difference between <code>chmod 640 file</code> and <code>chgrp project file</code>?</li>
+<li>Why can you remove a read-only file from a writable directory, but not necessarily from <code>/tmp</code> when someone else owns it?</li>
+<li>With requested mode <code>666</code> and umask <code>027</code>, what mode results (assuming no default ACL)? What about requested <code>777</code>?</li>
+<li>Why can <code>chmod 777</code> fail to solve a write problem on a read-only filesystem?</li>
+<li>Why can a newly created file inherit a project's group but still be unwritable by that group?</li>
+<li>Why might <code>ls -l</code> alone be insufficient to determine access when ACLs are present?</li>
+<li>What credentials should you inspect when a systemd service gets <code>Permission denied</code> while your interactive shell works?</li>
+</ol>
+<details>
+<summary>Answer key (expand after attempting)</summary>
+<ol>
+<li>Group class applies because GID <code>1002</code> matches; <code>r--</code> allows read, not write, assuming traversal and no other controls.</li>
+<li><strong>No.</strong> Owner class is selected first; <code>---</code> denies owner access. Classes are not added together.</li>
+<li><strong>No</strong>, unless additional privilege or other exceptional controls apply; the caller needs execute/search permission on every ancestor.</li>
+<li><code>chmod</code> changes mode bits; <code>chgrp</code> changes group ownership. Either can affect who is authorized, in different ways.</li>
+<li>Removing a name changes its parent directory; sticky directories restrict removal/rename to appropriate owners or privileged callers.</li>
+<li><code>666 &amp; ~027 = 640</code>; <code>777 &amp; ~027 = 750</code>.</li>
+<li>The mount is read-only regardless of DAC mode; access checks have multiple layers.</li>
+<li>Group inheritance and group write permission are separate; umask or ACL may remove <code>w</code>.</li>
+<li>ACLs can add named-user/group permissions and a mask; inspect with <code>getfacl</code> when supported.</li>
+<li>Inspect the service process's UID/GID/supplementary groups and the entire path, not only your own shell's <code>id</code>.</li>
+</ol>
+</details>
+</section><section class="chapter" aria-labelledby="command-reference"><div class="chapter-number">SECTION 26</div><h2 id="command-reference">Command reference</h2><div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>whoami</code>, <code>id</code>, <code>groups</code></td>
+<td>Inspect process user/group identity</td>
+</tr>
+<tr>
+<td><code>getent passwd NAME</code>, <code>getent group NAME</code></td>
+<td>Query resolved account/group records</td>
+</tr>
+<tr>
+<td><code>ls -l</code>, <code>ls -ld</code>, <code>stat</code></td>
+<td>Inspect file or directory metadata</td>
+</tr>
+<tr>
+<td><code>chmod MODE FILE</code></td>
+<td>Modify permission and special-mode bits</td>
+</tr>
+<tr>
+<td><code>chown OWNER[:GROUP] FILE</code>, <code>chgrp GROUP FILE</code></td>
+<td>Change ownership when permitted</td>
+</tr>
+<tr>
+<td><code>umask</code>, <code>umask 077</code></td>
+<td>Inspect/change default creation mask for process and children</td>
+</tr>
+<tr>
+<td><code>getfacl</code>, <code>setfacl</code></td>
+<td>Read/edit POSIX ACLs, when available</td>
+</tr>
+<tr>
+<td><code>namei -l PATH</code></td>
+<td>Diagnose pathname components and modes, when available</td>
+</tr>
+<tr>
+<td><code>findmnt -T PATH</code></td>
+<td>Identify the mounted filesystem containing a path</td>
+</tr>
+<tr>
+<td><code>mktemp -d TEMPLATE</code></td>
+<td>Create a fresh temporary directory</td>
+</tr>
+<tr>
+<td><code>sudo</code></td>
+<td>Run authorized commands with configured privilege (not needed here)</td>
+</tr>
+</tbody>
+</table></div>
+</section><section class="chapter" aria-labelledby="five-rules-to-remember"><div class="chapter-number">SECTION 27</div><h2 id="five-rules-to-remember">Five rules to remember</h2><ol>
+<li><strong>The process's credentials are checked against the filesystem object's ownership and access rules.</strong></li>
+<li><strong>Owner, group, and other modes are alternatives—not a union of permissions.</strong></li>
+<li><strong>Directories need <code>x</code> for traversal; deletion primarily concerns the parent directory.</strong></li>
+<li><strong><code>umask</code> filters initial permissions; it does not retroactively change existing objects.</strong></li>
+<li><strong>A <code>Permission denied</code> diagnosis must include parent paths, ACLs, and other system policy—not just <code>chmod</code>.</strong></li>
+</ol>
+<p><strong>Next logical lesson:</strong> file descriptors, pipes, and I/O redirection; then users/services and systemd security boundaries.</p>
+</section><footer class="footer"><span>Linux fieldnotes</span><a href="04-linux-processes.html">← Lesson 04</a><a href="06-package-manager.html">Lesson 06 →</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>

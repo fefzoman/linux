@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="An illustrated first lesson in Linux: understand the kernel, distributions, processes, paths, and permissions, then follow a command through the system.">
+<meta name="theme-color" content="#f7f5ef"><title>Linux fundamentals — The big picture</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/lesson.css"><script src="assets/lesson.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to lesson</a>
+<header class="site-header"><a class="brand" href="01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 01</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Lesson sections"><ol><li><a href="#section-1"><span>01</span>Kernel & distribution</a></li><li><a href="#section-2"><span>02</span>Layers & startup</a></li><li><a href="#section-3"><span>03</span>Terminal & shell</a></li><li><a href="#section-4"><span>04</span>Programs & processes</a></li><li><a href="#section-5"><span>05</span>Paths & files</a></li><li><a href="#section-6"><span>06</span>Users & permissions</a></li><li><a href="#section-7"><span>07</span>Follow one command</a></li><li><a href="#section-8"><span>08</span>Check your understanding</a></li><li><a href="#section-9"><span>09</span>Command reference</a></li></ol></nav></aside>
+<main id="main"><header class="hero"><div class="eyebrow">01 / Foundations</div><h1>Meet Linux.<br><em>See how it works.</em></h1>
+<p class="lede">You type a command. Text appears. Between those two moments, a shell, a process, and a kernel cooperate. This lesson connects the pieces.</p>
+</header>
+<div class="overview" aria-label="Learning goals"><div><b>01 / Understand the system</b><p>Separate the kernel from the distribution, and the shell from the terminal.</p></div><div><b>02 / Follow one command</b><p>Trace a file read through processes, permissions, and the filesystem.</p></div><div><b>03 / Make it concrete</b><p>Check your understanding and practice with commands on your own machine.</p></div></div>
+<section class="chapter" id="section-1" aria-labelledby="heading-1"><div class="chapter-number">CHAPTER 01</div><h2 id="heading-1">What is Linux?</h2><p><strong>Strictly speaking, Linux is a kernel</strong>: the core software that manages CPU time, memory, devices, processes, and access to files. In everyday speech, <em>Linux</em> usually means a complete <strong>Linux distribution</strong>—a usable operating system assembled around that kernel.</p>
+<p>A distribution adds programs and libraries, a package manager, system services, configuration, and sometimes a graphical desktop. <strong>Ubuntu, Debian, and Fedora</strong> are examples. They all use the Linux kernel, but may ship different kernel versions, packages, defaults, and release policies.</p>
+<figure class="lesson-diagram vector-figure" aria-labelledby="distribution-caption">
+<strong class="diagram-title">One kernel family, different distributions</strong>
+<div class="vector-scroll" role="region" aria-labelledby="distribution-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 395" width="680" height="395" role="img" aria-labelledby="v-distribution-title v-distribution-desc">
+<title id="v-distribution-title">One kernel family, different distributions</title><desc id="v-distribution-desc">Each distribution contains user-space software above its own Linux kernel. Debian and Ubuntu use APT packages; Fedora uses DNF packages. Both include a shell, libraries, tools, services and an optional desktop. Kernel versions and configuration may differ.</desc>
+<defs><marker id="v-distribution-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<rect x="20" y="20" width="305" height="302" rx="12" class="v-panel"/><text x="40" y="55" class="v-label" text-anchor="start">Debian / Ubuntu</text><rect x="40" y="78" width="265" height="44" rx="6" class="v-soft"/><text x="54" y="106" class="v-mono" text-anchor="start">APT packages</text><text x="40" y="151" class="v-small" text-anchor="start">Shell · libraries</text><text x="40" y="177" class="v-small" text-anchor="start">Tools and services</text><text x="40" y="203" class="v-small" text-anchor="start">Optional desktop</text><rect x="40" y="233" width="265" height="65" rx="8" class="v-core"/><text x="58" y="263" class="v-label" text-anchor="start">Linux kernel</text><text x="58" y="286" class="v-small" text-anchor="start">Core component</text><rect x="355" y="20" width="305" height="302" rx="12" class="v-panel"/><text x="375" y="55" class="v-label" text-anchor="start">Fedora</text><rect x="375" y="78" width="265" height="44" rx="6" class="v-soft"/><text x="389" y="106" class="v-mono" text-anchor="start">DNF packages</text><text x="375" y="151" class="v-small" text-anchor="start">Shell · libraries</text><text x="375" y="177" class="v-small" text-anchor="start">Tools and services</text><text x="375" y="203" class="v-small" text-anchor="start">Optional desktop</text><rect x="375" y="233" width="265" height="65" rx="8" class="v-core"/><text x="393" y="263" class="v-label" text-anchor="start">Linux kernel</text><text x="393" y="286" class="v-small" text-anchor="start">Core component</text><path d="M172 329V344H507V329" class="v-bracket"/><text x="340" y="372" class="v-small" text-anchor="middle">One kernel family. Different versions and configuration.</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">Kernel = core component. Distribution = usable system built around it.</p>
+<figcaption id="distribution-caption">Two distributions built around the Linux kernel</figcaption></figure>
+<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Kernel</strong></td>
+<td>Core program controlling shared machine resources</td>
+<td>Linux kernel</td>
+</tr>
+<tr>
+<td><strong>Distribution (distro)</strong></td>
+<td>Kernel plus user-space software and configuration</td>
+<td>Ubuntu, Debian, Fedora</td>
+</tr>
+<tr>
+<td><strong>Package manager</strong></td>
+<td>Installs and updates software packages</td>
+<td><code>apt</code> (Debian/Ubuntu), <code>dnf</code> (Fedora)</td>
+</tr>
+<tr>
+<td><strong>Open source</strong></td>
+<td>Source code can be inspected and reused under its licenses</td>
+<td>The Linux kernel is licensed under GPLv2</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Mental model:</strong> The kernel is the engine; the distribution is the complete vehicle. Two distributions can feel different even though they use the same underlying kernel family.</p>
+</section><section class="chapter" id="section-2" aria-labelledby="heading-2"><div class="chapter-number">CHAPTER 02</div><h2 id="heading-2">The three main layers</h2><figure class="lesson-diagram vector-figure" aria-labelledby="layers-caption">
+<strong class="diagram-title">Where Linux fits between applications and hardware</strong>
+<div class="vector-scroll" role="region" aria-labelledby="layers-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 490" width="680" height="490" role="img" aria-labelledby="v-layers-title v-layers-desc">
+<title id="v-layers-title">Where Linux fits between applications and hardware</title><desc id="v-layers-desc">User-space shells, editors, applications and services cross the protected boundary through system calls. The kernel schedules work, manages virtual memory, filesystems and networking, and mediates access to CPU, RAM, storage and network devices through drivers.</desc>
+<defs><marker id="v-layers-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<rect x="20" y="20" width="640" height="124" rx="12" class="v-panel"/><text x="40" y="49" class="v-tag" text-anchor="start">USER SPACE</text><rect x="40" y="70" width="130" height="50" rx="6" class="v-soft"/><text x="105" y="101" class="v-small" text-anchor="middle">Shell</text><rect x="190" y="70" width="130" height="50" rx="6" class="v-soft"/><text x="255" y="101" class="v-small" text-anchor="middle">Editors</text><rect x="340" y="70" width="130" height="50" rx="6" class="v-soft"/><text x="405" y="101" class="v-small" text-anchor="middle">Applications</text><rect x="490" y="70" width="130" height="50" rx="6" class="v-soft"/><text x="555" y="101" class="v-small" text-anchor="middle">Services</text><path d="M20 177H660" class="v-boundary"/><rect x="230" y="157" width="220" height="40" rx="6" class="v-surface"/><text x="340" y="183" class="v-mono" text-anchor="middle">System calls</text><path d="M105 120V216" class="v-wire " marker-end="url(#v-layers-arrow)"/><path d="M555 120V216" class="v-wire " marker-end="url(#v-layers-arrow)"/><rect x="20" y="219" width="640" height="113" rx="12" class="v-core"/><text x="40" y="249" class="v-tag" text-anchor="start">KERNEL SPACE</text><text x="40" y="279" class="v-label" text-anchor="start">Scheduler · virtual memory · filesystems · networking</text><text x="40" y="310" class="v-small" text-anchor="start">Drivers mediate device access; the kernel enforces protection.</text><path d="M340 333V390" class="v-wire " marker-end="url(#v-layers-arrow)"/><rect x="255" y="346" width="170" height="28" rx="4" class="v-surface"/><text x="340" y="366" class="v-small" text-anchor="middle">Device drivers</text><rect x="20" y="393" width="640" height="78" rx="12" class="v-panel"/><text x="40" y="422" class="v-tag" text-anchor="start">HARDWARE</text><text x="40" y="451" class="v-label" text-anchor="start">CPU · RAM · SSD/HDD · network adapter</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+
+<figcaption id="layers-caption">User space, kernel, and hardware</figcaption></figure>
+<ol>
+<li><strong>Hardware:</strong> CPU executes instructions; RAM holds active data; SSD/HDD stores persistent data; devices exchange information.</li>
+<li><strong>Kernel space:</strong> The kernel schedules processes, manages virtual memory, implements networking and filesystem interfaces, and works with device drivers.</li>
+<li><strong>User space:</strong> Applications, servers, shells, and graphical programs run here. Ordinary applications cannot directly perform privileged kernel operations.</li>
+</ol>
+<p>Applications cross the boundary by requesting <strong>system calls</strong>. For example, <code>open()</code>/<code>read()</code> ask the kernel to open and read a file; <code>write()</code> requests output. The kernel validates the request and uses the appropriate filesystem or driver. The program does <strong>not</strong> normally talk to an SSD directly.</p>
+<blockquote>
+<p><strong>Important distinction:</strong> a <strong>shell command</strong> (for example, <code>ls</code>) is not itself a <em>system call</em>. A command is handled by the shell or a user-space program; that program may then make many system calls.</p>
+</blockquote>
+<h3>Where does Linux start during boot?</h3>
+<figure class="lesson-diagram vector-figure" aria-labelledby="boot-caption">
+<strong class="diagram-title">From power-on to a login shell (simplified)</strong>
+<div class="vector-scroll" role="region" aria-labelledby="boot-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 487" width="680" height="487" role="img" aria-labelledby="v-boot-title v-boot-desc">
+<title id="v-boot-title">From power-on to a login shell (simplified)</title><desc id="v-boot-desc">Read left to right across the top row, then right to left across the bottom. Firmware prepares the machine; the bootloader loads Linux; Linux starts at kernel execution. The kernel starts early user space. Initramfs, when needed, makes the real root accessible and hands over to its init, commonly systemd. Init starts services, then login starts a user session. The kernel remains running throughout.</desc>
+<defs><marker id="v-boot-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<text x="20" y="23" class="v-tag" text-anchor="start">PREPARE THE HANDOFF</text><text x="460" y="23" class="v-tag v-accent" text-anchor="start">LINUX STARTS HERE</text><rect x="20" y="50" width="200" height="111" rx="12" class="v-panel"/><text x="36" y="80" class="v-label" text-anchor="start">01 / Firmware</text><text x="36" y="107" class="v-small" text-anchor="start">UEFI / BIOS</text><text x="36" y="129" class="v-small" text-anchor="start">Prepares the machine.</text><rect x="240" y="50" width="200" height="111" rx="12" class="v-panel"/><text x="256" y="80" class="v-label" text-anchor="start">02 / Bootloader</text><text x="256" y="107" class="v-small" text-anchor="start">Loads the kernel</text><text x="256" y="129" class="v-small" text-anchor="start">and usually initramfs.</text><rect x="460" y="50" width="200" height="111" rx="12" class="v-core"/><text x="476" y="80" class="v-label" text-anchor="start">03 / Kernel</text><text x="476" y="107" class="v-small" text-anchor="start">Initializes hardware;</text><text x="476" y="129" class="v-small" text-anchor="start">starts early user space.</text><rect x="460" y="249" width="200" height="111" rx="12" class="v-panel"/><text x="476" y="279" class="v-label" text-anchor="start">04 / initramfs</text><text x="476" y="306" class="v-small" text-anchor="start">If needed: make the</text><text x="476" y="328" class="v-small" text-anchor="start">real root accessible.</text><rect x="240" y="249" width="200" height="111" rx="12" class="v-panel"/><text x="256" y="279" class="v-label" text-anchor="start">05 / Init</text><text x="256" y="306" class="v-small" text-anchor="start">Init / systemd</text><text x="256" y="328" class="v-small" text-anchor="start">Starts services.</text><rect x="20" y="249" width="200" height="111" rx="12" class="v-panel"/><text x="36" y="279" class="v-label" text-anchor="start">06 / Login</text><text x="36" y="306" class="v-small" text-anchor="start">Shell / user session</text><text x="36" y="328" class="v-small" text-anchor="start">Runs user commands.</text><path d="M221 105H237" class="v-wire " marker-end="url(#v-boot-arrow)"/><path d="M441 105H457" class="v-wire " marker-end="url(#v-boot-arrow)"/><path d="M560 162V245" class="v-wire " marker-end="url(#v-boot-arrow)"/><text x="548" y="204" class="v-small" text-anchor="end">early boot</text><path d="M459 304H443" class="v-wire " marker-end="url(#v-boot-arrow)"/><path d="M239 304H223" class="v-wire " marker-end="url(#v-boot-arrow)"/><text x="450" y="387" class="v-small" text-anchor="middle">root handoff</text><path d="M440 366V374H460V366" class="v-bracket"/><rect x="20" y="416" width="640" height="50" rx="8" class="v-core"/><text x="340" y="448" class="v-small" text-anchor="middle">The kernel stays running beneath all of user space.</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">Sequence varies by system; not every Linux environment uses the same bootloader or init. The kernel stays running beneath user space.</p>
+<figcaption id="boot-caption">Simplified Linux startup sequence</figcaption></figure>
+<p>Typical sequence: <strong>firmware → bootloader → kernel → initramfs / early user space → init on the real root filesystem → services → login</strong>.</p>
+<p><strong>Linux itself starts when the kernel begins executing.</strong> Firmware and the bootloader prepare that handoff; the kernel then stays running underneath all user-space programs, including init, services, and your shell.</p>
+<ol>
+<li>
+<p><strong>Firmware — prepare the machine.</strong> After power-on, UEFI or legacy BIOS initializes enough hardware to find a bootable device. UEFI normally launches an EFI program from the EFI System Partition; legacy BIOS starts boot code from a disk's boot sector. Control passes to the bootloader.</p>
+</li>
+<li>
+<p><strong>Bootloader — load Linux into memory.</strong> A bootloader such as GRUB or systemd-boot selects a boot entry, loads the kernel image and usually an initramfs image into RAM, and passes boot parameters, such as which root filesystem to use. It then transfers execution to the kernel.</p>
+</li>
+<li>
+<p><strong>Kernel — establish the operating system's core.</strong> The kernel initializes memory management, process scheduling, and built-in drivers. It unpacks the initramfs, if supplied, and starts its <code>/init</code> program as <strong>PID 1</strong> (process ID 1), the first user-space process. User space now exists, even though the installed system's files may still be inaccessible.</p>
+</li>
+<li>
+<p><strong>initramfs — make the real root accessible.</strong> The <em>initial RAM filesystem</em> provides a small, temporary user-space environment. Its tools can load additional kernel drivers, unlock encrypted storage, or assemble logical volumes before mounting the installed system's root filesystem. This solves a bootstrapping problem: drivers or tools needed to reach the disk cannot be loaded from that disk until it is accessible. The early init then switches to the mounted root.</p>
+</li>
+<li>
+<p><strong>Init on the real root — take over system startup.</strong> The real root filesystem becomes <code>/</code>, the base of the system's directory tree. Early init hands over to the installed init program, commonly <code>systemd</code>, while retaining PID 1. This changes the user-space environment; it does not restart the kernel. Without an initramfs, a suitably configured kernel can mount root and start init directly. See the <a href="https://www.kernel.org/doc/html/v6.1/filesystems/ramfs-rootfs-initramfs.html#what-is-initramfs">kernel's initramfs documentation</a>.</p>
+</li>
+<li>
+<p><strong>Services — bring up the configured system.</strong> Init coordinates filesystem mounts and starts background programs for logging, networking, and other facilities. On systemd systems, dependencies and ordering rules determine startup; independent work can run in parallel. See the <a href="https://www.freedesktop.org/software/systemd/man/261/bootup.html">systemd boot sequence</a>.</p>
+</li>
+<li>
+<p><strong>Login — start a user session.</strong> A console login service, graphical login manager, or SSH server authenticates the user and starts a shell or desktop session. A shell is therefore a user-space program started well after the kernel. Other services may still be starting when login becomes available.</p>
+</li>
+</ol>
+<p>This is a common host boot path, with variations: UEFI can launch a kernel directly, and not every system uses systemd or needs an initramfs. Containers normally share the host's running kernel and start their own user-space processes without repeating firmware and bootloader stages.</p>
+<p>For a deeper walkthrough, see <a href="09-boot-services-and-logs.html#2-complete-boot-sequence-power-button-to-login">lesson 09: boot, services, and logs</a>.</p>
+</section><section class="chapter" id="section-3" aria-labelledby="heading-3"><div class="chapter-number">CHAPTER 03</div><h2 id="heading-3">Terminal, shell, command, and kernel are different things</h2><ul>
+<li><strong>Terminal:</strong> The interface where you type and see text (a terminal application or console).</li>
+<li><strong>Shell:</strong> A program (such as <code>bash</code> or <code>zsh</code>) that parses command lines, expands variables and paths, and runs commands.</li>
+<li><strong>Command:</strong> Something the shell can execute: a shell builtin (such as <code>cd</code>) or an external program (such as <code>cat</code>).</li>
+<li><strong>Kernel:</strong> Provides protected system services to the processes that are running.</li>
+</ul>
+<figure class="lesson-diagram vector-figure" aria-labelledby="command-caption">
+<strong class="diagram-title">What happens when you type <code>cat note.txt</code></strong>
+<div class="vector-scroll" role="region" aria-labelledby="command-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 450" width="680" height="450" role="img" aria-labelledby="v-command-title v-command-desc">
+<title id="v-command-title">What happens when you type cat note.txt</title><desc id="v-command-desc">The terminal displays input and output in a window or console. The shell parses the command and starts cat. The cat process uses system calls to open and read the file and write output. The kernel and filesystem service those requests; output returns to the terminal. Terminal, shell and kernel are distinct. Shell builtins such as cd do not need a separate program.</desc>
+<defs><marker id="v-command-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<text x="20" y="23" class="v-tag" text-anchor="start">USER SPACE</text><rect x="20" y="43" width="190" height="133" rx="12" class="v-terminal"/><path d="M20 76H210" class="v-terminal-rule"/><text x="36" y="65" class="v-terminal-label" text-anchor="start">terminal</text><text x="36" y="110" class="v-terminal-label" text-anchor="start">$ cat note.txt</text><text x="36" y="145" class="v-terminal-label" text-anchor="start">Hello Linux</text><rect x="260" y="43" width="150" height="133" rx="12" class="v-panel"/><text x="276" y="73" class="v-label" text-anchor="start">Shell (bash)</text><text x="276" y="100" class="v-small" text-anchor="start">Parses command</text><text x="276" y="122" class="v-small" text-anchor="start">Starts cat</text><rect x="460" y="43" width="200" height="133" rx="12" class="v-panel"/><text x="476" y="73" class="v-label" text-anchor="start">cat process</text><text x="476" y="100" class="v-small" text-anchor="start">Opens / reads file</text><text x="476" y="122" class="v-small" text-anchor="start">Writes output</text><path d="M211 109H256" class="v-wire " marker-end="url(#v-command-arrow)"/><path d="M411 109H456" class="v-wire " marker-end="url(#v-command-arrow)"/><path d="M20 222H660" class="v-boundary"/><text x="20" y="248" class="v-tag" text-anchor="start">KERNEL SPACE</text><rect x="280" y="285" width="380" height="108" rx="12" class="v-core"/><text x="296" y="315" class="v-label" text-anchor="start">Kernel + filesystem</text><text x="296" y="342" class="v-small" text-anchor="start">open() / read() / write()</text><text x="296" y="364" class="v-small" text-anchor="start">Checks requests; supplies file bytes.</text><path d="M560 178V281" class="v-wire " marker-end="url(#v-command-arrow)"/><rect x="475" y="208" width="170" height="30" rx="4" class="v-surface"/><text x="560" y="228" class="v-small" text-anchor="middle">system calls</text><path d="M279 339H115V181" class="v-wire v-output" marker-end="url(#v-command-arrow)"/><text x="35" y="425" class="v-small" text-anchor="start">Output returns to the terminal through standard output.</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note"><strong>Terminal ≠ shell ≠ kernel.</strong> Some commands (e.g. <code>cd</code>) are shell builtins, not separate programs.</p>
+<figcaption id="command-caption">What happens when a terminal command is entered</figcaption></figure>
+<p>Example:</p>
+<pre><code class="language-bash">cat /etc/os-release
+</code></pre>
+<p><strong>What happens:</strong> you type into a terminal → the shell interprets <code>cat /etc/os-release</code> → it launches the <code>cat</code> executable as a process → that process asks the kernel to open/read the file → it writes the resulting bytes to standard output, which the terminal displays.</p>
+<pre><code class="language-bash">pwd                 # Print current directory (often a shell builtin)
+cd ~                # Change the shell's current directory (builtin)
+ls                  # List entries (typically an external program)
+</code></pre>
+<p>The <code>#</code> text above is a comment; when writing your own commands, you can omit it. Some tutorials show a <code>$</code> prompt: <strong>do not type the <code>$</code></strong>.</p>
+</section><section class="chapter" id="section-4" aria-labelledby="heading-4"><div class="chapter-number">CHAPTER 04</div><h2 id="heading-4">Program vs process</h2><p>A <strong>program</strong> is executable code stored on disk. A <strong>process</strong> is a running instance of a program, with an ID (<strong>PID</strong>), execution state, and virtual address space managed by the kernel. Running the same program twice normally creates separate processes.</p>
+<figure class="lesson-diagram vector-figure" aria-labelledby="process-caption">
+<strong class="diagram-title">Program on disk ≠ running process</strong>
+<div class="vector-scroll" role="region" aria-labelledby="process-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 450" width="680" height="450" role="img" aria-labelledby="v-process-title v-process-desc">
+<title id="v-process-title">Program on disk is not a running process</title><desc id="v-process-desc">One executable file, /usr/bin/sleep, branches into two separate running instances with PIDs 4201 and 4202. Each process has its own execution state and virtual memory and is scheduled by the kernel. A PID identifies a process, not the executable file.</desc>
+<defs><marker id="v-process-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<text x="28" y="24" class="v-tag" text-anchor="start">ONE FILE ON DISK</text><text x="355" y="24" class="v-tag" text-anchor="start">TWO RUNNING INSTANCES</text><path d="M40 108H175L210 143V289H40Z" class="v-file"/><path d="M175 108V143H210" class="v-bracket"/><text x="59" y="185" class="v-label" text-anchor="start">sleep</text><text x="59" y="216" class="v-small" text-anchor="start">Executable code</text><text x="40" y="321" class="v-mono" text-anchor="start">/usr/bin/sleep</text><path d="M211 197H285V112H350" class="v-wire " marker-end="url(#v-process-arrow)"/><path d="M285 197V312H350" class="v-wire " marker-end="url(#v-process-arrow)"/><text x="258" y="175" class="v-small" text-anchor="middle">run</text><rect x="355" y="50" width="305" height="142" rx="12" class="v-core"/><text x="375" y="82" class="v-label" text-anchor="start">Process · PID 4201</text><text x="375" y="111" class="v-small" text-anchor="start">Own execution state</text><text x="375" y="133" class="v-small" text-anchor="start">Own virtual memory</text><rect x="375" y="151" width="82" height="25" rx="4" class="v-surface"/><text x="416" y="169" class="v-mono" text-anchor="middle">code</text><rect x="466" y="151" width="82" height="25" rx="4" class="v-surface"/><text x="507" y="169" class="v-mono" text-anchor="middle">heap</text><rect x="557" y="151" width="82" height="25" rx="4" class="v-surface"/><text x="598" y="169" class="v-mono" text-anchor="middle">stack</text><rect x="355" y="250" width="305" height="142" rx="12" class="v-core"/><text x="375" y="282" class="v-label" text-anchor="start">Process · PID 4202</text><text x="375" y="311" class="v-small" text-anchor="start">Own execution state</text><text x="375" y="333" class="v-small" text-anchor="start">Own virtual memory</text><rect x="375" y="351" width="82" height="25" rx="4" class="v-surface"/><text x="416" y="369" class="v-mono" text-anchor="middle">code</text><rect x="466" y="351" width="82" height="25" rx="4" class="v-surface"/><text x="507" y="369" class="v-mono" text-anchor="middle">heap</text><rect x="557" y="351" width="82" height="25" rx="4" class="v-surface"/><text x="598" y="369" class="v-mono" text-anchor="middle">stack</text><text x="355" y="425" class="v-small" text-anchor="start">Each is scheduled by the kernel.</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">A PID identifies a process, not a program file.</p>
+<figcaption id="process-caption">A single program can produce multiple processes</figcaption></figure>
+<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th>Program</th>
+<th>Process</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What is it?</td>
+<td>Executable instructions stored in a file</td>
+<td>An executing instance of instructions</td>
+</tr>
+<tr>
+<td>Identification</td>
+<td>Filesystem pathname (e.g. <code>/usr/bin/sleep</code>)</td>
+<td>PID (e.g. <code>4201</code>)</td>
+</tr>
+<tr>
+<td>Existence</td>
+<td>Persists on disk until modified/removed</td>
+<td>Exists while executing or awaiting collection</td>
+</tr>
+<tr>
+<td>Example</td>
+<td>The <code>sleep</code> executable</td>
+<td>A running <code>sleep 120</code> process</td>
+</tr>
+</tbody>
+</table></div>
+<p>Linux can run many processes <em>concurrently</em>. The <strong>scheduler</strong> decides which runnable process gets CPU time. On multiple cores, multiple processes can run in parallel. Each process has its own virtual memory mappings and resource handles; they are not necessarily copies of every underlying physical page.</p>
+<pre><code class="language-bash">whoami                  # Current username
+id                      # User and group identities
+ps -p $$ -o pid,comm    # PID and name of the current shell
+</code></pre>
+<p>Here <code>$\$</code> is a shell expansion containing the current shell's PID in common POSIX-like shells. The shell itself is a running process.</p>
+</section><section class="chapter" id="section-5" aria-labelledby="heading-5"><div class="chapter-number">CHAPTER 05</div><h2 id="heading-5">One directory tree: paths, files, and home</h2><p>Linux exposes a <strong>single directory hierarchy</strong> starting at <code>/</code> (the <em>root directory</em>). Other disks and filesystems can be made accessible inside that tree through <strong>mount points</strong>; they do not require Windows-style drive letters.</p>
+<figure class="lesson-diagram vector-figure" aria-labelledby="directory-caption">
+<strong class="diagram-title">Linux paths form one tree starting at <code>/</code></strong>
+<div class="vector-scroll" role="region" aria-labelledby="directory-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 438" width="680" height="438" role="img" aria-labelledby="v-directory-title v-directory-desc">
+<title id="v-directory-title">Linux paths form one tree starting at /</title><desc id="v-directory-desc">The root directory branches to /home, /etc for configuration, /var for variable data and logs, and /proc for virtual process data. The highlighted path follows /home to /home/alex, the home directory denoted by tilde for alex, and then to notes.txt. Directory-tree root is not the root administrator account.</desc>
+<defs><marker id="v-directory-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<path d="M97 213H135V70H176" class="v-route"/><path d="M135 213V373" class="v-bracket"/><path d="M135 183H176" class="v-wire " marker-end="url(#v-directory-arrow)"/><path d="M135 278H176" class="v-wire " marker-end="url(#v-directory-arrow)"/><path d="M135 373H176" class="v-wire " marker-end="url(#v-directory-arrow)"/><circle cx="65" cy="213" r="32" class="v-focus"/><text x="65" y="224" class="v-root" text-anchor="middle">/</text><rect x="180" y="30" width="150" height="80" rx="12" class="v-focus"/><text x="196" y="60" class="v-label" text-anchor="start">/home</text><text x="196" y="87" class="v-small" text-anchor="start">User homes</text><rect x="180" y="143" width="150" height="80" rx="12" class="v-panel"/><text x="196" y="173" class="v-label" text-anchor="start">/etc</text><text x="196" y="200" class="v-small" text-anchor="start">Configuration</text><rect x="180" y="238" width="150" height="80" rx="12" class="v-panel"/><text x="196" y="268" class="v-label" text-anchor="start">/var</text><text x="196" y="295" class="v-small" text-anchor="start">Data / logs</text><rect x="180" y="333" width="150" height="80" rx="12" class="v-panel"/><text x="196" y="363" class="v-label" text-anchor="start">/proc</text><text x="196" y="390" class="v-small" text-anchor="start">Process data</text><path d="M331 70H386" class="v-wire v-output" marker-end="url(#v-directory-arrow)"/><rect x="390" y="30" width="270" height="80" rx="12" class="v-focus"/><text x="406" y="60" class="v-label" text-anchor="start">/home/alex</text><text x="406" y="87" class="v-small" text-anchor="start">~ for user alex</text><path d="M525 112V150" class="v-wire v-output" marker-end="url(#v-directory-arrow)"/><rect x="390" y="154" width="270" height="80" rx="12" class="v-focus"/><text x="406" y="184" class="v-label" text-anchor="start">notes.txt</text><text x="406" y="211" class="v-small" text-anchor="start">A file inside alex’s home.</text><text x="390" y="279" class="v-tag" text-anchor="start">Highlighted path</text><text x="390" y="310" class="v-mono" text-anchor="start">/home/alex/notes.txt</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note"><code>/</code> (directory root) is different from <strong>root</strong> (administrator account).</p>
+<figcaption id="directory-caption">Directory hierarchy and the home directory</figcaption></figure>
+<pre><code class="language-text">/
+├── home/
+│   └── alex/
+│       └── notes.txt
+├── etc/
+├── usr/
+├── var/
+├── tmp/
+└── proc/
+</code></pre>
+<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Location</th>
+<th>Typical role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/</code></td>
+<td>Root of the pathname hierarchy</td>
+</tr>
+<tr>
+<td><code>/home/&lt;user&gt;</code></td>
+<td>A regular user's personal files</td>
+</tr>
+<tr>
+<td><code>/etc</code></td>
+<td>Host/system configuration</td>
+</tr>
+<tr>
+<td><code>/usr</code></td>
+<td>Many installed programs, libraries, and shared resources</td>
+</tr>
+<tr>
+<td><code>/var</code></td>
+<td>Variable data such as logs and caches</td>
+</tr>
+<tr>
+<td><code>/tmp</code></td>
+<td>Temporary files</td>
+</tr>
+<tr>
+<td><code>/proc</code></td>
+<td>Virtual information about processes and the kernel</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Absolute path:</strong> <code>/home/alex/notes.txt</code> starts at <code>/</code>. <strong>Relative path:</strong> <code>notes.txt</code> is interpreted from the current directory. <strong><code>~</code></strong> expands to your home directory in the shell (not always <code>/home/...</code>, e.g. root's home is often <code>/root</code>). <strong><code>.</code></strong> means the current directory; <strong><code>..</code></strong> means its parent.</p>
+<pre><code class="language-bash">pwd          # Where am I?
+ls /         # Entries directly under the root directory
+cd ~         # Go to my home directory
+ls -la       # Detailed listing, including hidden dotfiles
+</code></pre>
+<p><strong>Do not confuse</strong> <code>/</code> (directory-tree root) with <strong>root</strong> (the privileged administrator account).</p>
+<h3>File, filesystem, and mount point—preview</h3>
+<ul>
+<li>A <strong>file</strong> is an object with content and metadata; a directory associates names with filesystem objects.</li>
+<li>A <strong>filesystem</strong> (such as ext4 or XFS) defines how files and directories are organized and stored.</li>
+<li>A <strong>mount point</strong> is a location where a filesystem becomes accessible in the Linux directory tree.</li>
+</ul>
+<p>We will study filesystems, inodes, hard links, symbolic links, and mounts in a separate lesson.</p>
+</section><section class="chapter" id="section-6" aria-labelledby="heading-6"><div class="chapter-number">CHAPTER 06</div><h2 id="heading-6">Users, groups, and permissions</h2><p>A Linux user has a numeric <strong>UID</strong>, and groups have <strong>GIDs</strong>. Processes carry credentials; files store ownership and permission metadata. When a process tries to access a file, the kernel checks whether the request is permitted.</p>
+<figure class="lesson-diagram vector-figure" aria-labelledby="access-caption">
+<strong class="diagram-title">Users, processes, and permissions</strong>
+<div class="vector-scroll" role="region" aria-labelledby="access-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 458" width="680" height="458" role="img" aria-labelledby="v-access-title v-access-desc">
+<title id="v-access-title">Users, processes, and permissions</title><desc id="v-access-desc">User alex, UID and GID 1000, starts a process. The process carries credentials and requests file access. The kernel compares identity and file metadata to allow or deny the request. The example regular file has mode -rw-r----- and owner alex, group dev: the owner can read and write, the group can read, and others have no access.</desc>
+<defs><marker id="v-access-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<rect x="20" y="40" width="180" height="105" rx="12" class="v-panel"/><text x="36" y="70" class="v-label" text-anchor="start">User: alex</text><text x="36" y="97" class="v-small" text-anchor="start">UID 1000</text><text x="36" y="119" class="v-small" text-anchor="start">GID 1000</text><rect x="250" y="40" width="170" height="105" rx="12" class="v-panel"/><text x="266" y="70" class="v-label" text-anchor="start">Process</text><text x="266" y="97" class="v-small" text-anchor="start">Uses credentials</text><text x="266" y="119" class="v-small" text-anchor="start">Requests access</text><path d="M201 92H246" class="v-wire " marker-end="url(#v-access-arrow)"/><path d="M421 92H462" class="v-wire " marker-end="url(#v-access-arrow)"/><path d="M550 25 635 92 550 159 465 92Z" class="v-decision"/><text x="550" y="85" class="v-label" text-anchor="middle">Kernel</text><text x="550" y="109" class="v-label" text-anchor="middle">checks</text><path d="M517 134V198H474" class="v-wire " marker-end="url(#v-access-arrow)"/><path d="M583 134V198H618" class="v-wire v-output" marker-end="url(#v-access-arrow)"/><text x="465" y="205" class="v-small" text-anchor="end">allow</text><text x="624" y="205" class="v-small" text-anchor="start">deny</text><path d="M660 320H674V92H639" class="v-wire" marker-end="url(#v-access-arrow)"/><text x="550" y="259" class="v-small" text-anchor="middle">UID / GID / mode</text><rect x="20" y="278" width="640" height="158" rx="12" class="v-panel"/><text x="40" y="310" class="v-tag" text-anchor="start">FILE METADATA</text><text x="40" y="340" class="v-mono" text-anchor="start">-rw-r-----  1 alex dev  notes.txt</text><rect x="40" y="356" width="190" height="60" rx="6" class="v-core"/><text x="52" y="379" class="v-small" text-anchor="start">Owner: alex</text><text x="52" y="403" class="v-mono" text-anchor="start">rw-  read + write</text><rect x="245" y="356" width="190" height="60" rx="6" class="v-soft"/><text x="257" y="379" class="v-small" text-anchor="start">Group: dev</text><text x="257" y="403" class="v-mono" text-anchor="start">r--  read</text><rect x="450" y="356" width="190" height="60" rx="6" class="v-soft"/><text x="462" y="379" class="v-small" text-anchor="start">Others</text><text x="462" y="403" class="v-mono" text-anchor="start">---  no access</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">Example file: <code>-rw-r----- 1 alex dev notes.txt</code></p>
+<figcaption id="access-caption">Access control involves users, process credentials, and file metadata</figcaption></figure>
+<p>Example listing:</p>
+<pre><code class="language-text">-rw-r----- 1 alex dev 24 Oct 19 10:00 notes.txt
+</code></pre>
+<p>Read it as: <code>-</code> regular file; owner <code>alex</code> can <strong>read/write</strong> (<code>rw-</code>); members of group <code>dev</code> can <strong>read</strong> (<code>r--</code>); other users have <strong>no permissions</strong> (<code>---</code>). Actual access can also be affected by directory traversal permissions, ACLs, and other security controls.</p><div class="lab js-only" aria-labelledby="permissions-title">
+<div class="eyebrow">Explore the example</div><h3 id="permissions-title">Which permission class applies?</h3>
+<p class="lab-intro">For this regular file owned by <code>alex:dev</code>, select a process identity. The basic mode bits use the first matching class: owner, then group, then other.</p>
+<div class="role-buttons" role="group" aria-label="Example process identity">
+<button type="button" data-role="owner" aria-pressed="true" aria-controls="permission-result">alex · owner</button>
+<button type="button" data-role="group" aria-pressed="false" aria-controls="permission-result">Another user in dev</button>
+<button type="button" data-role="other" aria-pressed="false" aria-controls="permission-result">User outside dev</button></div>
+<div class="permission-mode" aria-label="File type: regular. Owner: read and write. Group: read. Other: no permissions."><span aria-hidden="true">-</span><span data-bits="owner" class="selected" aria-hidden="true">rw-</span><span data-bits="group" aria-hidden="true">r--</span><span data-bits="other" aria-hidden="true">---</span></div>
+<output id="permission-result" class="permission-explanation" aria-live="polite">alex matches the owner class: read and write, but no execute bit.</output>
+<p class="quiet">This explores only the basic mode bits. Directory permissions, ACLs, capabilities, and other security controls can change actual access.</p></div>
+<pre><code class="language-bash">id                   # Your UID, GID, and groups
+ls -l ~/notes.txt     # Metadata if this file exists
+</code></pre>
+<p>The <strong>root user</strong> has extensive administrative privileges; for this lesson, work as a normal user and avoid <code>sudo</code>.</p>
+</section><section class="chapter" id="section-7" aria-labelledby="heading-7"><div class="chapter-number">CHAPTER 07</div><h2 id="heading-7">Connect the concepts: reading one file</h2><p>The command below illustrates nearly every concept in this lesson:</p>
+<pre><code class="language-bash">cat /etc/os-release
+</code></pre>
+<ol>
+<li><strong>Terminal:</strong> displays what you type.</li>
+<li><strong>Shell process:</strong> interprets the command and starts <code>cat</code>.</li>
+<li><strong><code>cat</code> process:</strong> requests that a file be opened and read.</li>
+<li><strong>Kernel:</strong> resolves the path, checks permissions, and accesses the filesystem (or cached file contents).</li>
+<li><strong>Hardware / cache:</strong> supplies the bytes as needed.</li>
+<li><strong>Terminal:</strong> displays the text written by <code>cat</code> to standard output.</li>
+</ol>
+<p><strong>Key rule:</strong> applications request resources; the kernel manages access; filesystems organize stored data; the shell is simply one application that helps you interact with the system.</p>
+</section><section class="chapter" id="section-8" aria-labelledby="heading-8"><div class="chapter-number">CHAPTER 08</div><h2 id="heading-8">Check your understanding</h2><p>Try to answer <strong>without looking back</strong>:</p>
+<details><summary>1. Why is Ubuntu a distribution but the Linux kernel is not?</summary><p>Ubuntu combines a Linux kernel with user-space programs, libraries, package management, services, and configuration. The kernel alone manages core resources but is not that complete distribution.</p></details><details><summary>2. When you type <code>ls</code>, which component parses the command, and which component manages file access?</summary><p>The shell parses the command line and starts ls. The ls process requests filesystem operations through the kernel, which manages access.</p></details><details><summary>3. What is the difference between a stored executable and its running process?</summary><p>A stored executable is a program file. A process is a running instance, with a PID, execution state, and virtual memory mappings. One executable can have several running instances.</p></details><details><summary>4. Is <code>/</code> the same thing as the root user? Why not?</summary><p>No. / is the starting point of the directory hierarchy. The root user is a privileged account. A path and an account are different kinds of things.</p></details><details><summary>5. Why can two <code>sleep</code> processes have different PIDs while using the same executable?</summary><p>Each execution creates a separate process with its own PID. Both processes can use the same executable file; starting another process does not require copying that file.</p></details><details><summary>6. Why is <code>/proc</code> different from a normal directory stored on an SSD?</summary><p>/proc is a virtual filesystem exposing information about processes and the kernel. Its entries are provided by the kernel rather than being ordinary files stored on an SSD.</p></details>
+<p><strong>Next:</strong> Complete the hands-on exercises below. Later lessons cover filesystem layout, inodes, hard links, symbolic links, mount points, and permissions in depth.</p>
+<hr />
+<h3>Hands-on practice</h3>
+<blockquote>
+<p><strong>Goal:</strong> verify the concepts above using only a regular user's terminal. <strong>No <code>sudo</code> required.</strong> Commands below are written for a typical Linux shell (such as Bash).</p>
+</blockquote>
+<p><strong>How to work:</strong> Run the commands, inspect the output, and write one or two sentences explaining <em>why</em> you see it. Output and home-directory paths will differ between machines.</p>
+<h3>Exercise 1 — Identify the kernel and distribution</h3>
+<pre><code class="language-bash">uname -s            # Kernel name
+uname -r            # Kernel release
+uname -m            # Machine architecture
+cat /etc/os-release # Distribution details
+</code></pre>
+<p><strong>Observe:</strong> Which output describes the Linux kernel? Which describes the distribution? Find <code>NAME</code> and <code>VERSION_ID</code> in <code>/etc/os-release</code> (if present).</p>
+<p><strong>Reason:</strong> If two computers both say <code>Linux</code> under <code>uname -s</code>, do they necessarily use the same distribution? <em>Explain.</em></p>
+<h3>Exercise 2 — Explore the single directory tree</h3>
+<pre><code class="language-bash">pwd                 # Current directory
+ls /                # List top-level entries
+cd ~                # Move home
+pwd
+ls -la              # Include hidden entries
+cd ..               # Move to parent
+pwd
+cd ~                # Return home
+</code></pre>
+<p><strong>Observe:</strong> Record the absolute path to your home directory. Locate <code>/etc</code>, <code>/usr</code>, and <code>/proc</code> in the root directory (directory availability can vary by environment).</p>
+<p><strong>Reason:</strong> How do <code>/</code>, <code>~</code>, <code>.</code>, and <code>..</code> differ? Why isn't your home directory necessarily <code>/home/user</code>?</p>
+<h3>Exercise 3 — Create and inspect one file (safe workspace)</h3>
+<p>First check whether the directory already exists, and <strong>choose another name if it does</strong>:</p>
+<pre><code class="language-bash">ls -ld ~/linux-overview-practice
+</code></pre>
+<p>If <code>ls</code> says it doesn't exist, create it:</p>
+<pre><code class="language-bash">mkdir ~/linux-overview-practice
+cd ~/linux-overview-practice
+printf 'Learning Linux\n' &gt; note.txt
+pwd
+ls -l
+cat note.txt
+</code></pre>
+<p><strong>Observe:</strong> <code>mkdir</code> creates a directory, <code>printf</code> emits text, and <code>&gt;</code> redirects that text to a file. <code>&gt;</code> <strong>overwrites</strong> an existing destination; don't test it on valuable files.</p>
+<p>Now append a line rather than replacing the file:</p>
+<pre><code class="language-bash">printf 'Second line\n' &gt;&gt; note.txt
+cat note.txt
+</code></pre>
+<p><strong>Reason:</strong> How do <code>&gt;</code> and <code>&gt;&gt;</code> differ? What does the <code>-rw-r--r--</code>-like mode in <code>ls -l</code> represent? (Your exact mode may differ.)</p>
+<h3>Exercise 4 — Inspect your identity and shell process</h3>
+<pre><code class="language-bash">whoami
+id
+ps -p $$ -o pid,comm
+</code></pre>
+<p><strong>Observe:</strong> Find your username, UID, GID, group membership, and the shell's PID.</p>
+<p><strong>Reason:</strong> Why does the shell have a PID? Why do file permissions use IDs rather than only names?</p>
+<h3>Exercise 5 — Observe an external program becoming a process</h3>
+<p>Run these in the same shell:</p>
+<pre><code class="language-bash">sleep 120 &amp;              # Run in background
+child_pid=$!             # PID of most recent background job
+ps -p &quot;$child_pid&quot; -o pid,ppid,comm
+kill &quot;$child_pid&quot;        # Stop only that process
+</code></pre>
+<p><strong>Observe:</strong> The <code>sleep</code> program is stored on disk; the displayed PID represents this particular running instance. The PPID column shows its parent process ID.</p>
+<p><strong>Reason:</strong> What changes if you run <code>sleep 120 &amp;</code> twice? Does the underlying executable become two separate files?</p>
+<blockquote>
+<p><code>kill</code> here uses the PID captured from <strong>your own</strong> background command. If the process has already exited, <code>ps</code> may show nothing and <code>kill</code> may report that no such process exists.</p>
+</blockquote>
+<h3>Exercise 6 — Discover documentation</h3>
+<pre><code class="language-bash">man uname
+</code></pre>
+<p>Find the option for printing the CPU architecture. Use <code>q</code> to quit the manual, then run the appropriate <code>uname</code> command. If <code>man</code> is unavailable, try <code>uname --help</code>.</p>
+<p><strong>Reason:</strong> What's the advantage of checking local documentation instead of memorizing every flag?</p>
+<h3>Exercise 7 — Self-check: explain the complete flow</h3>
+<p>Describe, in six short steps, what happens after you type:</p>
+<pre><code class="language-bash">cat /etc/os-release
+</code></pre>
+<p>Use each term accurately: <strong>terminal, shell, program, process, kernel, filesystem</strong>. Then explain what the command tells you about a <strong>distribution</strong> versus a <strong>kernel</strong>.</p>
+<h4>Practice checklist</h4>
+<ul class="checklist">
+<li class="check-item"><label><input type="checkbox"> <span>I can separate the terminal, shell, and kernel.</span></label></li>
+<li class="check-item"><label><input type="checkbox"> <span>I can identify the kernel release and distribution.</span></label></li>
+<li class="check-item"><label><input type="checkbox"> <span>I can navigate with absolute paths and <code>~</code>.</span></label></li>
+<li class="check-item"><label><input type="checkbox"> <span>I can tell a program from a process and identify a PID.</span></label></li>
+<li class="check-item"><label><input type="checkbox"> <span>I can identify a file's owner and basic permission bits.</span></label></li>
+<li class="check-item"><label><input type="checkbox"> <span>I can explain how <code>cat</code> obtains bytes from a file.</span></label></li>
+</ul>
+<h4>Optional cleanup</h4>
+<p>Only if you created the practice directory above and want to remove it:</p>
+<pre><code class="language-bash">cd ~/linux-overview-practice
+rm -i note.txt
+cd ~
+rmdir ~/linux-overview-practice
+</code></pre>
+<p><code>rm -i</code> asks before removing the file. <code>rmdir</code> removes only an <strong>empty</strong> directory.</p>
+</section><section class="chapter" id="section-9" aria-labelledby="heading-9"><div class="chapter-number">CHAPTER 09</div><h2 id="heading-9">Command reference</h2><div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Command / syntax</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>uname -s</code>, <code>uname -r</code>, <code>uname -m</code></td>
+<td>Kernel name, release, hardware architecture</td>
+</tr>
+<tr>
+<td><code>cat /etc/os-release</code></td>
+<td>Show distribution metadata</td>
+</tr>
+<tr>
+<td><code>pwd</code>, <code>cd</code>, <code>ls -la</code></td>
+<td>Locate yourself and inspect directories</td>
+</tr>
+<tr>
+<td><code>mkdir</code>, <code>printf</code>, <code>cat</code></td>
+<td>Create directory, emit text, read file</td>
+</tr>
+<tr>
+<td><code>&gt;</code> vs <code>&gt;&gt;</code></td>
+<td>Replace file contents vs append output</td>
+</tr>
+<tr>
+<td><code>whoami</code>, <code>id</code></td>
+<td>Inspect your user and group identity</td>
+</tr>
+<tr>
+<td><code>ps -p $$ -o pid,comm</code></td>
+<td>Inspect the current shell's process</td>
+</tr>
+<tr>
+<td><code>sleep 120 &amp;</code>, <code>$!</code>, <code>kill</code></td>
+<td>Start, identify, and stop a background process</td>
+</tr>
+<tr>
+<td><code>man</code>, <code>--help</code></td>
+<td>Discover documentation and options</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<footer class="footer"><span>Linux fieldnotes</span><a href="02-filesystems.html">Lesson 02 →</a><a href="#main">Back to top ↑</a></footer>
+</main></div><script>
+const roleText = {
+  owner: 'alex matches the owner class: read and write, but no execute bit.',
+  group: 'A different user in dev matches the group class: read only. Owner permissions are not added.',
+  other: 'A user who is neither alex nor in dev matches the other class: no access from these mode bits.'
+};
+document.querySelectorAll('[data-role]').forEach(button => button.addEventListener('click', () => {
+  const role = button.dataset.role;
+  document.querySelectorAll('[data-role]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+  document.querySelectorAll('[data-bits]').forEach(item => item.classList.toggle('selected', item.dataset.bits === role));
+  document.querySelector('#permission-result').textContent = roleText[role];
+}));
+</script></body></html>

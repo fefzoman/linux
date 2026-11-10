@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="An installation is a transaction involving versions, dependencies, trust, and recorded state. Learn to inspect that transaction before changing the system."><meta name="theme-color" content="#f7f5ef"><title>Lesson 06 — Linux Package Management: How Software Is Installed and Maintained</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/lesson.css"><script src="assets/lesson.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to lesson</a><header class="site-header"><a class="brand" href="01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 06</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Lesson sections"><ol><li><a href="#1-the-big-picture-who-installs-software"><span>01</span>The big picture: who installs software?</a></li><li><a href="#2-what-is-inside-a-package"><span>02</span>What is inside a package?</a></li><li><a href="#3-repositories-indexes-and-installed-state"><span>03</span>Repositories, indexes, and installed state</a></li><li><a href="#4-dependency-resolution-is-a-graph-problem"><span>04</span>Dependency resolution is a graph problem</a></li><li><a href="#5-package-trust-and-software-supply-chain"><span>05</span>Package trust and software supply chain</a></li><li><a href="#6-the-package-lifecycle-installation-to-removal"><span>06</span>The package lifecycle: installation to removal</a></li><li><a href="#7-where-installed-package-files-go"><span>07</span>Where installed package files go</a></li><li><a href="#8-what-if-two-programs-have-the-same-command-name"><span>08</span>What if two programs have the same command name?</a></li><li><a href="#9-troubleshooting-package-management"><span>09</span>Troubleshooting package management</a></li><li><a href="#10-guided-practice--observe-first-dont-change-the-os"><span>10</span>Guided practice — observe first, don't change the OS</a></li><li><a href="#11-self-check-and-answer-key"><span>11</span>Self-check and answer key</a></li><li><a href="#12-command-reference"><span>12</span>Command reference</a></li><li><a href="#13-what-you-should-be-able-to-explain"><span>13</span>What you should be able to explain</a></li></ol></nav></aside>
+<main id="main"><header class="hero"><div class="eyebrow">06 / Packages &amp; software</div><h1>Install with context.<br><em>Know what changes.</em></h1><p class="lede">An installation is a transaction involving versions, dependencies, trust, and recorded state. Learn to inspect that transaction before changing the system.</p>
+</header>
+<section class="chapter" aria-labelledby="1-the-big-picture-who-installs-software"><div class="chapter-number">SECTION 01</div><h2 id="1-the-big-picture-who-installs-software">The big picture: who installs software?</h2><p>A Linux <strong>package</strong> is a distributable unit of software: it can contain executables, shared libraries, configuration templates, documentation, metadata, and installation/removal instructions. A <strong>package manager</strong> is the system that discovers available packages, chooses compatible versions, installs their files, registers what was installed, upgrades or removes them, and handles dependencies.</p>
+<p>A package is <strong>not necessarily an application</strong>. A web server might depend on a package containing a cryptography library; a documentation package might install no executable at all. Likewise, the command <code>python3</code> can be supplied by a distribution package whose name differs between distributions.</p>
+<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0601-caption">
+<strong class="diagram-title">Package management layers</strong>
+<div class="vector-scroll" role="region" aria-labelledby="diagram-0601-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 602" width="680" height="602" role="img" aria-labelledby="v-diagram-0601-title v-diagram-0601-desc">
+<title id="v-diagram-0601-title">Package management layers</title><desc id="v-diagram-0601-desc">Package management layers 1. User / administrator Request: install a package. 2. APT / DNF ↔ repositories Manager handles repositories, versions and solving. Repositories supply signed metadata and archives. 3. dpkg / RPM Unpack, run scripts and register packages. Installed package database Records installed packages and owned files. Filesystem /usr/bin · /usr/lib · /etc · /var/… The high-level manager plans the transaction; lower-level tools install and record package content. Package management layers</desc>
+<defs><marker id="v-diagram-0601-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<rect x="20" y="20" width="200" height="95" rx="12" class="v-panel"/><text x="34" y="48" class="v-small v-label" text-anchor="start">User / administrator</text><text x="34" y="72" class="v-small" text-anchor="start">Install a package.</text><path d="M222 67H297" class="v-wire " marker-end="url(#v-diagram-0601-arrow)"/><rect x="301" y="20" width="359" height="95" rx="12" class="v-core"/><text x="315" y="48" class="v-label" text-anchor="start">APT / DNF</text><text x="315" y="72" class="v-small" text-anchor="start">Repositories · versions · solver</text><rect x="301" y="180" width="359" height="95" rx="12" class="v-panel"/><text x="315" y="208" class="v-label" text-anchor="start">Repositories</text><text x="315" y="232" class="v-small" text-anchor="start">Signed metadata / archives.</text><path d="M440 117V176" class="v-wire " marker-end="url(#v-diagram-0601-arrow)"/><path d="M520 178V119" class="v-wire " marker-end="url(#v-diagram-0601-arrow)"/><text x="538" y="151" class="v-mono" text-anchor="start">query / fetch</text><path d="M480 117H280V360H297" class="v-wire " marker-end="url(#v-diagram-0601-arrow)"/><rect x="301" y="310" width="359" height="95" rx="12" class="v-panel"/><text x="315" y="338" class="v-label" text-anchor="start">dpkg / RPM</text><text x="315" y="362" class="v-small" text-anchor="start">Unpack · scripts · registration</text><path d="M480 407V438H175V478" class="v-wire " marker-end="url(#v-diagram-0601-arrow)"/><path d="M480 438H505V478" class="v-wire " marker-end="url(#v-diagram-0601-arrow)"/><rect x="20" y="482" width="310" height="95" rx="12" class="v-core"/><text x="34" y="510" class="v-label" text-anchor="start">Installed database</text><text x="34" y="534" class="v-small" text-anchor="start">Installed packages / owned files.</text><rect x="350" y="482" width="310" height="95" rx="12" class="v-panel"/><text x="364" y="510" class="v-label" text-anchor="start">Filesystem</text><text x="364" y="534" class="v-small" text-anchor="start">/usr/bin · /usr/lib · /etc · /var</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">The high-level manager plans the transaction; lower-level tools install and record package content.</p>
+<figcaption id="diagram-0601-caption">Package management layers</figcaption></figure>
+<p><strong>The main distinction:</strong> <code>apt</code>/<code>dnf</code> are <em>high-level</em> package managers (repositories, version selection, dependency solving). <code>dpkg</code>/<code>rpm</code> are <em>package/database tools</em> (recorded files, installed packages, package format). The latter do not provide the same full repository/dependency workflow by themselves.</p>
+<p><strong>What happens when you request an installation?</strong></p>
+<ol>
+<li>The manager reads local repository metadata (possibly refreshing it first).</li>
+<li>It finds a candidate version compatible with the release and CPU architecture.</li>
+<li>It solves dependencies, conflicts, replacements, and optional recommendations according to policy.</li>
+<li>It <strong>shows a transaction plan</strong>: additions, upgrades, removals, and download size.</li>
+<li>If approved, it downloads packages, validates them under its repository trust configuration, and installs them.</li>
+<li>Package scripts/triggers may run, and the installed package database is updated.</li>
+</ol>
+<p>An installation can change system state beyond copying files; depending on the package, it can add users, update caches, install service units, or start/restart a service.</p>
+</section><section class="chapter" aria-labelledby="2-what-is-inside-a-package"><div class="chapter-number">SECTION 02</div><h2 id="2-what-is-inside-a-package">What is inside a package?</h2><p>A typical distribution package includes <strong>payload</strong> (software files) and <strong>metadata</strong> (package name, version, architecture, dependencies, description). Some packages also include <strong>maintainer scripts</strong> or <strong>triggers</strong> executed around installation/removal. Exact packaging differs between <code>.deb</code> and <code>.rpm</code>.</p>
+<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0602-caption">
+<strong class="diagram-title">Anatomy of a Linux package</strong>
+<div class="vector-scroll" role="region" aria-labelledby="diagram-0602-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 450" width="680" height="450" role="img" aria-labelledby="v-diagram-0602-title v-diagram-0602-desc">
+<title id="v-diagram-0602-title">Anatomy of a Linux package</title><desc id="v-diagram-0602-desc">Anatomy of a Linux package Metadata Name: example-app · version + architecture · dependencies / conflicts · descriptions and file list · checksums and build data. Payload Executables in /usr/bin · shared libraries · documentation in /usr/share · default configuration · other packaged data. Lifecycle scripts Pre/post install actions · package triggers · caches / service integration · uninstall hooks. May run with privileges. A package is more than one executable. Actual fields and scripts vary between .deb and .rpm; runtime-generated files need not be recorded. Anatomy of a package</desc>
+<defs><marker id="v-diagram-0602-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<path d="M225 20H430L455 45V160H225Z" class="v-file"/><path d="M430 20V45H455" class="v-bracket"/><text x="239" y="70" class="v-label" text-anchor="start">example-app.deb</text><text x="239" y="100" class="v-small" text-anchor="start">More than one executable.</text><path d="M340 162V190H120V230" class="v-wire " marker-end="url(#v-diagram-0602-arrow)"/><path d="M340 190V230" class="v-wire " marker-end="url(#v-diagram-0602-arrow)"/><path d="M340 190H560V230" class="v-wire " marker-end="url(#v-diagram-0602-arrow)"/><rect x="20" y="234" width="200" height="190" rx="12" class="v-panel"/><text x="34" y="262" class="v-label" text-anchor="start">Metadata</text><text x="34" y="286" class="v-small" text-anchor="start">Name · version</text><text x="34" y="307" class="v-small" text-anchor="start">Architecture</text><text x="34" y="328" class="v-small" text-anchor="start">Depends / conflicts</text><text x="34" y="349" class="v-small" text-anchor="start">Description / file list</text><text x="34" y="370" class="v-small" text-anchor="start">Checksums / build data</text><rect x="240" y="234" width="200" height="190" rx="12" class="v-core"/><text x="254" y="262" class="v-label" text-anchor="start">Payload</text><text x="254" y="286" class="v-small" text-anchor="start">/usr/bin executables</text><text x="254" y="307" class="v-small" text-anchor="start">Shared libraries</text><text x="254" y="328" class="v-small" text-anchor="start">/usr/share docs</text><text x="254" y="349" class="v-small" text-anchor="start">Default configuration</text><text x="254" y="370" class="v-small" text-anchor="start">Other packaged data</text><rect x="460" y="234" width="200" height="190" rx="12" class="v-focus"/><text x="474" y="262" class="v-label" text-anchor="start">Lifecycle scripts</text><text x="474" y="286" class="v-small" text-anchor="start">Pre/post install</text><text x="474" y="307" class="v-small" text-anchor="start">Triggers / caches</text><text x="474" y="328" class="v-small" text-anchor="start">Service integration</text><text x="474" y="349" class="v-small" text-anchor="start">Uninstall hooks</text><text x="474" y="370" class="v-small" text-anchor="start">May run privileged</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">A package is more than one executable. Actual fields and scripts vary between .deb and .rpm; runtime-generated files need not be recorded.</p>
+<figcaption id="diagram-0602-caption">Anatomy of a package</figcaption></figure>
+<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field or concept</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Name</td>
+<td>The package identifier used for searching and installation; not always the executable name.</td>
+</tr>
+<tr>
+<td>Version / release</td>
+<td>Identifies a package build, often with distribution-specific patches.</td>
+</tr>
+<tr>
+<td>Architecture</td>
+<td>e.g. <code>amd64</code> on Debian/Ubuntu or <code>x86_64</code> on Fedora; some packages are architecture-independent.</td>
+</tr>
+<tr>
+<td>Requires / Depends</td>
+<td>Capabilities or packages needed for correct operation.</td>
+</tr>
+<tr>
+<td>Conflicts / Breaks</td>
+<td>Packages or versions that cannot coexist under specified conditions.</td>
+</tr>
+<tr>
+<td>Recommends / Suggests</td>
+<td>Weaker relationships; default handling depends on manager/configuration.</td>
+</tr>
+<tr>
+<td>File list</td>
+<td>Paths the package system records as installed.</td>
+</tr>
+<tr>
+<td>Scripts / triggers</td>
+<td>Actions such as generating caches or updating system integration.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Version nuance:</strong> A distribution can backport a security fix without adopting a new upstream version. Do not assume an older-looking version string means the security fix is missing; inspect distribution advisories/changelogs. Version comparison can also include an <em>epoch</em> and a distribution release suffix.</p>
+<h3 id="package-formats-and-families">Package formats and families</h3>
+<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Distribution family</th>
+<th>High-level manager</th>
+<th>Package/database tool</th>
+<th>Package format</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Debian / Ubuntu</td>
+<td><code>apt</code> (<code>apt-get</code> for many scripts)</td>
+<td><code>dpkg</code>, <code>dpkg-query</code></td>
+<td><code>.deb</code></td>
+</tr>
+<tr>
+<td>Fedora / RHEL / related</td>
+<td><code>dnf</code> (DNF4 or DNF5)</td>
+<td><code>rpm</code></td>
+<td><code>.rpm</code></td>
+</tr>
+<tr>
+<td>Arch</td>
+<td><code>pacman</code></td>
+<td><code>pacman</code></td>
+<td><code>.pkg.tar.*</code></td>
+</tr>
+<tr>
+<td>openSUSE</td>
+<td><code>zypper</code></td>
+<td><code>rpm</code></td>
+<td><code>.rpm</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>This lesson's hands-on examples focus on Debian/Ubuntu and Fedora/RHEL.</strong> Both <code>apt</code> and <code>dnf</code> are package managers; one is not a universal command on every Linux system. Do not install a foreign <code>.deb</code> or <code>.rpm</code> merely because you have the file: ABI, dependency names, distribution versions, and system conventions must match.</p>
+</section><section class="chapter" aria-labelledby="3-repositories-indexes-and-installed-state"><div class="chapter-number">SECTION 03</div><h2 id="3-repositories-indexes-and-installed-state">Repositories, indexes, and installed state</h2><p>A <strong>repository</strong> is a configured source for available software and metadata. It might be a distribution mirror, an internal company repository, or an approved vendor repository. The manager ordinarily chooses from sources intended for the <strong>specific distribution release</strong>.</p>
+<p>There are three separate things to keep in mind:</p>
+<ul>
+<li><strong>Repository:</strong> what a server makes available.</li>
+<li><strong>Local repository metadata/cache:</strong> the last downloaded description of what is available.</li>
+<li><strong>Installed package database:</strong> what this machine actually has installed.</li>
+</ul>
+<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0603-caption">
+<strong class="diagram-title">Repository state is not installed state</strong>
+<div class="vector-scroll" role="region" aria-labelledby="diagram-0603-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 590" width="680" height="590" role="img" aria-labelledby="v-diagram-0603-title v-diagram-0603-desc">
+<title id="v-diagram-0603-title">Repository state is not installed state</title><desc id="v-diagram-0603-desc">Repository state is not installed state Repository server Available: tool 1.1 Local metadata Known: tool 1.0 Installed database Installed: tool 1.0 1. Refresh metadata apt update / dnf makecache → local metadata now knows 1.1. 2. Upgrade packages apt upgrade / dnf upgrade → installed version becomes 1.1. Refreshing metadata and upgrading packages are different operations. Versions are illustrative; real candidate selection depends on configured repositories and policy. Available, cached, and installed state</desc>
+<defs><marker id="v-diagram-0603-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<text x="20" y="23" class="v-tag" text-anchor="start">INITIAL STATE</text><rect x="20" y="45" width="190" height="100" rx="12" class="v-panel"/><text x="34" y="73" class="v-label" text-anchor="start">Repository</text><text x="34" y="97" class="v-small" text-anchor="start">tool 1.1 available</text><rect x="249" y="45" width="190" height="100" rx="12" class="v-panel"/><text x="263" y="73" class="v-label" text-anchor="start">Local metadata</text><text x="263" y="97" class="v-small" text-anchor="start">knows tool 1.0</text><rect x="478" y="45" width="182" height="100" rx="12" class="v-panel"/><text x="492" y="73" class="v-small v-label" text-anchor="start">Installed database</text><text x="492" y="97" class="v-small" text-anchor="start">tool 1.0</text><path d="M115 147V165H225V210H344V249" class="v-wire " marker-end="url(#v-diagram-0603-arrow)"/><text x="20" y="191" class="v-label" text-anchor="start">1. Refresh metadata</text><rect x="249" y="253" width="190" height="100" rx="12" class="v-core"/><text x="263" y="281" class="v-label" text-anchor="start">Knows tool 1.1</text><text x="263" y="305" class="v-small" text-anchor="start">apt update /</text><text x="263" y="326" class="v-small" text-anchor="start">dnf makecache</text><path d="M568 147V460" class="v-boundary"/><text x="478" y="213" class="v-mono" text-anchor="start">unchanged</text><path d="M344 355V409H568V460" class="v-wire " marker-end="url(#v-diagram-0603-arrow)"/><text x="20" y="406" class="v-label" text-anchor="start">2. Upgrade packages</text><rect x="478" y="464" width="182" height="100" rx="12" class="v-core"/><text x="492" y="492" class="v-small v-label" text-anchor="start">tool 1.1 installed</text><text x="492" y="516" class="v-small" text-anchor="start">apt upgrade /</text><text x="492" y="537" class="v-small" text-anchor="start">dnf upgrade</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">Refreshing metadata and upgrading packages are different operations. Versions are illustrative; real candidate selection depends on configured repositories and policy.</p>
+<figcaption id="diagram-0603-caption">Available, cached, and installed state</figcaption></figure>
+<p>Example: your machine has <code>tool</code> version <strong>1.0</strong> installed. A repository publishes <strong>1.1</strong>. Until metadata is refreshed, your package manager might still see 1.0 as the available candidate. Refreshing metadata discovers 1.1; it does <strong>not</strong> install 1.1. Upgrading actually changes the installed state.</p>
+<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Goal</th>
+<th>Debian/Ubuntu</th>
+<th>Fedora/RHEL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Refresh cached metadata</td>
+<td><code>sudo apt update</code></td>
+<td><code>sudo dnf makecache --refresh</code></td>
+</tr>
+<tr>
+<td>View package info</td>
+<td><code>apt show bash</code></td>
+<td><code>dnf info bash</code></td>
+</tr>
+<tr>
+<td>Check installed package</td>
+<td><code>dpkg-query -W bash</code></td>
+<td><code>rpm -q bash</code></td>
+</tr>
+<tr>
+<td>View upgrades</td>
+<td><code>apt list --upgradable</code></td>
+<td><code>dnf check-upgrade</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Many <code>dnf</code> operations refresh expired metadata automatically; exact caching policies vary. On newer Fedora systems, <code>dnf</code> commonly invokes <strong>DNF5</strong>, which differs from DNF4 in some advanced commands and output.</p>
+<h3 id="where-are-repository-definitions-kept">Where are repository definitions kept?</h3>
+<ul>
+<li><strong>APT:</strong> <code>/etc/apt/sources.list</code> and files in <code>/etc/apt/sources.list.d/</code>, often with <code>.sources</code> (deb822) or legacy <code>.list</code> entries. Locally downloaded indexes typically live below <code>/var/lib/apt/lists/</code>.</li>
+<li><strong>DNF:</strong> repository files generally live below <code>/etc/yum.repos.d/</code> with <code>.repo</code> extension; cache paths depend on DNF version/configuration.</li>
+<li><strong>Package databases:</strong> Debian uses information under <code>/var/lib/dpkg/</code>; RPM uses its RPM database (location varies by release; modern RPM commonly uses <code>/usr/lib/sysimage/rpm/</code>).</li>
+</ul>
+<p>These are <strong>inspection locations</strong>, not places to edit manually while learning. Use the package manager to alter repository configuration or packages.</p>
+</section><section class="chapter" aria-labelledby="4-dependency-resolution-is-a-graph-problem"><div class="chapter-number">SECTION 04</div><h2 id="4-dependency-resolution-is-a-graph-problem">Dependency resolution is a graph problem</h2><p>A program may need libraries or utilities shipped in other packages. Installation is not always one package → one executable. The solver evaluates the entire set of requirements, installed versions, architecture, and constraints.</p>
+<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0604-caption">
+<strong class="diagram-title">Dependencies form a graph</strong>
+<div class="vector-scroll" role="region" aria-labelledby="diagram-0604-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 474" width="680" height="474" role="img" aria-labelledby="v-diagram-0604-title v-diagram-0604-desc">
+<title id="v-diagram-0604-title">Dependencies form a graph</title><desc id="v-diagram-0604-desc">Dependencies form a graph app 2.0 — requested package lib-A &gt;= 3 — required dependency lib-C &gt;= 2 — required by lib-A lib-B &gt;= 1 — required dependency themes — optional recommendation Solver checks the complete transaction Existing packages · versions · conflicts · architecture. Strong requirements must be satisfied. The recommended package set depends on manager policy. Dependency graph and solver</desc>
+<defs><marker id="v-diagram-0604-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<rect x="245" y="20" width="190" height="80" rx="12" class="v-core"/><text x="259" y="48" class="v-label" text-anchor="start">app 2.0</text><text x="259" y="72" class="v-small" text-anchor="start">Requested package.</text><path d="M340 102V140H120V180" class="v-wire " marker-end="url(#v-diagram-0604-arrow)"/><path d="M340 140V180" class="v-wire " marker-end="url(#v-diagram-0604-arrow)"/><path d="M340 140H560V180" class="v-wire " marker-end="url(#v-diagram-0604-arrow)"/><rect x="20" y="184" width="200" height="95" rx="12" class="v-panel"/><text x="34" y="212" class="v-label" text-anchor="start">lib-A ≥ 3</text><text x="34" y="236" class="v-small" text-anchor="start">Required dependency.</text><rect x="240" y="184" width="200" height="95" rx="12" class="v-panel"/><text x="254" y="212" class="v-label" text-anchor="start">lib-B ≥ 1</text><text x="254" y="236" class="v-small" text-anchor="start">Required dependency.</text><rect x="460" y="184" width="200" height="95" rx="12" class="v-focus"/><text x="474" y="212" class="v-label" text-anchor="start">themes</text><text x="474" y="236" class="v-small" text-anchor="start">Optional recommendation.</text><path d="M120 281V349" class="v-wire " marker-end="url(#v-diagram-0604-arrow)"/><rect x="20" y="353" width="200" height="95" rx="12" class="v-panel"/><text x="34" y="381" class="v-label" text-anchor="start">lib-C ≥ 2</text><text x="34" y="405" class="v-small" text-anchor="start">Required by lib-A.</text><rect x="285" y="353" width="375" height="95" rx="12" class="v-panel"/><text x="299" y="381" class="v-label" text-anchor="start">Solver: complete transaction</text><text x="299" y="405" class="v-small" text-anchor="start">Existing packages · versions</text><text x="299" y="426" class="v-small" text-anchor="start">Conflicts · architecture</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">Strong requirements must be satisfied. The recommended package set depends on manager policy.</p>
+<figcaption id="diagram-0604-caption">Dependency graph and solver</figcaption></figure>
+<p>For example, installing hypothetical <code>app</code> may need <code>lib-A</code> and <code>lib-B</code>; <code>lib-A</code> may require <code>lib-C</code>. The solver has to find a version set that satisfies <strong>all</strong> constraints. Optional recommendations are distinct from hard requirements. A package can also provide a <em>virtual capability</em> consumed by other packages, rather than being requested by its concrete name.</p>
+<p>Potential outcomes:</p>
+<ul>
+<li><strong>Dependencies missing:</strong> extra packages are proposed for installation.</li>
+<li><strong>Incompatible version constraints:</strong> no solution exists under current repositories and policy.</li>
+<li><strong>Conflicts/replacements:</strong> the proposed transaction may remove or replace a package.</li>
+<li><strong>Mixed repositories:</strong> a third-party source might offer an unexpectedly preferred version.</li>
+</ul>
+<p><strong>Read the entire proposed transaction</strong>, especially items under <em>removed</em>, <em>replaced</em>, and <em>upgraded</em>. A successful download is not the same as a safe transaction.</p>
+<h3 id="how-to-inspect-dependencies-read-only">How to inspect dependencies (read-only)</h3>
+<pre><code class="language-bash"># Debian / Ubuntu
+apt-cache depends bash
+apt-cache rdepends bash
+apt-cache policy bash
+
+# Fedora / RHEL (DNF version/options can vary)
+dnf info bash
+rpm -q --requires bash
+</code></pre>
+<p><code>apt-cache policy</code> helps explain the installed version, candidate version, and source priorities. RPM requirements can refer to <em>capabilities</em> or library symbols, not only human-friendly package names.</p>
+</section><section class="chapter" aria-labelledby="5-package-trust-and-software-supply-chain"><div class="chapter-number">SECTION 05</div><h2 id="5-package-trust-and-software-supply-chain">Package trust and software supply chain</h2><p>Installing from a repository involves trusting more than a download URL. Modern distribution tools verify repository/package data under the configured key and integrity policy. <strong>Cryptographic verification establishes authenticity/integrity according to the trusted keys; it does not establish that the software is harmless.</strong></p>
+<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0605-caption">
+<strong class="diagram-title">Trust is a chain, not a download button</strong>
+<div class="vector-scroll" role="region" aria-labelledby="diagram-0605-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 469" width="680" height="469" role="img" aria-labelledby="v-diagram-0605-title v-diagram-0605-desc">
+<title id="v-diagram-0605-title">Trust is a chain, not a download button</title><desc id="v-diagram-0605-desc">Trust is a chain, not a download button 1. Trusted signing key Configured by the OS / administrator. 2. Repository metadata Authenticated signature. 3. Package payload Hash / signature checks. 4. Installation Privileges + package scripts. Trusted provenance does not mean bug-free or safe software. Evaluate the repository source and privileges. APT and RPM use different signature mechanisms; exact checks depend on configuration. Repository trust chain</desc>
+<defs><marker id="v-diagram-0605-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<rect x="20" y="40" width="190" height="120" rx="12" class="v-panel"/><text x="34" y="68" class="v-small v-label" text-anchor="start">Trusted signing key</text><text x="34" y="92" class="v-small" text-anchor="start">OS / administrator</text><text x="34" y="113" class="v-small" text-anchor="start">configures trust.</text><path d="M212 100H245" class="v-wire " marker-end="url(#v-diagram-0605-arrow)"/><rect x="249" y="40" width="190" height="120" rx="12" class="v-core"/><text x="263" y="68" class="v-small v-label" text-anchor="start">Repository metadata</text><text x="263" y="92" class="v-small" text-anchor="start">Authenticated</text><text x="263" y="113" class="v-small" text-anchor="start">signature.</text><path d="M441 100H474" class="v-wire " marker-end="url(#v-diagram-0605-arrow)"/><rect x="478" y="40" width="182" height="120" rx="12" class="v-panel"/><text x="492" y="68" class="v-label" text-anchor="start">Package payload</text><text x="492" y="92" class="v-small" text-anchor="start">Hash / signature</text><text x="492" y="113" class="v-small" text-anchor="start">checks.</text><path d="M569 162V225H340V260" class="v-wire " marker-end="url(#v-diagram-0605-arrow)"/><rect x="200" y="264" width="280" height="100" rx="12" class="v-focus"/><text x="214" y="292" class="v-label" text-anchor="start">Installation</text><text x="214" y="316" class="v-small" text-anchor="start">Privileges + package scripts.</text><path d="M20 404H660" class="v-boundary"/><text x="20" y="441" class="v-label" text-anchor="start">Verified provenance ≠ harmless or bug-free software.</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">Trusted provenance does not mean bug-free or safe software. Evaluate the repository source and privileges. APT and RPM use different signature mechanisms; exact checks depend on configuration.</p>
+<figcaption id="diagram-0605-caption">Repository trust chain</figcaption></figure>
+<ul>
+<li><strong>APT:</strong> distribution repository metadata is authenticated by signatures, and package checksums are tied to that trusted metadata. Configurations commonly restrict each third-party repository to a particular signing key with <code>Signed-By</code>.</li>
+<li><strong>DNF/RPM:</strong> RPM package GPG signature verification and repository metadata verification depend on policy and settings (<code>gpgcheck</code>, <code>repo_gpgcheck</code>). Do not assume all repositories are equally configured.</li>
+<li><strong>Third-party repositories:</strong> a trusted repository may provide updates to packages beyond the software you intended. Consider scope, version selection, and whether the vendor is trustworthy.</li>
+</ul>
+<p><strong>Modern APT practice:</strong> Avoid old tutorials that pipe a vendor key into <code>apt-key add</code>; use vendor-specific key material with a <code>Signed-By</code> repository entry. Do not run <code>curl ... | sudo bash</code> as a routine installation method: it hands arbitrary script contents elevated permissions without normal package review.</p>
+<p>You can learn what the system trusts without changing it: inspect repository entries and distribution documentation. Do <strong>not</strong> disable signature checks to bypass errors.</p>
+</section><section class="chapter" aria-labelledby="6-the-package-lifecycle-installation-to-removal"><div class="chapter-number">SECTION 06</div><h2 id="6-the-package-lifecycle-installation-to-removal">The package lifecycle: installation to removal</h2><figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0606-caption">
+<strong class="diagram-title">Package lifecycle</strong>
+<div class="vector-scroll" role="region" aria-labelledby="diagram-0606-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 422" width="680" height="422" role="img" aria-labelledby="v-diagram-0606-title v-diagram-0606-desc">
+<title id="v-diagram-0606-title">Package lifecycle</title><desc id="v-diagram-0606-desc">Package lifecycle 1. Search Find candidates. 2. Refresh Download indexes. 3. Plan Resolve changes. 4. Install Write package files. 5. Upgrade Replace versions. 6. Remove Uninstall package. Different commands change different kinds of state. Purge and autoremove are separate removal-related actions; backups may still be needed for application data. Package lifecycle and transactions</desc>
+<defs><marker id="v-diagram-0606-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<rect x="20" y="30" width="180" height="100" rx="12" class="v-panel"/><text x="34" y="58" class="v-label" text-anchor="start">01 / Search</text><text x="34" y="82" class="v-small" text-anchor="start">Find candidates.</text><rect x="250" y="30" width="180" height="100" rx="12" class="v-panel"/><text x="264" y="58" class="v-label" text-anchor="start">02 / Refresh</text><text x="264" y="82" class="v-small" text-anchor="start">Download indexes.</text><rect x="480" y="30" width="180" height="100" rx="12" class="v-panel"/><text x="494" y="58" class="v-label" text-anchor="start">03 / Plan</text><text x="494" y="82" class="v-small" text-anchor="start">Resolve changes.</text><rect x="480" y="240" width="180" height="100" rx="12" class="v-core"/><text x="494" y="268" class="v-label" text-anchor="start">04 / Install</text><text x="494" y="292" class="v-small" text-anchor="start">Write package files.</text><rect x="250" y="240" width="180" height="100" rx="12" class="v-core"/><text x="264" y="268" class="v-label" text-anchor="start">05 / Upgrade</text><text x="264" y="292" class="v-small" text-anchor="start">Replace versions.</text><rect x="20" y="240" width="180" height="100" rx="12" class="v-panel"/><text x="34" y="268" class="v-label" text-anchor="start">06 / Remove</text><text x="34" y="292" class="v-small" text-anchor="start">Uninstall package.</text><path d="M202 80H246" class="v-wire " marker-end="url(#v-diagram-0606-arrow)"/><path d="M432 80H476" class="v-wire " marker-end="url(#v-diagram-0606-arrow)"/><path d="M570 132V236" class="v-wire " marker-end="url(#v-diagram-0606-arrow)"/><path d="M478 290H434" class="v-wire " marker-end="url(#v-diagram-0606-arrow)"/><path d="M248 290H204" class="v-wire " marker-end="url(#v-diagram-0606-arrow)"/><text x="20" y="395" class="v-small" text-anchor="start">Different commands change different kinds of state.</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">Different commands change different kinds of state. Purge and autoremove are separate removal-related actions; backups may still be needed for application data.</p>
+<figcaption id="diagram-0606-caption">Package lifecycle and transactions</figcaption></figure>
+<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Debian / Ubuntu</th>
+<th>Fedora / RHEL</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Refresh indexes</td>
+<td><code>sudo apt update</code></td>
+<td><code>sudo dnf makecache --refresh</code></td>
+<td>Refresh available-package metadata only.</td>
+</tr>
+<tr>
+<td>Install</td>
+<td><code>sudo apt install PACKAGE</code></td>
+<td><code>sudo dnf install PACKAGE</code></td>
+<td>Install package and required dependencies.</td>
+</tr>
+<tr>
+<td>Upgrade</td>
+<td><code>sudo apt upgrade</code></td>
+<td><code>sudo dnf upgrade</code></td>
+<td>Apply applicable upgrades under the tool's policy.</td>
+</tr>
+<tr>
+<td>Remove</td>
+<td><code>sudo apt remove PACKAGE</code></td>
+<td><code>sudo dnf remove PACKAGE</code></td>
+<td>Remove package; data/config handling varies.</td>
+</tr>
+<tr>
+<td>Purge Debian config</td>
+<td><code>sudo apt purge PACKAGE</code></td>
+<td>Not a direct 1:1 command</td>
+<td>Remove package and package-managed config under Debian rules.</td>
+</tr>
+<tr>
+<td>Unused dependencies</td>
+<td><code>sudo apt autoremove</code></td>
+<td><code>sudo dnf autoremove</code></td>
+<td>Propose removal of now-unneeded dependencies. Review carefully.</td>
+</tr>
+</tbody>
+</table></div>
+<p>All commands above <strong>change system state</strong> (or refresh privileged caches) and are presented for reference. The practice uses safe inspection and simulation instead.</p>
+<p><strong><code>apt upgrade</code> vs <code>apt full-upgrade</code>:</strong> <code>apt upgrade</code> may install additional packages as dependencies but does not remove installed packages to complete an upgrade; <code>apt full-upgrade</code> can remove packages to resolve the transaction. This matters for kernel/package transitions. Updating the <em>release</em> (e.g. from one Ubuntu release to another) is a different procedure from ordinary package upgrades.</p>
+<h3 id="what-does-removing-a-package-actually-remove">What does removing a package actually remove?</h3>
+<p>Removing software is not the same as reverting the whole system. After a package is removed, these may remain:</p>
+<ul>
+<li>User-created files (e.g. <code>$HOME/.config/app/</code>).</li>
+<li>Service databases, logs, and application state under <code>/var/lib</code>, <code>/var/log</code> or another path.</li>
+<li>Modified configuration files, depending on package format and removal mode.</li>
+<li>Dependencies that remain necessary to some other package or were explicitly installed.</li>
+</ul>
+<p><code>apt purge</code> covers Debian package-managed configuration, not arbitrary user data or every file an application has ever created. <strong>Back up service data before uninstalling</strong> production software.</p>
+<h3 id="automatic-vs-manual-installations">Automatic vs manual installations</h3>
+<p>Package managers track whether some dependencies were installed <strong>automatically</strong> to satisfy another package versus <strong>explicitly/manual</strong> installations. This helps decide which dependencies are unused after a removal.</p>
+<pre><code class="language-bash"># Debian / Ubuntu: read-only
+apt-mark showmanual | head
+apt-mark showauto | head
+</code></pre>
+<p>A package being &quot;automatic&quot; does <strong>not</strong> prove it is safe to remove independently. Always review what the resolver plans.</p>
+</section><section class="chapter" aria-labelledby="7-where-installed-package-files-go"><div class="chapter-number">SECTION 07</div><h2 id="7-where-installed-package-files-go">Where installed package files go</h2><p>A system package usually spreads files across the Linux directory hierarchy rather than being placed inside a single application directory. This directly connects Lesson 06 with Lesson 03.</p>
+<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0607-caption">
+<strong class="diagram-title">A system package installs files in multiple places</strong>
+<div class="vector-scroll" role="region" aria-labelledby="diagram-0607-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 610" width="680" height="610" role="img" aria-labelledby="v-diagram-0607-title v-diagram-0607-desc">
+<title id="v-diagram-0607-title">A system package installs files in multiple places</title><desc id="v-diagram-0607-desc">A system package installs files in multiple places Location Role /usr/bin/ Executables — ls, bash, app /usr/lib*/ Libraries and package helpers /usr/share/ Documentation, shared data /etc/ System-wide configuration /var/lib/ Persistent application state /var/log/ Logs generated at runtime Directory conventions separate executable code, configuration and state. Not all runtime data is package-owned. Systemd unit directories also vary across distributions. Where package files are installed</desc>
+<defs><marker id="v-diagram-0607-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<path d="M225 20H430L455 45V150H225Z" class="v-file"/><path d="M430 20V45H455" class="v-bracket"/><text x="239" y="70" class="v-label" text-anchor="start">System package</text><text x="239" y="100" class="v-small" text-anchor="start">Code · config · state</text><path d="M340 152V200H170V240" class="v-wire " marker-end="url(#v-diagram-0607-arrow)"/><path d="M340 200H635V250" class="v-wire " marker-end="url(#v-diagram-0607-arrow)"/><text x="20" y="229" class="v-tag" text-anchor="start">SOFTWARE</text><text x="360" y="229" class="v-tag" text-anchor="start">CONFIGURATION &amp; STATE</text><path d="M20 267V255H70L84 267H330V345H20Z" class="v-file"/><text x="34" y="298" class="v-label" text-anchor="start">/usr/bin/</text><text x="34" y="322" class="v-small" text-anchor="start">Executables: ls, bash, app</text><path d="M20 387V375H70L84 387H330V465H20Z" class="v-file"/><text x="34" y="418" class="v-label" text-anchor="start">/usr/lib*/</text><text x="34" y="442" class="v-small" text-anchor="start">Libraries / package helpers</text><path d="M20 507V495H70L84 507H330V585H20Z" class="v-file"/><text x="34" y="538" class="v-label" text-anchor="start">/usr/share/</text><text x="34" y="562" class="v-small" text-anchor="start">Documentation / shared data</text><path d="M350 267V255H400L414 267H660V345H350Z" class="v-file"/><text x="364" y="298" class="v-label" text-anchor="start">/etc/</text><text x="364" y="322" class="v-small" text-anchor="start">System-wide configuration</text><path d="M350 387V375H400L414 387H660V465H350Z" class="v-file"/><text x="364" y="418" class="v-label" text-anchor="start">/var/lib/</text><text x="364" y="442" class="v-small" text-anchor="start">Persistent application state</text><path d="M350 507V495H400L414 507H660V585H350Z" class="v-file"/><text x="364" y="538" class="v-label" text-anchor="start">/var/log/</text><text x="364" y="562" class="v-small" text-anchor="start">Logs generated at runtime</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">Directory conventions separate executable code, configuration and state. Not all runtime data is package-owned. Systemd unit directories also vary across distributions.</p>
+<figcaption id="diagram-0607-caption">Where package files are installed</figcaption></figure>
+<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Typical path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/usr/bin/</code></td>
+<td>Executable user commands.</td>
+</tr>
+<tr>
+<td><code>/usr/lib/</code>, <code>/usr/lib64/</code></td>
+<td>Libraries or package-related binaries (layout varies).</td>
+</tr>
+<tr>
+<td><code>/usr/share/</code></td>
+<td>Architecture-independent data and docs.</td>
+</tr>
+<tr>
+<td><code>/etc/</code></td>
+<td>System-wide configuration.</td>
+</tr>
+<tr>
+<td><code>/var/lib/</code></td>
+<td>Persistent application or service state.</td>
+</tr>
+<tr>
+<td><code>/var/cache/</code></td>
+<td>Re-creatable cached data.</td>
+</tr>
+<tr>
+<td><code>/var/log/</code></td>
+<td>Logs.</td>
+</tr>
+<tr>
+<td><code>/usr/lib/systemd/system/</code> or <code>/lib/systemd/system/</code></td>
+<td>Packaged systemd units (distribution-dependent).</td>
+</tr>
+</tbody>
+</table></div>
+<p>The file list in a package database reports <strong>tracked</strong> paths; not every runtime-generated file is tracked. On merged-<code>/usr</code> systems, <code>/bin</code> may point to <code>/usr/bin</code>. You may see two path spellings for the same underlying file; that can affect path ownership queries.</p>
+<h3 id="which-package-owns-a-particular-file">Which package owns a particular file?</h3>
+<pre><code class="language-bash"># Debian/Ubuntu — installed-package database
+command -v bash
+dpkg-query -L bash
+dpkg-query -S /usr/bin/bash
+
+# Fedora/RHEL — RPM database
+command -v bash
+rpm -ql bash
+rpm -qf /usr/bin/bash
+</code></pre>
+<p>If a command is not installed, <code>command -v</code> returns no executable path. If a file exists but belongs to no distribution package, it may have been installed manually, by another package ecosystem, or generated at runtime. <code>command -v</code> also finds shell built-ins and aliases in some cases, so it is not by itself proof of a standalone executable file.</p>
+</section><section class="chapter" aria-labelledby="8-what-if-two-programs-have-the-same-command-name"><div class="chapter-number">SECTION 08</div><h2 id="8-what-if-two-programs-have-the-same-command-name">What if two programs have the same command name?</h2><p>Your shell finds executables according to its <code>PATH</code> environment variable (and its own command resolution rules). A system-managed <code>/usr/bin/python3</code> can coexist with an application-specific interpreter inside a Python virtual environment.</p>
+<pre><code class="language-bash">printf '%s\n' &quot;$PATH&quot;
+type -a python3     # Bash; shows how command names resolve
+command -v python3
+</code></pre>
+<p>Do <strong>not</strong> infer ownership from the executable name alone. Identify the resolved path first, then determine whether the file belongs to a distribution package. This is particularly important when troubleshooting Python, Node.js, Docker images, and developer tools.</p>
+<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0608-caption">
+<strong class="diagram-title">Who owns the software lifecycle?</strong>
+<div class="vector-scroll" role="region" aria-labelledby="diagram-0608-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 510" width="680" height="510" role="img" aria-labelledby="v-diagram-0608-title v-diagram-0608-desc">
+<title id="v-diagram-0608-title">Who owns the software lifecycle?</title><desc id="v-diagram-0608-desc">Who owns the software lifecycle? System package manager apt / dnf OS-level packages and services. Update with the distribution tool. Language environment pip inside a venv; npm in a project. Project-scoped dependencies: update in that environment. Desktop app ecosystem Flatpak / Snap App-focused packaging and runtimes: update with its own manager. Container / manual install Image build, vendor binary, tarball. Outside the host package database: use image rebuild or vendor method. Different methods use different databases and update mechanisms. A command found on PATH is not necessarily managed by the OS package manager. Software ownership ecosystems</desc>
+<defs><marker id="v-diagram-0608-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<text x="20" y="24" class="v-tag" text-anchor="start">WHO OWNS UPDATES?</text><rect x="20" y="50" width="310" height="195" rx="12" class="v-panel"/><text x="36" y="83" class="v-small v-label" text-anchor="start">System package manager</text><text x="36" y="126" class="v-mono" text-anchor="start">apt / dnf</text><path d="M36 148H314" class="v-bracket"/><text x="36" y="183" class="v-small" text-anchor="start">OS packages / services</text><text x="36" y="211" class="v-small" text-anchor="start">Distribution tool updates.</text><rect x="350" y="50" width="310" height="195" rx="12" class="v-core"/><text x="366" y="83" class="v-small v-label" text-anchor="start">Language environment</text><text x="366" y="126" class="v-mono" text-anchor="start">pip in venv / npm in project</text><path d="M366 148H644" class="v-bracket"/><text x="366" y="183" class="v-small" text-anchor="start">Project-scoped dependencies</text><text x="366" y="211" class="v-small" text-anchor="start">Update that environment.</text><rect x="20" y="290" width="310" height="195" rx="12" class="v-panel"/><text x="36" y="323" class="v-small v-label" text-anchor="start">Desktop app ecosystem</text><text x="36" y="366" class="v-mono" text-anchor="start">Flatpak / Snap</text><path d="M36 388H314" class="v-bracket"/><text x="36" y="423" class="v-small" text-anchor="start">App packages and runtimes</text><text x="36" y="451" class="v-small" text-anchor="start">Update with its manager.</text><rect x="350" y="290" width="310" height="195" rx="12" class="v-focus"/><text x="366" y="323" class="v-small v-label" text-anchor="start">Container / manual install</text><text x="366" y="366" class="v-mono" text-anchor="start">Image / vendor binary / tarball</text><path d="M366 388H644" class="v-bracket"/><text x="366" y="423" class="v-small" text-anchor="start">Outside host package database</text><text x="366" y="451" class="v-small" text-anchor="start">Rebuild image / vendor method.</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">Different methods use different databases and update mechanisms. A command found on PATH is not necessarily managed by the OS package manager.</p>
+<figcaption id="diagram-0608-caption">Software ownership ecosystems</figcaption></figure>
+<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Installation method</th>
+<th>Typical scope</th>
+<th>Usually managed with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>apt</code> / <code>dnf</code></td>
+<td>OS-wide distribution software</td>
+<td><code>apt</code> / <code>dnf</code></td>
+</tr>
+<tr>
+<td>Python <code>pip</code> in a <code>venv</code></td>
+<td>A project or virtual environment</td>
+<td><code>pip</code> within that <code>venv</code></td>
+</tr>
+<tr>
+<td>Flatpak / Snap</td>
+<td>Sandboxed or app-bundled software</td>
+<td><code>flatpak</code> / <code>snap</code></td>
+</tr>
+<tr>
+<td>Language/runtime manager</td>
+<td>A user or project</td>
+<td>e.g. <code>npm</code>, <code>cargo</code>, SDK managers</td>
+</tr>
+<tr>
+<td>Binary/tarball installed manually</td>
+<td>Varies</td>
+<td>Manual/vendor procedure</td>
+</tr>
+<tr>
+<td>Container image</td>
+<td>Image filesystem, not generally host packages</td>
+<td>Docker/Podman image build/update</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Avoid running <code>sudo pip install</code> into a distribution-managed Python environment.</strong> Prefer isolated virtual environments (<code>python3 -m venv</code>), the distribution's own packages, or purpose-built tools such as <code>pipx</code> where appropriate. Installing packages into a running container does not update the source image or the host's distribution package database.</p>
+</section><section class="chapter" aria-labelledby="9-troubleshooting-package-management"><div class="chapter-number">SECTION 09</div><h2 id="9-troubleshooting-package-management">Troubleshooting package management</h2><figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0609-caption">
+<strong class="diagram-title">Troubleshooting starts by classifying the failure</strong>
+<div class="vector-scroll" role="region" aria-labelledby="diagram-0609-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 585" width="680" height="585" role="img" aria-labelledby="v-diagram-0609-title v-diagram-0609-desc">
+<title id="v-diagram-0609-title">Troubleshooting starts by classifying the failure</title><desc id="v-diagram-0609-desc">Troubleshooting starts by classifying the failure What failed? Start with the exact error message. Command missing Check PATH and package name. Not found in repository Check release, source and indexes. Dependency conflict Inspect the complete transaction. Signature failure Validate source and key. Lock / in-progress Identify the running package process. Disk full Check df -h and df -i. Avoid blindly deleting locks or disabling signature verification. Treat transactions as system changes: inspect before changing anything, especially on servers. Troubleshooting decision tree</desc>
+<defs><marker id="v-diagram-0609-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<path d="M340 20 465 85 340 150 215 85Z" class="v-decision"/><text x="340" y="75" class="v-small" text-anchor="middle">What failed?</text><text x="340" y="96" class="v-small" text-anchor="middle">Read the exact error.</text><rect x="20" y="210" width="310" height="90" rx="12" class="v-panel"/><text x="34" y="238" class="v-label" text-anchor="start">Command missing</text><text x="34" y="262" class="v-small" text-anchor="start">Check PATH / package name.</text><rect x="350" y="210" width="310" height="90" rx="12" class="v-panel"/><text x="364" y="238" class="v-label" text-anchor="start">Not found in repository</text><text x="364" y="262" class="v-small" text-anchor="start">Check release / source / indexes.</text><rect x="20" y="340" width="310" height="90" rx="12" class="v-focus"/><text x="34" y="368" class="v-label" text-anchor="start">Dependency conflict</text><text x="34" y="392" class="v-small" text-anchor="start">Inspect complete transaction.</text><rect x="350" y="340" width="310" height="90" rx="12" class="v-focus"/><text x="364" y="368" class="v-label" text-anchor="start">Signature failure</text><text x="364" y="392" class="v-small" text-anchor="start">Validate source and key.</text><rect x="20" y="470" width="310" height="90" rx="12" class="v-focus"/><text x="34" y="498" class="v-label" text-anchor="start">Lock / in-progress</text><text x="34" y="522" class="v-small" text-anchor="start">Identify active package process.</text><rect x="350" y="470" width="310" height="90" rx="12" class="v-focus"/><text x="364" y="498" class="v-label" text-anchor="start">Disk full</text><text x="364" y="522" class="v-small" text-anchor="start">Check df -h and df -i.</text><path d="M340 152V180H175V206M340 180H505V206" class="v-bracket"/><path d="M340 180V515" class="v-boundary"/>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">Avoid blindly deleting locks or disabling signature verification. Treat transactions as system changes: inspect before changing anything, especially on servers.</p>
+<figcaption id="diagram-0609-caption">Troubleshooting decision tree</figcaption></figure>
+<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>First questions and safe checks</th>
+<th>Common causes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>command not found</code></td>
+<td><code>command -v NAME</code>; inspect <code>$PATH</code></td>
+<td>Not installed, different command name, path not in <code>PATH</code>.</td>
+</tr>
+<tr>
+<td><code>Unable to locate package</code></td>
+<td>Check distro/release, repository configuration, indexes, spelling</td>
+<td>Wrong package name, disabled/unavailable repo, stale metadata.</td>
+</tr>
+<tr>
+<td><code>No match for argument</code> (DNF)</td>
+<td><code>dnf search NAME</code>; <code>dnf repolist</code></td>
+<td>Different name or repository availability.</td>
+</tr>
+<tr>
+<td>Dependency conflict</td>
+<td>Read <strong>full</strong> proposed transaction and package versions</td>
+<td>Mixed releases/repos, incompatible constraints, held versions.</td>
+</tr>
+<tr>
+<td>Signature / GPG error</td>
+<td>Check configured source and its trusted key</td>
+<td>Expired/rotated key, wrong source, tampering or bad metadata.</td>
+</tr>
+<tr>
+<td>Lock / another package process</td>
+<td>Identify the responsible process; check logs</td>
+<td>Concurrent update process or package daemon.</td>
+</tr>
+<tr>
+<td>Disk space exhausted</td>
+<td><code>df -h</code>; <code>df -i</code></td>
+<td>Full filesystem or inode exhaustion.</td>
+</tr>
+<tr>
+<td>Package installed, command missing</td>
+<td>Inspect package file list and <code>PATH</code></td>
+<td>Library-only package, command renamed, wrong environment.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Never fix a problem by immediately deleting package locks, removing package databases, or disabling signature verification. First determine the active operation and the underlying cause. For production systems, also check service restart implications and rollback/backup options.</p>
+<h3 id="package-history-and-reproducibility">Package history and reproducibility</h3>
+<pre><code class="language-bash"># Debian/Ubuntu — logs may rotate or be absent
+ls /var/log/apt/history.log*
+
+# Fedora/RHEL — show recorded package transactions
+dnf history list
+</code></pre>
+<p>For repeatable installations, record the <strong>distribution release, repository set, package versions, and architecture</strong>. Version constraints and repository snapshots matter in reproducible servers and container builds. Package managers do not all provide a general-purpose, reliable one-command rollback; package transaction history is not a substitute for system snapshots/backups.</p>
+<hr />
+</section><section class="chapter" aria-labelledby="10-guided-practice--observe-first-dont-change-the-os"><div class="chapter-number">SECTION 10</div><h2 id="10-guided-practice--observe-first-dont-change-the-os">Guided practice — observe first, don't change the OS</h2><p><strong>Safety rule:</strong> Run as an unprivileged user. These exercises only query local state or repository metadata, except the optional <strong>simulation</strong> commands. They do not install or remove packages. A metadata query can sometimes contact repositories. Use the branch matching your OS; in minimal containers, some commands or manuals may be missing.</p>
+<h3 id="exercise-1--identify-the-distribution-and-its-manager">Exercise 1 — Identify the distribution and its manager</h3>
+<pre><code class="language-bash">cat /etc/os-release
+command -v apt dnf dpkg-query rpm
+</code></pre>
+<p><strong>Think:</strong> What are <code>ID</code>, <code>VERSION_ID</code>, and <code>ID_LIKE</code>? Which tools are present? Why isn't the package manager necessarily universal across Linux systems?</p>
+<h3 id="exercise-2--distinguish-availability-from-installation">Exercise 2 — Distinguish availability from installation</h3>
+<pre><code class="language-bash"># Debian / Ubuntu
+apt search bash
+apt show bash
+apt list --installed bash
+
+# Fedora / RHEL
+dnf search bash
+dnf info bash
+rpm -q bash
+</code></pre>
+<p><strong>Record:</strong> Available version(s), installed version, package description, and source/repository information if displayed. Does a search match prove a package is installed?</p>
+<h3 id="exercise-3--discover-the-binary-to-package-mapping">Exercise 3 — Discover the binary-to-package mapping</h3>
+<pre><code class="language-bash">command -v bash
+
+# Debian / Ubuntu
+dpkg-query -L bash | head -30
+dpkg-query -S /usr/bin/bash
+
+# Fedora / RHEL
+rpm -ql bash | head -30
+rpm -qf /usr/bin/bash
+</code></pre>
+<p>If <code>/usr/bin/bash</code> is not the database-recorded path on your system, choose an existing <strong>exact pathname from the package file list</strong>. Find a binary, a documentation file, and—if supplied—a configuration file. What does the package own versus create later?</p>
+<h3 id="exercise-4--see-the-candidate-version-and-dependency-constraints">Exercise 4 — See the candidate version and dependency constraints</h3>
+<pre><code class="language-bash"># Debian / Ubuntu
+apt-cache policy bash
+apt-cache depends bash
+
+# Fedora / RHEL
+dnf info bash
+rpm -q --requires bash | head -30
+</code></pre>
+<p><strong>Think:</strong> Why can the candidate version differ from the installed version? Why might the requirement output contain symbols or library capabilities instead of package names?</p>
+<h3 id="exercise-5--inspect-repository-definitions-no-edits">Exercise 5 — Inspect repository definitions (no edits)</h3>
+<pre><code class="language-bash"># Debian / Ubuntu
+ls -l /etc/apt/sources.list /etc/apt/sources.list.d/ 2&gt;/dev/null
+
+# Fedora / RHEL
+dnf repolist
+ls -l /etc/yum.repos.d/ 2&gt;/dev/null
+</code></pre>
+<p>Choose the branch for your machine. Some files are absent by design. Which distribution release or vendor does each configured repository target? <strong>Do not change repositories.</strong></p>
+<h3 id="exercise-6--read-the-package-database-versus-the-filesystem">Exercise 6 — Read the package database versus the filesystem</h3>
+<pre><code class="language-bash"># Debian / Ubuntu
+dpkg-query -W -f='${binary:Package} ${Version}\n' bash
+
+# Fedora / RHEL
+rpm -q --qf '%{NAME} %{VERSION}-%{RELEASE} %{ARCH}\n' bash
+
+ls -l /usr/bin/bash
+</code></pre>
+<p><strong>Think:</strong> What does the package database record? What does <code>ls</code> inspect? Why can two paths to a binary appear after <code>/usr</code> merging?</p>
+<h3 id="exercise-7--simulate-a-change-apt-or-plan-it-on-paper">Exercise 7 — Simulate a change (APT) or plan it on paper</h3>
+<pre><code class="language-bash"># Debian / Ubuntu: dry run; never adds/removes packages
+apt-get -s install bash
+apt-get -s upgrade
+</code></pre>
+<p>On Fedora/RHEL, write out the install/upgrade commands and describe what you would review in the transaction. Simulations are helpful but <strong>not a guarantee</strong> of the exact future transaction; repository state and machine state may change before execution.</p>
+<p><strong>Think:</strong> Would you approve a transaction that unexpectedly removes many packages? What would you investigate first?</p>
+<h3 id="exercise-8--find-installation-history">Exercise 8 — Find installation history</h3>
+<pre><code class="language-bash"># Debian / Ubuntu
+ls -l /var/log/apt/history.log* 2&gt;/dev/null
+
+# Fedora / RHEL
+dnf history list
+</code></pre>
+<p><strong>Think:</strong> Does your system retain historical logs? Why might a container have little or no package-manager history?</p>
+<h3 id="exercise-9--inspect-software-installed-another-way">Exercise 9 — Inspect software installed another way</h3>
+<pre><code class="language-bash">printf 'PATH=%s\n' &quot;$PATH&quot;
+command -v python3
+command -v pip3
+command -v flatpak
+command -v snap
+</code></pre>
+<p>Missing commands are normal. For one existing path, explain which tool is most likely responsible for its lifecycle. A command path alone does not always establish its origin.</p>
+<h3 id="exercise-10--solve-three-production-scenarios-no-destructive-commands">Exercise 10 — Solve three production scenarios (no destructive commands)</h3>
+<ol>
+<li><code>apt update</code> reports a signature problem in an unfamiliar repository. Should you disable verification or identify the repository/key?</li>
+<li>A Python dependency was installed in a <code>venv</code>, but the system <code>python3</code> cannot import it. Why?</li>
+<li>Removing a database-server package leaves data under <code>/var/lib</code>. Is that necessarily a bug? What would you protect before cleanup?</li>
+</ol>
+<h3 id="exercise-11--check-your-machines-storage-before-a-transaction">Exercise 11 — Check your machine's storage before a transaction</h3>
+<pre><code class="language-bash">df -h /
+df -i /
+</code></pre>
+<p><strong>Think:</strong> What's the difference between byte exhaustion and inode exhaustion? Why might either make a transaction fail?</p>
+<h3 id="exercise-12--create-your-own-package-management-cheat-sheet">Exercise 12 — Create your own package-management cheat sheet</h3>
+<p>Fill in one row for your distribution: find a package, display its dependencies, find the package owning an executable, preview a transaction, upgrade, and remove. Which commands are read-only? Which need privileges? <strong>Do not run the change commands</strong> during this exercise.</p>
+<hr />
+</section><section class="chapter" aria-labelledby="11-self-check-and-answer-key"><div class="chapter-number">SECTION 11</div><h2 id="11-self-check-and-answer-key">Self-check and answer key</h2><details>
+<summary><strong>Expand after completing the exercises</strong></summary>
+<ol>
+<li><strong>Package vs application:</strong> A package is an installable unit; it can contain libraries, binaries, or data without being a standalone app.</li>
+<li><strong>Repository vs database:</strong> Repositories advertise available builds; the installed package database describes the local machine; a local cache stores downloaded repository metadata.</li>
+<li><strong>Refresh vs upgrade:</strong> Refreshing indexes changes what versions the manager knows about. Upgrading changes installed packages.</li>
+<li><strong>Dependency solver:</strong> It resolves a whole compatible set, not just one archive. A conflict may require a different version or a changed transaction.</li>
+<li><strong>Ownership query:</strong> <code>dpkg-query -S</code> and <code>rpm -qf</code> query recorded file ownership; manually installed and runtime-generated files may not be owned by a distribution package.</li>
+<li><strong>Signature validation:</strong> It checks authenticity/integrity against configured trust, not software safety or correctness.</li>
+<li><strong>Removal:</strong> Package-managed files can be removed while personal files, database state, or unrelated application data remain.</li>
+<li><strong>PATH vs package name:</strong> An executable's resolution depends on environment and shell rules. A command name may differ from its package name.</li>
+<li><strong>Admin operations:</strong> Install/upgrade/remove normally need root privileges; inspection ordinarily does not.</li>
+<li><strong>Version reproducibility:</strong> Distribution release, repository set, candidate versions, architecture, and package selection influence the result.</li>
+<li><strong>Production troubleshooting:</strong> Never blindly delete locks or bypass GPG checks; identify source, state, and transaction effects first.</li>
+<li><strong>Why logs may be missing:</strong> Minimal images may not have all managers/logs; logs rotate and some installations use different tooling.</li>
+</ol>
+</details>
+</section><section class="chapter" aria-labelledby="12-command-reference"><div class="chapter-number">SECTION 12</div><h2 id="12-command-reference">Command reference</h2><div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Debian / Ubuntu</th>
+<th>Fedora / RHEL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Search</td>
+<td><code>apt search TERM</code></td>
+<td><code>dnf search TERM</code></td>
+</tr>
+<tr>
+<td>Display package info</td>
+<td><code>apt show PACKAGE</code></td>
+<td><code>dnf info PACKAGE</code></td>
+</tr>
+<tr>
+<td>Check installed package</td>
+<td><code>dpkg-query -W PACKAGE</code></td>
+<td><code>rpm -q PACKAGE</code></td>
+</tr>
+<tr>
+<td>List installed package files</td>
+<td><code>dpkg-query -L PACKAGE</code></td>
+<td><code>rpm -ql PACKAGE</code></td>
+</tr>
+<tr>
+<td>Find owner of installed path</td>
+<td><code>dpkg-query -S PATH</code></td>
+<td><code>rpm -qf PATH</code></td>
+</tr>
+<tr>
+<td>Show requirements</td>
+<td><code>apt-cache depends PACKAGE</code></td>
+<td><code>rpm -q --requires PACKAGE</code></td>
+</tr>
+<tr>
+<td>View candidate/source</td>
+<td><code>apt-cache policy PACKAGE</code></td>
+<td><code>dnf info PACKAGE</code></td>
+</tr>
+<tr>
+<td>List repositories</td>
+<td>Inspect <code>/etc/apt/sources.list.d/</code></td>
+<td><code>dnf repolist</code></td>
+</tr>
+<tr>
+<td>Simulate install</td>
+<td><code>apt-get -s install PACKAGE</code></td>
+<td>Review DNF plan; specific dry-run options vary</td>
+</tr>
+<tr>
+<td>Refresh package metadata</td>
+<td><code>sudo apt update</code></td>
+<td><code>sudo dnf makecache --refresh</code></td>
+</tr>
+<tr>
+<td>Install</td>
+<td><code>sudo apt install PACKAGE</code></td>
+<td><code>sudo dnf install PACKAGE</code></td>
+</tr>
+<tr>
+<td>Upgrade packages</td>
+<td><code>sudo apt upgrade</code></td>
+<td><code>sudo dnf upgrade</code></td>
+</tr>
+<tr>
+<td>Remove</td>
+<td><code>sudo apt remove PACKAGE</code></td>
+<td><code>sudo dnf remove PACKAGE</code></td>
+</tr>
+<tr>
+<td>Review transaction history</td>
+<td><code>/var/log/apt/history.log*</code></td>
+<td><code>dnf history list</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Important:</strong> Read-only commands may still use the network; commands marked <code>sudo</code> change system state or privileged caches. In automation, Debian-family scripts often use <code>apt-get</code> rather than interactive <code>apt</code> because CLI presentation behavior differs.</p>
+</section><section class="chapter" aria-labelledby="13-what-you-should-be-able-to-explain"><div class="chapter-number">SECTION 13</div><h2 id="13-what-you-should-be-able-to-explain">What you should be able to explain</h2><p>After this lesson, you should be able to answer: <strong>Where did this binary come from? Which package owns it? Which repository supplied it? What dependencies and version constraints exist? What exactly will change if I install, upgrade, or remove it?</strong></p>
+<p>The skill is not memorizing command flags: it is being able to <strong>reconstruct the chain from repository → candidate package → dependency transaction → installed files → running software</strong>, and then troubleshoot the chain safely.</p>
+<h3 id="further-reading-official-documentation">Further reading (official documentation)</h3>
+<ul>
+<li><a href="https://www.debian.org/doc/manuals/debian-reference/ch02.html">Debian Reference — Package management</a></li>
+<li><a href="https://ubuntu.com/server/docs/explanation/software/third-party-repository-usage/">Ubuntu Server — Third-party repository security</a></li>
+<li><a href="https://dnf5.readthedocs.io/en/stable/dnf5.8.html">DNF5 — Command documentation</a></li>
+</ul>
+<p><strong>Next logical lesson:</strong> services and <code>systemd</code> — how installed service packages become running daemons, how units work, and how service logs are inspected with <code>journalctl</code>.</p>
+</section><footer class="footer"><span>Linux fieldnotes</span><a href="05-users-groups-permissions.html">← Lesson 05</a><a href="07-shell-and-text-tools.html">Lesson 07 →</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>

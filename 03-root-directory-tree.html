@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A path tells you where to look, but the directory also tells you what belongs there. Explore the Linux tree and learn where programs, configuration, state, and kernel interfaces fit."><meta name="theme-color" content="#f7f5ef"><title>03 — The Linux root directory tree</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/lesson.css"><script src="assets/lesson.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to lesson</a><header class="site-header"><a class="brand" href="01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 03</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Lesson sections"><ol><li><a href="#1-one-directory-tree-not-a-collection-of-drive-letters"><span>01</span>One directory tree, not a collection of drive letters</a></li><li><a href="#2-how-paths-work"><span>02</span>How paths work</a></li><li><a href="#3-directory-purposes-a-map-not-a-law-of-physics"><span>03</span>Directory purposes: a map, not a law of physics</a></li><li><a href="#4-where-programs-and-libraries-live-usr-bin-sbin-lib-opt"><span>04</span>Where programs and libraries live: <code>/usr</code>, <code>/bin</code>, <code>/sbin</code>, <code>/lib</code>, <code>/opt</code></a></li><li><a href="#5-configuration-vs-state-vs-logs-vs-temporary-data"><span>05</span>Configuration vs state vs logs vs temporary data</a></li><li><a href="#6-device-and-virtual-directories-dev-proc-sys"><span>06</span>Device and virtual directories: <code>/dev</code>, <code>/proc</code>, <code>/sys</code></a></li><li><a href="#7-mount-points-how-different-filesystems-join-one-tree"><span>07</span>Mount points: how different filesystems join one tree</a></li><li><a href="#8-other-common-locations"><span>08</span>Other common locations</a></li><li><a href="#9-a-realistic-walkthrough-where-did-the-app-put-its-files"><span>09</span>A realistic walkthrough: where did the app put its files?</a></li><li><a href="#10-practical-lab--explore-your-own-directory-tree"><span>10</span>Practical lab — explore your own directory tree</a></li><li><a href="#11-misconceptions-to-avoid"><span>11</span>Misconceptions to avoid</a></li><li><a href="#12-quick-reference-and-self-check"><span>12</span>Quick reference and self-check</a></li></ol></nav></aside>
+<main id="main"><header class="hero"><div class="eyebrow">03 / Paths &amp; directories</div><h1>One tree.<br><em>Find your way around.</em></h1><p class="lede">A path tells you where to look, but the directory also tells you what belongs there. Explore the Linux tree and learn where programs, configuration, state, and kernel interfaces fit.</p>
+</header>
+<section class="chapter" aria-labelledby="1-one-directory-tree-not-a-collection-of-drive-letters"><div class="chapter-number">SECTION 01</div><h2 id="1-one-directory-tree-not-a-collection-of-drive-letters">One directory tree, not a collection of drive letters</h2><p>Linux presents a <strong>single directory namespace</strong> whose starting point is <strong><code>/</code></strong>, the <em>root directory</em>. Every absolute pathname starts at <code>/</code>, even when its data lives on another disk, another partition, memory, or a remote server.</p>
+<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0301-caption">
+<strong class="diagram-title">The Linux directory tree</strong>
+<div class="vector-scroll" role="region" aria-labelledby="diagram-0301-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 530" width="680" height="530" role="img" aria-labelledby="v-diagram-0301-title v-diagram-0301-desc">
+<title id="v-diagram-0301-title">The Linux directory tree</title><desc id="v-diagram-0301-desc">The Linux directory tree / — namespace root /home · /root — user space and accounts: home directory / data /usr · /bin · /sbin · /lib · /opt — installed software: executables / libraries /etc · /var · /run · /tmp — configuration and changing state /dev · /proc · /sys — hardware and kernel: device nodes / virtual filesystems /boot · /srv · /media · /mnt — boot assets, service data and attached filesystems All absolute paths start at /; not all branches share the same underlying storage. / is not /root. A pathname names a location; a mount chooses which filesystem backs it. An overview of the Linux directory hierarchy</desc>
+<defs><marker id="v-diagram-0301-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<circle cx="64" cy="255" r="32" class="v-focus"/><text x="64" y="266" class="v-root" text-anchor="middle">/</text><path d="M98 255H132V70" class="v-bracket"/><path d="M132 255V470" class="v-bracket"/><path d="M132 65H176" class="v-wire " marker-end="url(#v-diagram-0301-arrow)"/><rect x="180" y="20" width="480" height="85" rx="12" class="v-panel"/><text x="194" y="48" class="v-label" text-anchor="start">User space &amp; accounts</text><text x="194" y="72" class="v-small" text-anchor="start">/home · /root — Home directories / data</text><path d="M132 165H176" class="v-wire " marker-end="url(#v-diagram-0301-arrow)"/><rect x="180" y="120" width="480" height="85" rx="12" class="v-panel"/><text x="194" y="148" class="v-label" text-anchor="start">Installed software</text><text x="194" y="172" class="v-small" text-anchor="start">/usr · /bin · /sbin · /lib · /opt</text><text x="194" y="193" class="v-small" text-anchor="start">Executables / libraries</text><path d="M132 265H176" class="v-wire " marker-end="url(#v-diagram-0301-arrow)"/><rect x="180" y="220" width="480" height="85" rx="12" class="v-panel"/><text x="194" y="248" class="v-label" text-anchor="start">Configuration &amp; state</text><text x="194" y="272" class="v-small" text-anchor="start">/etc · /var · /run · /tmp — Settings / changing data</text><path d="M132 365H176" class="v-wire " marker-end="url(#v-diagram-0301-arrow)"/><rect x="180" y="320" width="480" height="85" rx="12" class="v-panel"/><text x="194" y="348" class="v-label" text-anchor="start">Hardware &amp; kernel</text><text x="194" y="372" class="v-small" text-anchor="start">/dev · /proc · /sys — Device nodes / virtual filesystems</text><path d="M132 465H176" class="v-wire " marker-end="url(#v-diagram-0301-arrow)"/><rect x="180" y="420" width="480" height="85" rx="12" class="v-panel"/><text x="194" y="448" class="v-label" text-anchor="start">Boot, service &amp; mounts</text><text x="194" y="472" class="v-small" text-anchor="start">/boot · /srv · /media · /mnt</text><text x="194" y="493" class="v-small" text-anchor="start">Boot assets / attached filesystems</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">All absolute paths start at /; not all branches share the same underlying storage. / is not /root. A pathname names a location; a mount chooses which filesystem backs it.</p>
+<figcaption id="diagram-0301-caption">An overview of the Linux directory hierarchy</figcaption></figure>
+<p>For example, <code>/home/alex/notes.txt</code> is a path with these components:</p>
+<pre><code class="language-text">/                 root directory
+└── home/         entry within /
+    └── alex/     entry within /home
+        └── notes.txt
+</code></pre>
+<p><strong>A directory is not merely a visual folder.</strong> On an inode-based filesystem (such as ext4), a directory contains mappings from names to filesystem objects. Path lookup follows those mappings, with the kernel also handling symbolic links and mount points. You do <strong>not</strong> need a separate disk for each top-level directory: the layout is a logical namespace.</p>
+<blockquote>
+<p><strong>Important distinction:</strong> <code>/</code> is the <em>directory-tree root</em>; <code>/root</code> is typically the <strong>root administrator's home directory</strong>. Your own home is commonly <code>/home/&lt;username&gt;</code>, though that is not guaranteed. <code>~</code> is shell syntax for the current user's home directory, not a physical directory name.</p>
+</blockquote>
+</section><section class="chapter" aria-labelledby="2-how-paths-work"><div class="chapter-number">SECTION 02</div><h2 id="2-how-paths-work">How paths work</h2><div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Expression</th>
+<th>Kind</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/etc/os-release</code></td>
+<td>Absolute path</td>
+<td>Starts from <code>/</code>, independent of your working directory</td>
+</tr>
+<tr>
+<td><code>docs/note.txt</code></td>
+<td>Relative path</td>
+<td>Starts from the current working directory</td>
+</tr>
+<tr>
+<td><code>./note.txt</code></td>
+<td>Relative path</td>
+<td><code>.</code> means the current directory</td>
+</tr>
+<tr>
+<td><code>../note.txt</code></td>
+<td>Relative path</td>
+<td><code>..</code> means the parent directory</td>
+</tr>
+<tr>
+<td><code>~/notes.txt</code></td>
+<td>Shell expansion</td>
+<td><code>~</code> expands to your home directory in supported shell contexts</td>
+</tr>
+<tr>
+<td><code>/</code></td>
+<td>Root directory</td>
+<td>The top of the namespace</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0302-caption">
+<strong class="diagram-title">Path navigation: absolute vs relative</strong>
+<div class="vector-scroll" role="region" aria-labelledby="diagram-0302-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 443" width="680" height="443" role="img" aria-labelledby="v-diagram-0302-title v-diagram-0302-desc">
+<title id="v-diagram-0302-title">Path navigation: absolute vs relative</title><desc id="v-diagram-0302-desc">Path navigation: absolute vs relative Current directory /home/alex/projects/app Absolute pathname: /etc/os-release Start from / regardless of where you are. Relative pathname: ../README.md From app → parent projects → README.md. . Current directory .. Parent directory ~ Shell home expansion Both use the same lookup rules: directories, symlinks, permissions and mounts. Absolute and relative paths</desc>
+<defs><marker id="v-diagram-0302-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<text x="20" y="24" class="v-tag" text-anchor="start">CURRENT DIRECTORY: /home/alex/projects/app</text><path d="M20 72V60H70L84 72H210V160H20Z" class="v-file"/><text x="34" y="103" class="v-label" text-anchor="start">/etc</text><text x="34" y="127" class="v-small" text-anchor="start">Absolute path</text><path d="M212 111H246" class="v-wire " marker-end="url(#v-diagram-0302-arrow)"/><path d="M250 60H415L440 85V180H250Z" class="v-file"/><path d="M415 60V85H440" class="v-bracket"/><text x="264" y="110" class="v-label" text-anchor="start">os-release</text><text x="20" y="218" class="v-tag" text-anchor="start">RELATIVE PATH: ../README.md</text><path d="M20 262V250H70L84 262H210V350H20Z" class="v-file"/><text x="34" y="293" class="v-label" text-anchor="start">app/</text><text x="34" y="317" class="v-small" text-anchor="start">Current directory</text><path d="M212 300H246" class="v-wire " marker-end="url(#v-diagram-0302-arrow)"/><path d="M250 262V250H300L314 262H440V350H250Z" class="v-file"/><text x="264" y="293" class="v-label" text-anchor="start">projects/</text><text x="264" y="317" class="v-small" text-anchor="start">.. means parent</text><path d="M442 300H476" class="v-wire " marker-end="url(#v-diagram-0302-arrow)"/><path d="M480 250H635L660 275V370H480Z" class="v-file"/><path d="M635 250V275H660" class="v-bracket"/><text x="494" y="300" class="v-label" text-anchor="start">README.md</text><text x="20" y="415" class="v-mono" text-anchor="start">. = current      .. = parent      ~ = shell home expansion</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">Both use the same lookup rules: directories, symlinks, permissions and mounts.</p>
+<figcaption id="diagram-0302-caption">Absolute and relative paths</figcaption></figure>
+<p>Assume your current directory is <code>/home/alex/projects/app</code>:</p>
+<pre><code class="language-bash">pwd
+# /home/alex/projects/app
+
+cat /etc/os-release       # absolute: start at /
+cat ./README.md           # relative: start here
+ls ../                   # list /home/alex/projects
+cd ~                     # go to your home directory
+</code></pre>
+<p><code>pwd</code> prints the working directory; <code>cd</code> changes it <strong>in the current shell</strong>. <code>cd /</code> goes to the namespace root; <code>cd ~</code> goes home; <code>cd ..</code> goes up one level. Shell expansion of <code>~</code> is different from kernel path resolution: the shell expands it before a program receives the path.</p>
+<p><strong>Related special names:</strong> Hidden files begin with <code>.</code> (for example, <code>~/.bashrc</code>), but <code>.</code> and <code>..</code> have special directory-navigation meanings. Case matters: <code>notes.txt</code> and <code>Notes.txt</code> are normally distinct names. Quotes protect paths containing spaces: <code>cd &quot;$HOME/My Projects&quot;</code>.</p>
+<h3 id="following-a-pathname-what-the-kernel-does">Following a pathname: what the kernel does</h3>
+<p>To open <code>/home/alex/notes.txt</code>, the kernel conceptually starts at <code>/</code>, looks up <code>home</code>, then <code>alex</code>, then <code>notes.txt</code>, checking traversal permissions as needed. A component may be a <strong>symbolic link</strong> (redirecting lookup to another pathname), and stepping into a <strong>mount point</strong> switches to the mounted filesystem. This is why the tree can look seamless even when its pieces have different backing storage.</p>
+</section><section class="chapter" aria-labelledby="3-directory-purposes-a-map-not-a-law-of-physics"><div class="chapter-number">SECTION 03</div><h2 id="3-directory-purposes-a-map-not-a-law-of-physics">Directory purposes: a map, not a law of physics</h2><p>Most Linux systems follow the <strong>Filesystem Hierarchy Standard (FHS)</strong> and/or distribution-specific conventions. These describe <em>where certain kinds of data belong</em>. They do <strong>not</strong> mean that the kernel requires every directory to exist or that a name alone grants permission to write there. Minimal containers and embedded systems can differ greatly from a desktop distribution.</p>
+<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0303-caption">
+<strong class="diagram-title">Think in categories, not folder memorization</strong>
+<div class="vector-scroll" role="region" aria-labelledby="diagram-0303-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 545" width="680" height="545" role="img" aria-labelledby="v-diagram-0303-title v-diagram-0303-desc">
+<title id="v-diagram-0303-title">Think in categories, not folder memorization</title><desc id="v-diagram-0303-desc">Think in categories, not folder memorization Program code /usr/bin · /usr/lib · /opt Installed software. Configuration /etc · ~/.config Machine settings. Persistent state /var/lib · /var/log · /home Data that changes. Transient data /run · /tmp · /var/tmp Working data with different retention policies. Kernel interfaces /proc · /sys · /dev Kernel / device views. The purpose of a directory is more important than its name. Runtime ≠ persistent; configuration ≠ application data; virtual files ≠ disk files. Directories grouped by the kind of data they hold</desc>
+<defs><marker id="v-diagram-0303-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<rect x="20" y="20" width="310" height="184" rx="12" class="v-panel"/><text x="36" y="49" class="v-tag" text-anchor="start">PROGRAM CODE</text><rect x="36" y="67" width="278" height="30" rx="5" class="v-surface"/><text x="50" y="88" class="v-mono" text-anchor="start">/usr/bin</text><rect x="36" y="107" width="278" height="30" rx="5" class="v-surface"/><text x="50" y="128" class="v-mono" text-anchor="start">/usr/lib</text><rect x="36" y="147" width="278" height="30" rx="5" class="v-surface"/><text x="50" y="168" class="v-mono" text-anchor="start">/opt</text><rect x="350" y="20" width="310" height="184" rx="12" class="v-panel"/><text x="366" y="49" class="v-tag" text-anchor="start">CONFIGURATION</text><rect x="366" y="67" width="278" height="30" rx="5" class="v-surface"/><text x="380" y="88" class="v-mono" text-anchor="start">/etc</text><rect x="366" y="107" width="278" height="30" rx="5" class="v-surface"/><text x="380" y="128" class="v-mono" text-anchor="start">~/.config</text><rect x="20" y="230" width="310" height="184" rx="12" class="v-core"/><text x="36" y="259" class="v-tag" text-anchor="start">PERSISTENT STATE</text><rect x="36" y="277" width="278" height="30" rx="5" class="v-surface"/><text x="50" y="298" class="v-mono" text-anchor="start">/var/lib</text><rect x="36" y="317" width="278" height="30" rx="5" class="v-surface"/><text x="50" y="338" class="v-mono" text-anchor="start">/var/log</text><rect x="36" y="357" width="278" height="30" rx="5" class="v-surface"/><text x="50" y="378" class="v-mono" text-anchor="start">/home</text><rect x="350" y="230" width="310" height="184" rx="12" class="v-panel"/><text x="366" y="259" class="v-tag" text-anchor="start">TRANSIENT DATA</text><rect x="366" y="277" width="278" height="30" rx="5" class="v-surface"/><text x="380" y="298" class="v-mono" text-anchor="start">/run</text><rect x="366" y="317" width="278" height="30" rx="5" class="v-surface"/><text x="380" y="338" class="v-mono" text-anchor="start">/tmp</text><rect x="366" y="357" width="278" height="30" rx="5" class="v-surface"/><text x="380" y="378" class="v-mono" text-anchor="start">/var/tmp</text><rect x="20" y="440" width="640" height="80" rx="12" class="v-panel"/><text x="34" y="468" class="v-label" text-anchor="start">KERNEL INTERFACES</text><text x="34" y="492" class="v-small" text-anchor="start">/proc · /sys · /dev — kernel and device views</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">The purpose of a directory is more important than its name. Runtime ≠ persistent; configuration ≠ application data; virtual files ≠ disk files.</p>
+<figcaption id="diagram-0303-caption">Directories grouped by the kind of data they hold</figcaption></figure>
+<h3 id="common-top-level-directories">Common top-level directories</h3>
+<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Primary role</th>
+<th>Typical contents / important detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/</code></td>
+<td>Root of the directory namespace</td>
+<td>Every absolute path begins here</td>
+</tr>
+<tr>
+<td><code>/bin</code></td>
+<td>Essential user commands (historically)</td>
+<td><code>cat</code>, <code>ls</code>; often a symlink to <code>/usr/bin</code> today</td>
+</tr>
+<tr>
+<td><code>/sbin</code></td>
+<td>Essential administration commands (historically)</td>
+<td>System utilities; often redirects into <code>/usr</code></td>
+</tr>
+<tr>
+<td><code>/lib</code>, <code>/lib64</code></td>
+<td>Essential shared libraries / loader paths</td>
+<td>Often symlinks into <code>/usr/lib*</code></td>
+</tr>
+<tr>
+<td><code>/boot</code></td>
+<td>Boot-related files</td>
+<td>Kernel images, initramfs, bootloader assets; arrangement varies</td>
+</tr>
+<tr>
+<td><code>/dev</code></td>
+<td>Device nodes and interfaces</td>
+<td><code>/dev/null</code>, <code>/dev/tty</code>, disk/device names</td>
+</tr>
+<tr>
+<td><code>/etc</code></td>
+<td>Machine-wide configuration</td>
+<td><code>/etc/os-release</code>, <code>/etc/hosts</code>, service configs</td>
+</tr>
+<tr>
+<td><code>/home</code></td>
+<td>Regular users' home directories</td>
+<td><code>/home/alex</code>, personal files and per-user configuration</td>
+</tr>
+<tr>
+<td><code>/root</code></td>
+<td>Administrator's home directory</td>
+<td>Not the same as <code>/</code>; usually restricted</td>
+</tr>
+<tr>
+<td><code>/media</code></td>
+<td>Removable-media mounts</td>
+<td>USB storage mounted by desktop tools</td>
+</tr>
+<tr>
+<td><code>/mnt</code></td>
+<td>Conventional temporary/manual mount location</td>
+<td><code>/mnt/data</code>, <code>/mnt/backup</code> (examples)</td>
+</tr>
+<tr>
+<td><code>/opt</code></td>
+<td>Optional add-on software</td>
+<td>Vendor- or app-specific installation trees</td>
+</tr>
+<tr>
+<td><code>/proc</code></td>
+<td>Kernel-provided process and system information</td>
+<td><code>/proc/self</code>, <code>/proc/cpuinfo</code>, <code>/proc/meminfo</code></td>
+</tr>
+<tr>
+<td><code>/sys</code></td>
+<td>Kernel device and subsystem interface</td>
+<td><code>/sys/class</code>, <code>/sys/devices</code></td>
+</tr>
+<tr>
+<td><code>/run</code></td>
+<td>Data needed while the system is running</td>
+<td>PID files, sockets, transient service state</td>
+</tr>
+<tr>
+<td><code>/srv</code></td>
+<td>Data provided by services</td>
+<td>Optional service content; conventions vary</td>
+</tr>
+<tr>
+<td><code>/tmp</code></td>
+<td>Temporary working files</td>
+<td>Not dependable long-term storage</td>
+</tr>
+<tr>
+<td><code>/usr</code></td>
+<td>Most packaged user-space software</td>
+<td>Commands, libraries, shared resources</td>
+</tr>
+<tr>
+<td><code>/var</code></td>
+<td>Variable/persistent system and service data</td>
+<td>Logs, databases, caches, queues</td>
+</tr>
+</tbody>
+</table></div>
+<p>The table describes <strong>common roles</strong>, not an exhaustive inventory. Other directories such as <code>/lost+found</code>, <code>/efi</code>, or <code>/snap</code> are filesystem- or distribution-dependent.</p>
+</section><section class="chapter" aria-labelledby="4-where-programs-and-libraries-live-usr-bin-sbin-lib-opt"><div class="chapter-number">SECTION 04</div><h2 id="4-where-programs-and-libraries-live-usr-bin-sbin-lib-opt">Where programs and libraries live: <code>/usr</code>, <code>/bin</code>, <code>/sbin</code>, <code>/lib</code>, <code>/opt</code></h2><p><code>/usr</code> is a large software hierarchy. Despite its name, it is <strong>not</strong> where individual users' home folders live.</p>
+<pre><code class="language-text">/usr/
+├── bin/        most packaged executable commands
+├── sbin/       many administration commands (layout varies)
+├── lib/        libraries and package support files
+├── libexec/    helper executables on systems that use it
+├── share/      architecture-independent resources, manuals, locales
+└── local/      software installed locally by the administrator
+    ├── bin/
+    ├── lib/
+    └── share/
+</code></pre>
+<p>A <strong>binary/executable</strong> is code that can be run, while a <strong>shared library</strong> supplies functionality loaded by programs (for example, a <code>.so</code> file). Data in <code>/usr/share</code> can include manual pages, icons, fonts, and locale resources. A program installed with the distribution's package manager generally integrates with the distribution's established layout; a locally compiled program is often installed under <code>/usr/local</code>.</p>
+<p><code>/opt</code> is another conventional home for add-on software, often kept under an application-specific directory such as <code>/opt/vendor-app/</code>. It is not interchangeable with <code>/var/lib</code>, which is meant for changing application state.</p>
+<h3 id="why-bin-may-point-to-usrbin">Why <code>/bin</code> may point to <code>/usr/bin</code></h3>
+<p>The old conceptual split was <strong>essential</strong> tools in <code>/bin</code> and other packaged tools in <code>/usr/bin</code>. Many contemporary distributions use a <strong>merged-<code>/usr</code> layout</strong>, where <code>/bin</code>, <code>/sbin</code>, and sometimes <code>/lib*</code> are symbolic links into the corresponding <code>/usr</code> paths. The historic names remain for compatibility.</p>
+<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0304-caption">
+<strong class="diagram-title">Why /bin may be a symbolic link</strong>
+<div class="vector-scroll" role="region" aria-labelledby="diagram-0304-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 348" width="680" height="348" role="img" aria-labelledby="v-diagram-0304-title v-diagram-0304-desc">
+<title id="v-diagram-0304-title">Why /bin may be a symbolic link</title><desc id="v-diagram-0304-desc">Why /bin may be a symbolic link Historical split /bin/ls and /usr/bin/python3 Separate directories: two places for executables. Merged /usr Compatibility symlink: /bin → /usr/bin /usr/bin/ls and /usr/bin/python3: one underlying command directory. An example of the modern merged-/usr convention; exact links vary by distribution. Inspect with ls -ld /bin /usr/bin and readlink /bin . Legacy command paths and a merged-usr layout</desc>
+<defs><marker id="v-diagram-0304-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<text x="20" y="24" class="v-tag" text-anchor="start">HISTORICAL SPLIT</text><path d="M20 62V50H70L84 62H260V145H20Z" class="v-file"/><text x="34" y="93" class="v-label" text-anchor="start">/bin</text><text x="34" y="117" class="v-small" text-anchor="start">ls</text><path d="M20 192V180H70L84 192H260V275H20Z" class="v-file"/><text x="34" y="223" class="v-label" text-anchor="start">/usr/bin</text><text x="34" y="247" class="v-small" text-anchor="start">python3</text><path d="M262 98H324V160H383" class="v-wire " marker-end="url(#v-diagram-0304-arrow)"/><path d="M262 228H324V160" class="v-wire " marker-end="url(#v-diagram-0304-arrow)"/><text x="324" y="310" class="v-tag" text-anchor="middle">merge</text><text x="390" y="24" class="v-tag" text-anchor="start">MERGED /usr</text><path d="M390 62V50H440L454 62H660V170H390Z" class="v-file"/><text x="404" y="93" class="v-label" text-anchor="start">/usr/bin</text><text x="404" y="117" class="v-small" text-anchor="start">ls · python3</text><rect x="390" y="220" width="270" height="85" rx="12" class="v-core"/><text x="404" y="248" class="v-label" text-anchor="start">/bin → /usr/bin</text><text x="404" y="272" class="v-small" text-anchor="start">Compatibility symlink</text><path d="M525 218V175" class="v-wire v-output" marker-end="url(#v-diagram-0304-arrow)"/>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">An example of the modern merged-/usr convention; exact links vary by distribution. Inspect with <code>ls -ld /bin /usr/bin</code> and <code>readlink /bin</code>.</p>
+<figcaption id="diagram-0304-caption">Legacy command paths and a merged-usr layout</figcaption></figure>
+<p>Inspect instead of assuming:</p>
+<pre><code class="language-bash">command -v ls        # find how the shell resolves ls
+ls -ld /bin /sbin /usr/bin
+readlink /bin         # show a stored symlink target, if /bin is a symlink
+</code></pre>
+<p><strong>Don't assume</strong> that <code>command -v</code> always prints <code>/usr/bin/...</code>: <code>PATH</code>, shells, builtins, aliases, and system configuration can affect resolution. <code>type -a ls</code> is helpful in Bash when multiple forms are available.</p>
+</section><section class="chapter" aria-labelledby="5-configuration-vs-state-vs-logs-vs-temporary-data"><div class="chapter-number">SECTION 05</div><h2 id="5-configuration-vs-state-vs-logs-vs-temporary-data">Configuration vs state vs logs vs temporary data</h2><p>One of the most useful habits in Linux administration is to ask: <strong>Is this a program, a configuration file, durable state, a log, or transient data?</strong> Their ideal locations differ.</p>
+<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Likely place</th>
+<th>Example (illustrative)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What program runs?</td>
+<td><code>/usr/bin</code>, <code>/usr/sbin</code>, <code>/usr/local/bin</code>, or <code>/opt/...</code></td>
+<td><code>/usr/bin/exampled</code></td>
+</tr>
+<tr>
+<td>How is it configured for this host?</td>
+<td><code>/etc</code></td>
+<td><code>/etc/exampled/config.conf</code></td>
+</tr>
+<tr>
+<td>Where is its durable service state?</td>
+<td><code>/var/lib</code></td>
+<td><code>/var/lib/exampled/</code></td>
+</tr>
+<tr>
+<td>Where are its log files?</td>
+<td><code>/var/log</code></td>
+<td><code>/var/log/exampled/</code></td>
+</tr>
+<tr>
+<td>Where is its cache?</td>
+<td><code>/var/cache</code></td>
+<td><code>/var/cache/exampled/</code></td>
+</tr>
+<tr>
+<td>Where is its current runtime socket/PID?</td>
+<td><code>/run</code></td>
+<td><code>/run/exampled/</code></td>
+</tr>
+<tr>
+<td>Where are transient scratch files?</td>
+<td><code>/tmp</code></td>
+<td><code>/tmp/example-123</code></td>
+</tr>
+<tr>
+<td>Where is a user's personal configuration?</td>
+<td>Home directory</td>
+<td><code>~/.config/exampled/</code></td>
+</tr>
+</tbody>
+</table></div>
+<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0305-caption">
+<strong class="diagram-title">One Linux service, several locations</strong>
+<div class="vector-scroll" role="region" aria-labelledby="diagram-0305-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 590" width="680" height="590" role="img" aria-labelledby="v-diagram-0305-title v-diagram-0305-desc">
+<title id="v-diagram-0305-title">One Linux service, several locations</title><desc id="v-diagram-0305-desc">One Linux service, several locations Program /usr/bin/exampled Configuration /etc/exampled/ Durable data /var/lib/exampled/ Logs /var/log/exampled/ Runtime socket /run/exampled/ User settings ~/.config/exampled/ Illustrative paths for an imaginary exampled service; actual packages vary. Upgrades should not overwrite changing databases or host configuration. Individual services may use different paths or log to journald. A single service can use many different directories</desc>
+<defs><marker id="v-diagram-0305-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<rect x="225" y="185" width="230" height="90" rx="12" class="v-core"/><text x="239" y="213" class="v-label" text-anchor="start">exampled service</text><text x="239" y="237" class="v-small" text-anchor="start">One service, many roles.</text><rect x="20" y="20" width="310" height="85" rx="12" class="v-panel"/><text x="34" y="48" class="v-label" text-anchor="start">PROGRAM</text><text x="34" y="72" class="v-small" text-anchor="start">/usr/bin/exampled</text><rect x="350" y="20" width="310" height="85" rx="12" class="v-panel"/><text x="364" y="48" class="v-label" text-anchor="start">CONFIGURATION</text><text x="364" y="72" class="v-small" text-anchor="start">/etc/exampled/</text><rect x="20" y="350" width="310" height="85" rx="12" class="v-panel"/><text x="34" y="378" class="v-label" text-anchor="start">DURABLE DATA</text><text x="34" y="402" class="v-small" text-anchor="start">/var/lib/exampled/</text><rect x="350" y="350" width="310" height="85" rx="12" class="v-panel"/><text x="364" y="378" class="v-label" text-anchor="start">LOGS</text><text x="364" y="402" class="v-small" text-anchor="start">/var/log/exampled/</text><rect x="20" y="480" width="310" height="85" rx="12" class="v-panel"/><text x="34" y="508" class="v-label" text-anchor="start">RUNTIME SOCKET</text><text x="34" y="532" class="v-small" text-anchor="start">/run/exampled/</text><rect x="350" y="480" width="310" height="85" rx="12" class="v-panel"/><text x="364" y="508" class="v-label" text-anchor="start">USER SETTINGS</text><text x="364" y="532" class="v-small" text-anchor="start">~/.config/exampled/</text><path d="M280 183V120H175V108" class="v-wire " marker-end="url(#v-diagram-0305-arrow)"/><path d="M400 183V120H505V108" class="v-wire " marker-end="url(#v-diagram-0305-arrow)"/><path d="M280 277V320H175V346" class="v-wire " marker-end="url(#v-diagram-0305-arrow)"/><path d="M400 277V320H505V346" class="v-wire " marker-end="url(#v-diagram-0305-arrow)"/><path d="M223 230H5V523H16" class="v-wire " marker-end="url(#v-diagram-0305-arrow)"/><path d="M457 230H675V523H664" class="v-wire " marker-end="url(#v-diagram-0305-arrow)"/>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">Illustrative paths for an imaginary exampled service; actual packages vary. Upgrades should not overwrite changing databases or host configuration. Individual services may use different paths or log to journald.</p>
+<figcaption id="diagram-0305-caption">A single service can use many different directories</figcaption></figure>
+<h3 id="important-distinctions">Important distinctions</h3>
+<ul>
+<li><strong><code>/etc</code></strong> contains host-specific <em>system configuration</em>. Reading it is often allowed; changing it normally requires elevated privileges. Many services have a dedicated subdirectory there. <code>/etc/os-release</code> describes distribution information (on some systems it is a symlink).</li>
+<li><strong><code>/var/lib</code></strong> holds variable <em>state</em> that services may need after restarting. Not every database follows this convention: databases and container images often have configurable storage roots.</li>
+<li><strong><code>/var/log</code></strong> traditionally holds log files, but logging may also go to the <strong>systemd journal</strong>, a container log system, or remote logging. File locations vary.</li>
+<li><strong><code>/var/cache</code></strong> holds regenerable data; <strong><code>/var/spool</code></strong> holds queued work such as jobs or mail. Both change during operation, for different reasons.</li>
+<li><strong><code>/run</code></strong> holds data about the <em>current boot</em>, often on a memory-backed filesystem. <code>/var/run</code> is frequently a symlink to <code>/run</code>. Data here is not meant to survive a reboot.</li>
+<li><strong><code>/tmp</code></strong> is for short-lived scratch data and may be cleared at boot or by cleanup policy. <strong><code>/var/tmp</code></strong> is intended for temporary data retained between reboots (though it can still be cleaned later). Neither should be treated as a reliable personal archive.</li>
+<li><strong><code>/home</code></strong> is for user-owned persistent data. Per-user application settings are commonly in hidden files such as <code>~/.bashrc</code> or under <code>~/.config</code>.</li>
+</ul>
+<p><strong>Rule of thumb:</strong> <code>configuration ≠ executable ≠ state ≠ log ≠ cache ≠ runtime file</code>. A service can use all of them at the same time.</p>
+</section><section class="chapter" aria-labelledby="6-device-and-virtual-directories-dev-proc-sys"><div class="chapter-number">SECTION 06</div><h2 id="6-device-and-virtual-directories-dev-proc-sys">Device and virtual directories: <code>/dev</code>, <code>/proc</code>, <code>/sys</code></h2><p>These directories look like normal paths, but many entries are <strong>kernel interfaces</strong>, not traditional files stored as bytes on an SSD.</p>
+<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0306-caption">
+<strong class="diagram-title">Not every “file” is stored on disk</strong>
+<div class="vector-scroll" role="region" aria-labelledby="diagram-0306-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 415" width="680" height="415" role="img" aria-labelledby="v-diagram-0306-title v-diagram-0306-desc">
+<title id="v-diagram-0306-title">Not every “file” is stored on disk</title><desc id="v-diagram-0306-desc">Not every “file” is stored on disk Ordinary file — disk filesystem /home/alex/note.txt Filesystem maps contents to storage (or cached memory). Device node — devtmpfs /dev/null Special device interface: writes are discarded; reads return EOF. procfs /proc/meminfo Kernel generates a view of memory statistics on demand. sysfs /sys/class Kernel exposes devices, classes and subsystem attributes. Programs use familiar file operations even when the kernel supplies the contents. Lesson safety: inspect /proc and /sys; do not write to sysfs attributes or raw device nodes. Ordinary storage, device nodes and kernel-provided virtual files</desc>
+<defs><marker id="v-diagram-0306-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<rect x="20" y="20" width="310" height="170" rx="12" class="v-panel"/><text x="36" y="51" class="v-label" text-anchor="start">Ordinary file</text><text x="36" y="86" class="v-mono" text-anchor="start">/home/alex/note.txt</text><path d="M36 105H314" class="v-bracket"/><text x="36" y="135" class="v-small" text-anchor="start">Disk filesystem → storage</text><text x="36" y="159" class="v-small" text-anchor="start">or cached memory.</text><rect x="350" y="20" width="310" height="170" rx="12" class="v-panel"/><text x="366" y="51" class="v-label" text-anchor="start">Device node</text><text x="366" y="86" class="v-mono" text-anchor="start">/dev/null</text><path d="M366 105H644" class="v-bracket"/><text x="366" y="135" class="v-small" text-anchor="start">devtmpfs interface:</text><text x="366" y="159" class="v-small" text-anchor="start">writes discarded; reads EOF.</text><rect x="20" y="220" width="310" height="170" rx="12" class="v-core"/><text x="36" y="251" class="v-label" text-anchor="start">procfs</text><text x="36" y="286" class="v-mono" text-anchor="start">/proc/meminfo</text><path d="M36 305H314" class="v-bracket"/><text x="36" y="335" class="v-small" text-anchor="start">Kernel generates memory</text><text x="36" y="359" class="v-small" text-anchor="start">statistics on demand.</text><rect x="350" y="220" width="310" height="170" rx="12" class="v-core"/><text x="366" y="251" class="v-label" text-anchor="start">sysfs</text><text x="366" y="286" class="v-mono" text-anchor="start">/sys/class</text><path d="M366 305H644" class="v-bracket"/><text x="366" y="335" class="v-small" text-anchor="start">Kernel exposes devices,</text><text x="366" y="359" class="v-small" text-anchor="start">classes and attributes.</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">Programs use familiar file operations even when the kernel supplies the contents. Lesson safety: inspect /proc and /sys; do not write to sysfs attributes or raw device nodes.</p>
+<figcaption id="diagram-0306-caption">Ordinary storage, device nodes and kernel-provided virtual files</figcaption></figure>
+<h3 id="dev--device-interfaces"><code>/dev</code> — device interfaces</h3>
+<p>The <code>/dev</code> tree usually uses <strong>devtmpfs</strong> with dynamic device-node management (often helped by <code>udev</code>). Device nodes let programs perform operations on devices through file-like interfaces. Examples:</p>
+<pre><code class="language-bash">ls -l /dev/null /dev/zero /dev/tty
+</code></pre>
+<p><code>/dev/null</code> discards bytes written to it and returns end-of-file when read. <code>/dev/zero</code> produces zero bytes when read. <code>/dev/tty</code> refers to the controlling terminal when one exists. Disk names such as <code>/dev/sda</code> or <code>/dev/nvme0n1</code> are hardware/environment-dependent; do not assume a particular one is present. <strong>Do not write to disk device nodes for practice.</strong></p>
+<h3 id="proc--running-process-and-kernel-view"><code>/proc</code> — running-process and kernel view</h3>
+<p>Usually mounted as <strong>procfs</strong>; contents are generated by the kernel:</p>
+<pre><code class="language-bash">cat /proc/version
+cat /proc/meminfo | head -n 5
+ls /proc/self
+</code></pre>
+<p>Each numeric <code>/proc/&lt;PID&gt;/</code> directory exposes information about a process, subject to access restrictions. <code>/proc/self</code> resolves to the calling process's <code>/proc</code> directory. Many <code>ps</code>-style tools obtain process information from here. The precise set of entries varies by kernel and environment.</p>
+<h3 id="sys--devices-drivers-and-kernel-subsystems"><code>/sys</code> — devices, drivers, and kernel subsystems</h3>
+<p>Usually mounted as <strong>sysfs</strong> and structured around kernel objects:</p>
+<pre><code class="language-bash">ls /sys/class
+ls /sys/devices | head
+</code></pre>
+<p>Some sysfs attributes support writes that modify kernel or device behavior. <strong>For this lesson, only read them.</strong></p>
+<blockquote>
+<p><strong>Core distinction:</strong> <code>/dev</code> presents device interfaces; <code>/proc</code> presents process/kernel information; <code>/sys</code> presents device/kernel-subsystem information. They are not simply three disk directories full of manually edited files.</p>
+</blockquote>
+</section><section class="chapter" aria-labelledby="7-mount-points-how-different-filesystems-join-one-tree"><div class="chapter-number">SECTION 07</div><h2 id="7-mount-points-how-different-filesystems-join-one-tree">Mount points: how different filesystems join one tree</h2><p>A mount attaches a filesystem to a directory in the current filesystem namespace. Linux can place one filesystem at <code>/</code>, another at <code>/home</code>, a USB drive at <code>/media/...</code>, and virtual filesystems at <code>/proc</code> and <code>/sys</code>—yet all appear beneath the same <code>/</code>.</p>
+<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0307-caption">
+<strong class="diagram-title">Several filesystems, one visible pathname tree</strong>
+<div class="vector-scroll" role="region" aria-labelledby="diagram-0307-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 460" width="680" height="460" role="img" aria-labelledby="v-diagram-0307-title v-diagram-0307-desc">
+<title id="v-diagram-0307-title">Several filesystems, one visible pathname tree</title><desc id="v-diagram-0307-desc">Several filesystems, one visible pathname tree / — root filesystem, mounted from a root device /home — may share / or have its own filesystem /mnt/data — second storage volume: additional filesystem /proc — procfs: kernel-managed virtual process view /sys — sysfs: kernel-managed virtual device view Mount points expose different backends under the same / hierarchy. findmnt -T /proc shows the mount backing /proc; lsblk -f shows block devices visible to the OS. Multiple filesystems can be attached to one directory hierarchy</desc>
+<defs><marker id="v-diagram-0307-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<path d="M20 167V155H70L84 167H180V255H20Z" class="v-file"/><text x="34" y="198" class="v-label" text-anchor="start">/</text><text x="34" y="222" class="v-small" text-anchor="start">Root filesystem</text><path d="M182 205H225V65" class="v-bracket"/><path d="M225 205V395" class="v-bracket"/><path d="M225 65H277" class="v-wire " marker-end="url(#v-diagram-0307-arrow)"/><rect x="281" y="20" width="379" height="85" rx="12" class="v-panel"/><text x="295" y="48" class="v-label" text-anchor="start">/home</text><text x="295" y="72" class="v-small" text-anchor="start">Root filesystem or another volume.</text><path d="M225 175H277" class="v-wire " marker-end="url(#v-diagram-0307-arrow)"/><rect x="281" y="130" width="379" height="85" rx="12" class="v-panel"/><text x="295" y="158" class="v-label" text-anchor="start">/mnt/data</text><text x="295" y="182" class="v-small" text-anchor="start">Second storage volume.</text><path d="M225 285H277" class="v-wire " marker-end="url(#v-diagram-0307-arrow)"/><rect x="281" y="240" width="379" height="85" rx="12" class="v-core"/><text x="295" y="268" class="v-label" text-anchor="start">/proc</text><text x="295" y="292" class="v-small" text-anchor="start">procfs — kernel process view.</text><path d="M225 395H277" class="v-wire " marker-end="url(#v-diagram-0307-arrow)"/><rect x="281" y="350" width="379" height="85" rx="12" class="v-core"/><text x="295" y="378" class="v-label" text-anchor="start">/sys</text><text x="295" y="402" class="v-small" text-anchor="start">sysfs — kernel device view.</text>
+</svg></div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<p class="diagram-note">Mount points expose different backends under the same / hierarchy. <code>findmnt -T /proc</code> shows the mount backing /proc; <code>lsblk -f</code> shows block devices visible to the OS.</p>
+<figcaption id="diagram-0307-caption">Multiple filesystems can be attached to one directory hierarchy</figcaption></figure>
+<p>For example, <code>/mnt/data/report.csv</code> might be stored on a second SSD, while <code>/home/alex/notes.txt</code> is on the root disk and <code>/proc/version</code> is supplied by the kernel.</p>
+<p>Useful read-only inspection commands:</p>
+<pre><code class="language-bash">findmnt -T /              # filesystem containing /
+findmnt -T &quot;$HOME&quot;        # filesystem containing your home directory
+findmnt -T /proc          # mount used for /proc
+lsblk -f                  # block devices, filesystem types, mountpoints
+df -T / /proc /sys       # filesystem types and capacity (if supported)
+</code></pre>
+<p><code>df -T</code> is common on GNU/Linux, but virtual filesystems do not behave like ordinary disk volumes. <code>findmnt -T</code> answers <em>which mounted filesystem contains this path?</em> whereas <code>lsblk</code> shows <em>block devices</em>; a network or kernel filesystem might have no corresponding local block device.</p>
+<p><strong>Mounting over an existing directory hides its previous contents until the mounted filesystem is detached</strong>; it does not erase them. A mount point and a symbolic link are different: the former joins filesystems, while the latter stores another pathname. Some process environments (such as containers) have distinct <strong>mount namespaces</strong>, so two processes can see different mount arrangements.</p>
+</section><section class="chapter" aria-labelledby="8-other-common-locations"><div class="chapter-number">SECTION 08</div><h2 id="8-other-common-locations">Other common locations</h2><ul>
+<li><strong><code>/boot</code></strong>: boot-related assets, such as bootloader files, kernel images, and initramfs. EFI systems may have an EFI System Partition mounted at <code>/boot/efi</code>, <code>/efi</code>, or another path; layouts differ.</li>
+<li><strong><code>/media</code> vs <code>/mnt</code></strong>: <code>/media</code> is usually used by desktop automounters for removable drives; <code>/mnt</code> is a conventional location for manual or temporary mounts. Neither name automatically mounts anything.</li>
+<li><strong><code>/srv</code></strong>: data offered by a service (for example, website content), when a distribution or administrator chooses this convention. Another common web-root convention is <code>/var/www</code>.</li>
+<li><strong><code>/root</code></strong>: home directory of the administrator account <code>root</code>. It is not a synonym for <code>/</code>, and normal users may not be able to list it.</li>
+<li><strong><code>/lost+found</code></strong>: can appear on some ext-family filesystems for recovered/orphaned file data; it is not universal.</li>
+</ul>
+</section><section class="chapter" aria-labelledby="9-a-realistic-walkthrough-where-did-the-app-put-its-files"><div class="chapter-number">SECTION 09</div><h2 id="9-a-realistic-walkthrough-where-did-the-app-put-its-files">A realistic walkthrough: where did the app put its files?</h2><p>Imagine an application installed by a package manager. A possible arrangement is:</p>
+<pre><code class="language-text">/usr/bin/exampled                  executable (program code)
+/usr/lib/exampled/                 application-specific support libraries
+/usr/share/exampled/               static resources
+/etc/exampled/config.yml           system-wide configuration
+/var/lib/exampled/state.db         durable state
+/var/log/exampled/service.log      file-based logs, if used
+/run/exampled/exampled.sock        socket for this boot
+/home/alex/.config/exampled/       one user's configuration
+</code></pre>
+<p>These paths are <strong>illustrative</strong>, not claims that a program called <code>exampled</code> exists on your machine. The broader principle is that the same application often has code, host configuration, changing state, and user preferences in <strong>different places</strong>. This separation makes upgrades, backups, access controls, and diagnostics more manageable.</p>
+</section><section class="chapter" aria-labelledby="10-practical-lab--explore-your-own-directory-tree"><div class="chapter-number">SECTION 10</div><h2 id="10-practical-lab--explore-your-own-directory-tree">Practical lab — explore your own directory tree</h2><p><strong>Safety:</strong> run as a normal user. These commands inspect system directories but only create files under your home directory. Skip paths absent on your distribution; do not create missing top-level directories.</p>
+<h3 id="exercise-a--establish-your-location-and-root">Exercise A — establish your location and root</h3>
+<pre><code class="language-bash">pwd
+printf 'HOME=%s\n' &quot;$HOME&quot;
+ls /
+ls -ld / /home /root /tmp
+</code></pre>
+<p><strong>Investigate:</strong> Which is the directory-tree root? Where is your own home? Does <code>ls -ld /root</code> expose its contents or only its directory metadata? Why do <code>/</code> and <code>/root</code> serve different purposes?</p>
+<h3 id="exercise-b--prove-absolute-vs-relative-paths">Exercise B — prove absolute vs relative paths</h3>
+<p>Create a private lab tree (the commands are safe to rerun):</p>
+<pre><code class="language-bash">LAB=&quot;$HOME/linux-lessons/03-root-tree&quot;
+mkdir -p &quot;$LAB/docs&quot; &quot;$LAB/projects&quot;
+printf 'Learning Linux\n' &gt; &quot;$LAB/docs/note.txt&quot;
+cd &quot;$LAB/projects&quot;
+pwd
+cat ../docs/note.txt
+cat &quot;$LAB/docs/note.txt&quot;
+ls .
+ls ..
+</code></pre>
+<p><strong>Investigate:</strong> Explain how <code>../docs/note.txt</code> reaches the file from <code>projects</code>. Why do both <code>cat</code> commands print the same text? What is <code>.</code> compared with <code>..</code>?</p>
+<h3 id="exercise-c--locate-a-command-and-inspect-merged-usr">Exercise C — locate a command and inspect merged <code>/usr</code></h3>
+<pre><code class="language-bash">command -v ls
+ls -ld /bin /sbin /usr/bin
+readlink /bin
+</code></pre>
+<p><strong>Investigate:</strong> Is <code>/bin</code> a symlink on your host? What does <code>readlink</code> output (or why is it empty)? Where does <code>ls</code> resolve? If <code>ls</code> is an alias on your shell, compare <code>type -a ls</code> (Bash).</p>
+<h3 id="exercise-d--contrast-configuration-variable-data-and-runtime-data">Exercise D — contrast configuration, variable data and runtime data</h3>
+<pre><code class="language-bash">cat /etc/os-release
+ls -ld /etc /usr /var /var/log /var/lib /run /tmp /var/tmp
+ls -l /var/run
+</code></pre>
+<p><strong>Investigate:</strong> Why would a service keep configuration under <code>/etc</code> but a database under <code>/var/lib</code>? Which paths are transient? Is <code>/var/run</code> a symlink on this machine?</p>
+<h3 id="exercise-e--inspect-kernel-and-device-interfaces">Exercise E — inspect kernel and device interfaces</h3>
+<pre><code class="language-bash">ls -l /dev/null /dev/zero
+cat /proc/version
+head -n 5 /proc/meminfo
+ls /sys/class
+</code></pre>
+<p><strong>Investigate:</strong> Which path exposes kernel version, which describes memory, and which contains device classes? Why are these not normal text files someone saved on the SSD? (Do not write into <code>/sys</code> or raw devices.)</p>
+<h3 id="exercise-f--find-filesystem-boundaries">Exercise F — find filesystem boundaries</h3>
+<pre><code class="language-bash">findmnt -T /
+findmnt -T &quot;$HOME&quot;
+findmnt -T /proc
+findmnt -T /sys
+lsblk -f
+df -T / /proc /sys
+</code></pre>
+<p><strong>Investigate:</strong> Are <code>/</code> and your home on the same filesystem? What types are used for <code>/proc</code> and <code>/sys</code>? Why might a filesystem appear in <code>findmnt</code> but not as a disk partition in <code>lsblk</code>?</p>
+<h3 id="exercise-g--demonstrate-a-symbolic-link-without-system-changes">Exercise G — demonstrate a symbolic link without system changes</h3>
+<pre><code class="language-bash">ln -s ../docs/note.txt &quot;$LAB/projects/note-link.txt&quot;
+ls -l &quot;$LAB/projects/note-link.txt&quot;
+cat &quot;$LAB/projects/note-link.txt&quot;
+readlink &quot;$LAB/projects/note-link.txt&quot;
+</code></pre>
+<p><strong>Investigate:</strong> Relative to which directory is <code>../docs/note.txt</code> interpreted? Does the symlink contain a second copy of the notes? Why is a symlink <strong>not</strong> a mount point? If the link already exists, skip creation or use another link name.</p>
+<h3 id="exercise-h--decide-where-data-should-go">Exercise H — decide where data should go</h3>
+<p>For each item, choose the conventional directory and explain <em>why</em>: <strong>(1)</strong> machine-wide server configuration, <strong>(2)</strong> user's private SSH configuration, <strong>(3)</strong> program executable installed by the OS, <strong>(4)</strong> service database that survives reboot, <strong>(5)</strong> cache that can be regenerated, <strong>(6)</strong> Unix socket used only while the service is running, <strong>(7)</strong> a USB drive mounted by the desktop, <strong>(8)</strong> process information from the kernel.</p>
+<details>
+<summary>Check your reasoning (open after attempting)</summary>
+<ol>
+<li><code>/etc/...</code>; 2. <code>~/.ssh/...</code>; 3. typically <code>/usr/bin</code> or <code>/usr/sbin</code>; 4. commonly <code>/var/lib/...</code>; 5. <code>/var/cache/...</code>; 6. <code>/run/...</code>; 7. often <code>/media/...</code> (or <code>/run/media/...</code> on some desktops); 8. <code>/proc/...</code>. Other arrangements exist, but explain what they imply.</li>
+</ol>
+</details>
+</section><section class="chapter" aria-labelledby="11-misconceptions-to-avoid"><div class="chapter-number">SECTION 11</div><h2 id="11-misconceptions-to-avoid">Misconceptions to avoid</h2><div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Misconception</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/root</code> is the root of everything</td>
+<td><code>/</code> is the tree root; <code>/root</code> is an account home</td>
+</tr>
+<tr>
+<td><code>/usr</code> holds users' personal documents</td>
+<td>Users' files normally live in home directories</td>
+</tr>
+<tr>
+<td><code>/bin</code> is always a separate physical directory</td>
+<td>It may be a symlink to <code>/usr/bin</code></td>
+</tr>
+<tr>
+<td>Everything under <code>/</code> is on one disk</td>
+<td>Separate filesystems and pseudo-filesystems can be mounted beneath <code>/</code></td>
+</tr>
+<tr>
+<td>Everything that looks like a file occupies SSD blocks</td>
+<td><code>/proc</code>, <code>/sys</code>, and device interfaces can be dynamically backed by the kernel</td>
+</tr>
+<tr>
+<td><code>/tmp</code> is safe for permanent notes</td>
+<td>Temporary content is subject to cleanup</td>
+</tr>
+<tr>
+<td><code>ls</code> will show everything by default</td>
+<td>Hidden dotfiles need <code>ls -a</code> (or similar)</td>
+</tr>
+<tr>
+<td>A directory's name determines permission</td>
+<td>Access is controlled by ownership, mode bits, ACLs and other policy</td>
+</tr>
+</tbody>
+</table></div>
+</section><section class="chapter" aria-labelledby="12-quick-reference-and-self-check"><div class="chapter-number">SECTION 12</div><h2 id="12-quick-reference-and-self-check">Quick reference and self-check</h2><div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pwd</code></td>
+<td>Where am I?</td>
+</tr>
+<tr>
+<td><code>ls /</code></td>
+<td>What's immediately below the root directory?</td>
+</tr>
+<tr>
+<td><code>ls -ld /path</code></td>
+<td>What is this directory entry itself (rather than its children)?</td>
+</tr>
+<tr>
+<td><code>ls -la ~/</code></td>
+<td>Show home entries including dotfiles</td>
+</tr>
+<tr>
+<td><code>cd ..</code>, <code>cd ~</code>, <code>cd /</code></td>
+<td>Parent, home, tree root</td>
+</tr>
+<tr>
+<td><code>cat /etc/os-release</code></td>
+<td>Which Linux distribution is this?</td>
+</tr>
+<tr>
+<td><code>command -v ls</code></td>
+<td>How does my shell resolve <code>ls</code>?</td>
+</tr>
+<tr>
+<td><code>readlink /bin</code></td>
+<td>What path is stored in this symlink, if any?</td>
+</tr>
+<tr>
+<td><code>readlink -f /bin</code></td>
+<td>What's the canonicalized existing target path?</td>
+</tr>
+<tr>
+<td><code>stat /etc/os-release</code></td>
+<td>Show filesystem object metadata</td>
+</tr>
+<tr>
+<td><code>findmnt -T /proc</code></td>
+<td>Which mounted filesystem contains this pathname?</td>
+</tr>
+<tr>
+<td><code>lsblk -f</code></td>
+<td>Which block devices/filesystem signatures are visible?</td>
+</tr>
+<tr>
+<td><code>df -T / /proc /sys</code></td>
+<td>What filesystem types back these paths?</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Self-check (answer without looking):</strong></p>
+<ol>
+<li>Why can <code>/home</code> and <code>/proc</code> both be below <code>/</code> yet represent entirely different backing mechanisms?</li>
+<li>What changes when you run <code>cd ..</code>? What changes when you type an absolute path?</li>
+<li>Why should an application's executable not normally be stored with its frequently modified database?</li>
+<li>What are <code>/usr/local</code> and <code>/opt</code> for, and how do they differ from <code>/var/lib</code>?</li>
+<li>Why might <code>ls -ld /bin</code> show an <code>l</code> at the start of its mode string?</li>
+<li>What is the difference between <code>findmnt -T /some/path</code> and <code>lsblk -f</code>?</li>
+<li>What would you inspect first to find host configuration, logs, runtime sockets, and process metadata?</li>
+</ol>
+<p><strong>Completion criterion:</strong> You can classify a Linux pathname by purpose, verify that classification using commands, and explain when a path crosses into a different filesystem or virtual kernel interface.</p>
+</section><footer class="footer"><span>Linux fieldnotes</span><a href="02-filesystems.html">← Lesson 02</a><a href="04-linux-processes.html">Lesson 04 →</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>

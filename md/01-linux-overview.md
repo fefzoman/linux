@@ -356,3 +356,7 @@ rmdir ~/linux-overview-practice
 | `ps -p $$ -o pid,comm` | Inspect the current shell's process |
 | `sleep 120 &`, `$!`, `kill` | Start, identify, and stop a background process |
 | `man`, `--help` | Discover documentation and options |
+
+---
+
+[← Pre-Linux 00.6 — I/O Architecture, Storage & Boot Process](00-06-io-storage-and-boot.md)

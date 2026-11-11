@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="00.2 — CPU Architecture &amp; Instruction Execution">
+<meta name="theme-color" content="#f7f5ef"><title>00.2 — CPU Architecture &amp; Instruction Execution</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/lesson.css"><script src="assets/lesson.js" defer></script></head><body><a class="skip" href="#main">Skip to lesson</a><header class="site-header"><a class="brand" href="00-01-binary-and-computer-organization.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 00.2</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Lesson sections"><ol><li><a href="#objectives-and-prerequisites"><span>01</span>Objectives and prerequisites</a></li><li><a href="#a-core-executes-an-instruction-stream"><span>02</span>A core executes an instruction stream</a></li><li><a href="#from-source-to-an-executable"><span>03</span>From source to an executable</a></li><li><a href="#walkthrough-sum-call-return"><span>04</span>Walkthrough: sum, call, return</a></li><li><a href="#what-happens-inside-the-core"><span>05</span>What happens inside the core</a></li><li><a href="#experiment-1--inspect-a-real-call"><span>06</span>Experiment 1 — Inspect a real call</a></li><li><a href="#experiment-2--predictable-versus-shuffled-decisions"><span>07</span>Experiment 2 — Predictable versus shuffled decisions</a></li><li><a href="#linux-connection-and-self-check"><span>08</span>Linux connection and self-check</a></li><li><a href="#recap-and-transition"><span>09</span>Recap and transition</a></li></ol></nav></aside>
+<main id="main"><header class="hero"><h1>00.2 — CPU Architecture &amp; Instruction Execution</h1></header><p>A Python expression can look like one operation while executing thousands of machine instructions. To reason about CPU time, separate the program’s meaning from the machinery used to deliver it.</p>
+<section class="chapter" aria-labelledby="objectives-and-prerequisites"><h2 id="objectives-and-prerequisites">Objectives and prerequisites</h2><p>Complete <a href="00-01-binary-and-computer-organization.html">00.1</a>. You should leave able to trace a loop through registers, explain a function call, distinguish an instruction set from a processor implementation, and predict why extra clock speed or logical CPUs might not accelerate a workload.</p>
+</section><section class="chapter" aria-labelledby="a-core-executes-an-instruction-stream"><h2 id="a-core-executes-an-instruction-stream">A core executes an instruction stream</h2><figure><a href="md/images/0002-instruction-execution.png" aria-label="View full image: Instructions pass through fetch, decode, execution and retirement; registers feed execution units and a mispredicted branch redirects fetching."><img src="md/images/0002-instruction-execution.png" alt="Instructions pass through fetch, decode, execution and retirement; registers feed execution units and a mispredicted branch redirects fetching." /></a><figcaption>Instructions pass through fetch, decode, execution and retirement; registers feed execution units and a mispredicted branch redirects fetching.</figcaption></figure>
+<p>A <strong>core</strong> has control logic, architectural registers and execution resources such as an <strong>arithmetic logic unit (ALU)</strong>, load/store units and floating-point/vector units. Its clock coordinates work; one tick does not mean one completed instruction. An <strong>instruction set architecture (ISA)</strong> defines encodings and visible behavior. A <strong>microarchitecture</strong> is a particular implementation: different x86-64 CPUs can run the same instruction bytes with different cache sizes, pipelines and throughput.</p>
+<p>x86-64 and ARM64 are different ISAs. Ordinary x86 instructions have variable-length encodings; AArch64 instructions use fixed 32-bit encodings. Assembly names are a readable notation for these encodings, not another language the CPU interprets at runtime. ARM64 is not merely x86 with renamed registers.</p>
+<p><strong>General-purpose registers</strong> hold working values and addresses. The instruction pointer (<code>RIP</code> on x86-64; program counter concept on ARM64) identifies instruction flow. The stack pointer (<code>RSP</code> on x86-64) locates the current stack; condition flags record comparison/arithmetic outcomes where the ISA uses them. These are architectural state: an operating system must preserve the necessary state when resuming a thread. Internally a core may have many more physical registers and rename architectural registers onto them.</p>
+</section><section class="chapter" aria-labelledby="from-source-to-an-executable"><h2 id="from-source-to-an-executable">From source to an executable</h2><p>A C compiler lowers source into machine-specific operations, optionally displaying them as assembly. The assembler produces object code plus symbols and relocation information. The linker combines objects and libraries, resolves references and writes an executable. An operating-system loader maps its segments and starts execution. Dynamic libraries can require additional runtime linking.</p>
+<p>Python usually follows a different first step: the interpreter compiles Python source into Python bytecode, then native interpreter instructions implement that bytecode. A just-in-time (JIT) implementation may compile hot code into native instructions. A vectorized Python library can spend most of its time inside compiled native loops. Thus Python source-line counts do not measure retired machine instructions.</p>
+<p>The <strong>application binary interface (ABI)</strong> specifies how separately compiled code cooperates: argument/return registers, stack alignment, preserved registers and object layout. On the common Linux x86-64 System V ABI, initial integer/pointer arguments use <code>RDI</code>, <code>RSI</code>, <code>RDX</code>, <code>RCX</code>, <code>R8</code>, <code>R9</code>; an integer result commonly uses <code>RAX</code>. AArch64 commonly starts arguments in <code>x0</code>–<code>x7</code>, returning a scalar in <code>x0</code>. Other platforms have different ABIs; never copy a register recipe without identifying the target.</p>
+</section><section class="chapter" aria-labelledby="walkthrough-sum-call-return"><h2 id="walkthrough-sum-call-return">Walkthrough: sum, call, return</h2><p>Consider <code>long add(long a, long b) { return a + b; }</code> called inside a loop accumulating integers 0 through 9.</p>
+<ol>
+<li>At a non-inlined call, the caller places arguments according to the ABI. Some live values must be saved because argument/temporary registers may be overwritten.</li>
+<li>On x86-64, <code>call</code> records a return address on the stack and redirects the instruction pointer. On AArch64, a branch-with-link records the return address in a link register; a function that makes more calls may save it on its stack.</li>
+<li>The callee computes a sum and places the result in the designated return register. A leaf function may not allocate a stack frame at all.</li>
+<li>Return restores control to the instruction after the call. The caller updates the accumulator and loop counter, compares with the bound and branches backward while needed.</li>
+<li>Optimizations can inline the function, combine iterations or calculate a constant result. Source structure is not a promise of a literal call or loop in the executable.</li>
+</ol>
+<p>A stack frame is therefore an ABI-managed region used for things such as saved state, spills and local values, not a mandatory box containing every source variable. Recursion needs multiple live call states and can exhaust the available stack.</p>
+</section><section class="chapter" aria-labelledby="what-happens-inside-the-core"><h2 id="what-happens-inside-the-core">What happens inside the core</h2><p><strong>Fetch → decode → execute → retire</strong> is a useful model. Fetch obtains instruction bytes, decode identifies operations (often internal micro-operations), execution produces tentative results, and retirement commits completed instructions in architectural order on typical out-of-order cores. This preserves the ISA-visible result even if independent work runs in another order internally.</p>
+<p><strong>Pipelining</strong> overlaps stages of different instructions. <strong>Superscalar</strong> cores can issue multiple operations per cycle. <strong>Out-of-order execution</strong> chooses ready independent operations while others wait. A dependency chain limits this freedom: the next addition cannot consume a result that has not arrived. A cache miss can stall dependent work even while unrelated instructions proceed.</p>
+<p>A branch predictor guesses future control flow so fetching can continue before a condition is resolved. A correct guess keeps resources busy; a misprediction discards wrong-path work and redirects fetching. Wrong-path instructions do not commit ordinary architectural results, although microarchitectural traces such as cache effects can remain. Speculation is not permission to change the program’s answer.</p>
+<p><strong>Latency</strong> measures time from an operation’s inputs to its result. <strong>Throughput</strong> measures completed work per unit time; several pipelined operations can overlap despite nontrivial individual latency. <strong>Cycles per instruction (CPI)</strong> and <strong>instructions per cycle (IPC)</strong> describe aggregate execution for a defined interval. Roughly, time = retired instructions × CPI / clock frequency. Comparing IPC across unrelated instruction streams can mislead: fewer vector instructions may do more useful work than many scalar instructions.</p>
+<p>Multiple cores can execute independent streams. <strong>Simultaneous multithreading (SMT)</strong>, branded Hyper-Threading on some Intel processors, exposes multiple logical CPUs sharing one core’s resources. It can fill idle execution slots; it does not double caches, ALUs or memory bandwidth. Parallel work can instead become slower through contention. Cloud vCPU counts alone do not identify physical core capacity.</p>
+</section><section class="chapter" aria-labelledby="experiment-1--inspect-a-real-call"><h2 id="experiment-1--inspect-a-real-call">Experiment 1 — Inspect a real call</h2><p><strong>Setup:</strong> Linux/macOS, <code>cc</code>, x86-64 or ARM64. Create a fresh directory with <code>work=$(mktemp -d); cd &quot;$work&quot;</code>.</p>
+<pre><code class="language-bash">cat &gt; cpu.c &lt;&lt;C
+#include &lt;stdio.h&gt;
+long add(long a, long b) { return a + b; }
+int main(void) {
+    long total = 0;
+    for (long i = 0; i &lt; 10; ++i) total = add(total, i);
+    printf(&quot;%ld\n&quot;, total);
+    return total != 45;
+}
+C
+cc -O0 -Wall -Wextra -S cpu.c -o cpu-O0.s
+cc -O2 -S cpu.c -o cpu-O2.s
+cc -O0 -c cpu.c -o cpu.o
+cc cpu.o -o cpu &amp;&amp; ./cpu
+sed -n 1,120p cpu-O0.s
+sed -n 1,120p cpu-O2.s
+</code></pre>
+<p><strong>Observe and interpret:</strong> The result must be 45. At <code>-O0</code>, find the call, argument moves, stack activity and loop branch; syntax varies by platform. At <code>-O2</code>, look for their removal rather than assuming an instruction count. On Linux, optionally run <code>objdump -d cpu.o</code>; on platforms with LLVM tools, <code>llvm-objdump -d cpu.o</code> is an alternative. On macOS, <code>otool -tvV cpu.o</code> can inspect the object. These show encoded instructions rather than source assembly alone. Cleanup: remove <code>cpu.c cpu-O0.s cpu-O2.s cpu.o cpu</code>, leave the directory and remove it.</p>
+</section><section class="chapter" aria-labelledby="experiment-2--predictable-versus-shuffled-decisions"><h2 id="experiment-2--predictable-versus-shuffled-decisions">Experiment 2 — Predictable versus shuffled decisions</h2><p><strong>Setup:</strong> Python 3, no dependencies. This bounded benchmark runs the same values through the same decision in two orders.</p>
+<pre><code class="language-bash">python3 - &lt;&lt;PY
+import random
+import statistics
+import time
+values = [i &amp; 255 for i in range(200000)]
+shuffled = values.copy()
+random.Random(42).shuffle(shuffled)
+ordered = sorted(values)
+def run(xs):
+    total = 0
+    for x in xs:
+        if x &gt;= 128:
+            total += x
+    return total
+assert run(ordered) == run(shuffled)
+for name, xs in ((&quot;ordered&quot;, ordered), (&quot;shuffled&quot;, shuffled)):
+    run(xs)
+    times = []
+    for _ in range(5):
+        start = time.perf_counter()
+        result = run(xs)
+        times.append(time.perf_counter() - start)
+    print(name, statistics.median(times), result)
+PY
+</code></pre>
+<p><strong>Observe and interpret:</strong> Answers agree. Ordered conditions may be easier to predict, but this is an interpreter benchmark, not an isolated branch-misprediction measurement. Python overhead, object locality and runtime implementation can dominate, so equal or reversed timings are legitimate. A native benchmark would also require assembly inspection: a compiler might remove branches using conditional moves or vectorization. Warm caches, CPU frequency changes, virtualization and other processes affect both. Repeat in alternating order before inferring a hardware cause. Cleanup: none.</p>
+</section><section class="chapter" aria-labelledby="linux-connection-and-self-check"><h2 id="linux-connection-and-self-check">Linux connection and self-check</h2><p><a href="04-linux-processes.html">Processes</a> connects saved registers and stacks to scheduling and context switching. A database engine’s vectorized loop can reduce interpreter overhead and expose independent operations, but a dependent hash-table lookup may still wait on memory.</p>
+<ol>
+<li><strong>A CPU runs at twice the frequency. Must the query finish twice as fast?</strong> No; memory stalls, I/O and unchanged bandwidth can dominate.</li>
+<li><strong>Does executing an operation speculatively mean its result is committed?</strong> No; retirement distinguishes tentative work from architectural progress.</li>
+<li><strong>Why can two logical CPUs deliver less than two cores?</strong> SMT siblings compete for shared execution and cache resources.</li>
+<li><strong>Why is a function absent from optimized assembly?</strong> Inlining or constant folding can preserve behavior without preserving source-level calls.</li>
+</ol>
+<p>For instruction encodings and architectural state, use the <a href="https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html">Intel architecture manuals</a>, not timing inferred from source lines.</p>
+</section><section class="chapter" aria-labelledby="recap-and-transition"><h2 id="recap-and-transition">Recap and transition</h2><p>The ISA defines results; the microarchitecture overlaps work while preserving those results. The next lesson, <a href="00-03-memory-hierarchy-and-caches.html">memory hierarchy</a>, explains what execution units wait for.</p>
+<hr />
+<p><a href="00-01-binary-and-computer-organization.html">← Previous: 00.1</a> · <a href="00-03-memory-hierarchy-and-caches.html">Next: 00.3 →</a></p>
+</section><footer class="footer"><a href="00-01-binary-and-computer-organization.html">← Previous lesson</a><a href="00-03-memory-hierarchy-and-caches.html">Next lesson →</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>

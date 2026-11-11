@@ -2,19 +2,32 @@
 
 What happens between typing a command and getting a result? These lessons build a connected picture of Linux: how the kernel runs programs, how files and permissions shape their work, and how services communicate over a network. The material starts with fundamentals and progresses toward practical system investigation.
 
-Start with [Lesson 01 — Linux fundamentals](01-linux-overview.html). Open the HTML file directly in a browser; no build or local server is needed. Each lesson also has a Markdown version in [`md/`](md/).
+Start with [00.1 — Binary Data & Computer Organization](00-01-binary-and-computer-organization.html). Experienced readers can jump directly to [Lesson 01 — Linux fundamentals](01-linux-overview.html). Open the HTML file directly in a browser; no build or local server is needed. Each lesson also has a Markdown version in [`md/`](md/).
 
 ## Learning structure
 
-Read the lessons in numerical order on a first pass. The sequence develops three connected layers:
+Read the lessons in numerical order on a first pass. The sequence begins with a hardware foundation before the three Linux learning stages:
+
+0. **Pre-Linux — Computer Architecture Fundamentals (00.1–00.6).** Follow typed bytes through CPU execution, caches, address translation, kernel entry and device I/O before tracing firmware’s handoff to Linux.
 
 1. **Understand the system (01–05).** Establish the kernel/user-space model, follow paths through filesystems, locate system data, and connect running processes to identities and access checks.
 2. **Work with the system (06–07).** Learn how software is installed and trusted, then use shell expansion, pipelines, text tools, and small scripts to inspect and combine information.
 3. **Investigate the system (09–10).** Trace startup and service behavior through logs, then follow a network request from a local process to its destination.
 
-The current collection has nine lessons. There is no Lesson 08 in this repository; continue from 07 to 09.
+The current collection has fifteen lessons: six pre-Linux architecture lessons and nine Linux lessons. There is no Lesson 08 in this repository; continue from 07 to 09.
 
-## Lessons and context
+## Pre-Linux — Computer Architecture Fundamentals
+
+| Lesson | Learning objective |
+| --- | --- |
+| [00.1 — Binary Data & Computer Organization](00-01-binary-and-computer-organization.html) · [Markdown](md/00-01-binary-and-computer-organization.md) | Encode values and explain byte order, layout and the stored-program machine. |
+| [00.2 — CPU Architecture & Instruction Execution](00-02-cpu-and-instruction-execution.html) · [Markdown](md/00-02-cpu-and-instruction-execution.md) | Trace instructions, registers and calls; separate ISA behavior from implementation. |
+| [00.3 — Memory Hierarchy & CPU Caches](00-03-memory-hierarchy-and-caches.html) · [Markdown](md/00-03-memory-hierarchy-and-caches.md) | Explain locality, cache contention, bandwidth and NUMA effects. |
+| [00.4 — Memory Addressing & Virtual Memory](00-04-memory-addressing-and-virtual-memory.html) · [Markdown](md/00-04-memory-addressing-and-virtual-memory.md) | Translate addresses and distinguish mappings, faults and resident pages. |
+| [00.5 — CPU Privileges, Interrupts & Concurrency](00-05-privileges-interrupts-and-concurrency.html) · [Markdown](md/00-05-privileges-interrupts-and-concurrency.md) | Trace kernel entry and scheduling; repair shared-state updates. |
+| [00.6 — I/O Architecture, Storage & Boot Process](00-06-io-storage-and-boot.html) · [Markdown](md/00-06-io-storage-and-boot.md) | Follow device transfers, cached reads and firmware-to-kernel startup. |
+
+## Linux lessons and context
 
 | Lesson | Focus | What it helps you explain or investigate |
 | --- | --- | --- |
@@ -36,7 +49,9 @@ Keep connecting later topics to earlier ones. A service is a process running wit
 
 ## Practice environment and safety
 
-Use a Linux environment with Bash and common GNU utilities for the exercises. Package-manager examples differ by distribution; the boot and service lesson targets systemd-based hosts. Networking uses `ip` and `ss`, with additional tools marked where needed. Minimal containers and other restricted environments may not expose all the services, devices, or logs shown in the lessons.
+The pre-Linux Python experiments use the standard library; native samples require a C11 compiler. Portable examples support Linux/macOS on x86-64 and ARM64; `/proc`, `/sys`, affinity and device tools are labeled Linux-only. Samples are bounded and need no root access.
+
+For the existing Linux lessons, use a Linux environment with Bash and common GNU utilities for the exercises. Package-manager examples differ by distribution; the boot and service lesson targets systemd-based hosts. Networking uses `ip` and `ss`, with additional tools marked where needed. Minimal containers and other restricted environments may not expose all the services, devices, or logs shown in the lessons.
 
 Prefer a disposable Linux VM for administrative experiments. Use your own workspace for file and permission exercises, start with read-only inspection, and follow each lesson's safety notes. Do not treat administrative examples as commands to run blindly, especially package removal, permission changes, service operations, or network reconfiguration on a machine you access over SSH.
 
@@ -44,5 +59,9 @@ Prefer a disposable Linux VM for administrative experiments. Use your own worksp
 
 - **Numbered HTML files** are the browser-readable lessons.
 - **[`md/`](md/)** contains the corresponding Markdown lesson text.
-- **[`assets/`](assets/)** contains the shared lesson stylesheet, browser interactions, and theme loader.
+- **[`assets/`](assets/)** contains the shared lesson stylesheet, browser interactions, and theme loader. Local PNG lesson diagrams live in [`md/images/`](md/images/).
 - **[`books/`](books/)** contains additional reading: Brian Ward's *How Linux Works* (3rd edition) and Michael Kerrisk's *The Linux Programming Interface*.
+
+## Markdown and HTML parity
+
+The pre-Linux pages are rendered from their Markdown with the `markdown-to-html` skill’s collection adapter (`scripts/convert.py`), using Lesson 01 as the UI shell. Root HTML links target other HTML lessons; images resolve to `md/images/`. Conversion preserves paragraphs and fenced samples; no renderer or build step is needed to read the committed pages. Keep both versions synchronized when editing.

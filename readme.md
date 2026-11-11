@@ -1,0 +1,48 @@
+# Linux fieldnotes
+
+What happens between typing a command and getting a result? These lessons build a connected picture of Linux: how the kernel runs programs, how files and permissions shape their work, and how services communicate over a network. The material starts with fundamentals and progresses toward practical system investigation.
+
+Start with [Lesson 01 — Linux fundamentals](01-linux-overview.html). Open the HTML file directly in a browser; no build or local server is needed. Each lesson also has a Markdown version in [`md/`](md/).
+
+## Learning structure
+
+Read the lessons in numerical order on a first pass. The sequence develops three connected layers:
+
+1. **Understand the system (01–05).** Establish the kernel/user-space model, follow paths through filesystems, locate system data, and connect running processes to identities and access checks.
+2. **Work with the system (06–07).** Learn how software is installed and trusted, then use shell expansion, pipelines, text tools, and small scripts to inspect and combine information.
+3. **Investigate the system (09–10).** Trace startup and service behavior through logs, then follow a network request from a local process to its destination.
+
+The current collection has nine lessons. There is no Lesson 08 in this repository; continue from 07 to 09.
+
+## Lessons and context
+
+| Lesson | Focus | What it helps you explain or investigate |
+| --- | --- | --- |
+| [01 — Linux fundamentals](01-linux-overview.html) · [Markdown](md/01-linux-overview.md) | Kernel vs distribution; terminal vs shell; programs, processes, paths, and users. | How the main components cooperate when you run a command or read a file. |
+| [02 — Filesystems](02-filesystems.html) · [Markdown](md/02-filesystems.md) | Inodes, directory entries, hard links, symbolic links, mounts, and VFS. | Why filenames are not file identities, and how multiple filesystems appear under one tree. |
+| [03 — Root directory tree](03-root-directory-tree.html) · [Markdown](md/03-root-directory-tree.md) | Path resolution; program locations; configuration, state, logs, and temporary data; `/dev`, `/proc`, and `/sys`. | Where to look for an application's files and how to distinguish stored data from kernel interfaces. |
+| [04 — Processes](04-linux-processes.html) · [Markdown](md/04-linux-processes.md) | Process creation and lifecycle, PID relationships, scheduling, memory, file descriptors, jobs, and signals. | What a running program owns, how it connects to other processes, and why it is sleeping, stopped, or consuming resources. |
+| [05 — Users, groups, and permissions](05-users-groups-permissions.html) · [Markdown](md/05-users-groups-permissions.md) | Process credentials, ownership, file and directory modes, `umask`, special bits, and ACLs. | Why access succeeds or fails, including when a readable file is blocked by a parent directory. |
+| [06 — Package management](06-package-manager.html) · [Markdown](md/06-package-manager.md) | Packages, repositories, dependency resolution, trust, transactions, installed files, and removal. | How software reaches the system, which package owns a file, and what an installation or removal may change. |
+| [07 — Shell and text tools](07-shell-and-text-tools.html) · [Markdown](md/07-shell-and-text-tools.md) | Bash quoting and expansion, streams, redirection, pipelines, exit status, text processing, scripts, and 50 practical commands. | How commands receive arguments and exchange data, and how to build useful combinations rather than memorize isolated commands. |
+| [09 — Boot, services, and logs](09-boot-services-and-logs.html) · [Markdown](md/09-boot-services-and-logs.md) | Firmware-to-login startup, PID 1, systemd units, dependencies, service state, timers, and the journal. | Why a service did or did not start, how enabled differs from running, and how to find evidence of a failure. |
+| [10 — Networking](10-networking.html) · [Markdown](md/10-networking.md) | Interfaces, packets, IP addressing, routing, DNS, transport protocols, sockets, firewalls, NAT, and namespaces. | Where a connection breaks: name resolution, routing, a listening socket, transport, or application behavior. |
+
+## How to study
+
+Read the explanation first, then use the diagrams and command examples to trace the mechanism on your own machine. Work through the available labs and self-checks before returning to command references. Aim to explain the result, not just reproduce the output.
+
+Keep connecting later topics to earlier ones. A service is a process running with credentials; it reads configuration through paths and permissions, comes from installed software, and may expose a network socket. A failed request can involve any of those layers.
+
+## Practice environment and safety
+
+Use a Linux environment with Bash and common GNU utilities for the exercises. Package-manager examples differ by distribution; the boot and service lesson targets systemd-based hosts. Networking uses `ip` and `ss`, with additional tools marked where needed. Minimal containers and other restricted environments may not expose all the services, devices, or logs shown in the lessons.
+
+Prefer a disposable Linux VM for administrative experiments. Use your own workspace for file and permission exercises, start with read-only inspection, and follow each lesson's safety notes. Do not treat administrative examples as commands to run blindly, especially package removal, permission changes, service operations, or network reconfiguration on a machine you access over SSH.
+
+## Repository layout
+
+- **Numbered HTML files** are the browser-readable lessons.
+- **[`md/`](md/)** contains the corresponding Markdown lesson text.
+- **[`assets/`](assets/)** contains the shared lesson stylesheet, browser interactions, and theme loader.
+- **[`books/`](books/)** contains additional reading: Brian Ward's *How Linux Works* (3rd edition) and Michael Kerrisk's *The Linux Programming Interface*.

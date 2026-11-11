@@ -24,6 +24,18 @@ Python usually follows a different first step: the interpreter compiles Python s
 
 The **application binary interface (ABI)** specifies how separately compiled code cooperates: argument/return registers, stack alignment, preserved registers and object layout. On the common Linux x86-64 System V ABI, initial integer/pointer arguments use `RDI`, `RSI`, `RDX`, `RCX`, `R8`, `R9`; an integer result commonly uses `RAX`. AArch64 commonly starts arguments in `x0`–`x7`, returning a scalar in `x0`. Other platforms have different ABIs; never copy a register recipe without identifying the target.
 
+<figure class="lesson-diagram vector-figure" aria-labelledby="arch-build-path-caption">
+<strong class="diagram-title">From source text to instruction bytes</strong>
+<div class="vector-scroll" role="region" aria-labelledby="arch-build-path-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 435" width="760" height="435" role="img" aria-labelledby="arch-build-path-title arch-build-path-desc">
+<title id="arch-build-path-title">From source text to instruction bytes</title><desc id="arch-build-path-desc">A compiler lowers C source; an assembler produces object code; a linker resolves references; the operating-system loader maps the executable and starts execution.</desc>
+<defs><marker id="arch-build-path-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<rect x="80" y="20" width="600" height="68" rx="8" class="v-panel"/><text x="94" y="49" class="v-label" text-anchor="start">C source → compiler</text><text x="94" y="73" class="v-small" text-anchor="start">Machine-specific operations / assembly</text><path d="M380 90V126" class="v-wire" marker-end="url(#arch-build-path-arrow)"/><rect x="80" y="128" width="600" height="68" rx="8" class="v-panel"/><text x="94" y="157" class="v-label" text-anchor="start">Assembler → object files</text><text x="94" y="181" class="v-small" text-anchor="start">Encoded instructions + symbols + relocations</text><path d="M380 198V234" class="v-wire" marker-end="url(#arch-build-path-arrow)"/><rect x="80" y="236" width="600" height="68" rx="8" class="v-panel"/><text x="94" y="265" class="v-label" text-anchor="start">Linker → executable</text><text x="94" y="289" class="v-small" text-anchor="start">Combine objects and libraries; resolve references</text><path d="M380 306V342" class="v-wire" marker-end="url(#arch-build-path-arrow)"/><rect x="80" y="344" width="600" height="68" rx="8" class="v-core"/><text x="94" y="373" class="v-label" text-anchor="start">OS loader → running program</text><text x="94" y="397" class="v-small" text-anchor="start">Map segments; runtime linking may still be needed</text>
+</svg></div>
+<p class="vector-hint">Scroll horizontally to read the full diagram.</p>
+<p class="diagram-note">Python bytecode is different: native interpreter instructions implement it. A JIT or compiled library can introduce native execution paths.</p>
+<figcaption id="arch-build-path-caption">Compilation, assembly, linking and loading are separate jobs.</figcaption></figure>
+
 ## Walkthrough: sum, call, return
 
 Consider `long add(long a, long b) { return a + b; }` called inside a loop accumulating integers 0 through 9.
@@ -35,6 +47,18 @@ Consider `long add(long a, long b) { return a + b; }` called inside a loop accum
 5. Optimizations can inline the function, combine iterations or calculate a constant result. Source structure is not a promise of a literal call or loop in the executable.
 
 A stack frame is therefore an ABI-managed region used for things such as saved state, spills and local values, not a mandatory box containing every source variable. Recursion needs multiple live call states and can exhaust the available stack.
+
+<figure class="lesson-diagram vector-figure" aria-labelledby="arch-call-return-caption">
+<strong class="diagram-title">A call changes control flow, not the ABI</strong>
+<div class="vector-scroll" role="region" aria-labelledby="arch-call-return-caption" tabindex="0">
+<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" width="760" height="300" role="img" aria-labelledby="arch-call-return-title arch-call-return-desc">
+<title id="arch-call-return-title">A call changes control flow, not the ABI</title><desc id="arch-call-return-desc">The caller prepares arguments; the callee computes and returns a result. x86-64 call saves the return address on the stack; AArch64 branch-with-link uses a link register.</desc>
+<defs><marker id="arch-call-return-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
+<rect x="20" y="30" width="280" height="90" rx="8" class="v-panel"/><text x="34" y="59" class="v-label" text-anchor="start">Caller</text><text x="34" y="83" class="v-small" text-anchor="start">Place arguments per ABI</text><text x="34" y="105" class="v-small" text-anchor="start">Preserve required live state</text><rect x="460" y="30" width="280" height="90" rx="8" class="v-core"/><text x="474" y="59" class="v-label" text-anchor="start">Callee: add(a, b)</text><text x="474" y="83" class="v-small" text-anchor="start">Compute a + b</text><text x="474" y="105" class="v-small" text-anchor="start">Place result per ABI</text><path d="M302 63H458" class="v-wire" marker-end="url(#arch-call-return-arrow)"/><text x="380" y="46" class="v-small" text-anchor="middle">call</text><path d="M458 106H302" class="v-wire" marker-end="url(#arch-call-return-arrow)"/><text x="380" y="132" class="v-small" text-anchor="middle">return</text><rect x="20" y="205" width="340" height="68" rx="8" class="v-panel"/><text x="34" y="234" class="v-label" text-anchor="start">x86-64 call</text><text x="34" y="258" class="v-small" text-anchor="start">Return address goes on the stack</text><rect x="400" y="205" width="340" height="68" rx="8" class="v-panel"/><text x="414" y="234" class="v-label" text-anchor="start">AArch64 branch-with-link</text><text x="414" y="258" class="v-small" text-anchor="start">Return address goes in link register</text>
+</svg></div>
+<p class="vector-hint">Scroll horizontally to read the full diagram.</p>
+<p class="diagram-note">A leaf function may need no stack frame. Inlining or constant folding can remove the call entirely while preserving its result.</p>
+<figcaption id="arch-call-return-caption">Return resumes the caller after the call; exact registers depend on the platform ABI.</figcaption></figure>
 
 ## What happens inside the core
 

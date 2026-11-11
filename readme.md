@@ -64,4 +64,6 @@ Prefer a disposable Linux VM for administrative experiments. Use your own worksp
 
 ## Markdown and HTML parity
 
-The pre-Linux pages are rendered from their Markdown with the `markdown-to-html` skill’s collection adapter (`scripts/convert.py`), using Lesson 01 as the UI shell. Root HTML links target other HTML lessons; images resolve to `md/images/`. Conversion preserves paragraphs and fenced samples; no renderer or build step is needed to read the committed pages. Keep both versions synchronized when editing.
+The pre-Linux pages start from their Markdown with the `markdown-to-html` skill’s collection adapter (`scripts/convert.py`), using Lesson 01 as the UI shell. Each has three editable, accessible inline SVG diagrams styled by `assets/lesson.css`; reading them needs no JavaScript, renderer, or build step. Root HTML links target other HTML lessons.
+
+The Markdown retains the original PNG overview and includes the two additional native figures. Convert inspected sources with `--trusted-html` to preserve those figures. Render to a fresh directory, then replace each overview PNG figure with its corresponding authored SVG from the committed HTML; plain regeneration does not retain that mapping. Preserve the original images in `md/images/`, and keep both versions synchronized when editing. Check the finished pages with the skill’s `scripts/check_diagrams.py` and browser checks before replacing committed HTML.

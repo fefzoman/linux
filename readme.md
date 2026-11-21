@@ -2,7 +2,7 @@
 
 What happens between typing a command and getting a result? These lessons build a connected picture of Linux: how the kernel runs programs, how files and permissions shape their work, and how services communicate over a network. The material starts with fundamentals and progresses toward practical system investigation.
 
-Start with [Lesson 01 — Linux fundamentals](01-linux-overview.html). Open the HTML file directly in a browser; no build or local server is needed. Each lesson also has a Markdown version in [`md/`](md/).
+Start with [Lesson 01 — Linux fundamentals](01-linux-overview.html). Open the HTML file directly in a browser; no build or local server is needed. The course is organized around the HTML lessons.
 
 ## Learning structure
 
@@ -15,7 +15,7 @@ Start with [Lesson 01 — Linux fundamentals](01-linux-overview.html). Open the 
 3. **Work with the system (finish 07, then 06).** Return to [shell and text tools](07-shell-and-text-tools.html) for text processing, scripting, and the remaining practice. Then use those skills to inspect packages, dependencies, and repositories in [package management](06-package-manager.html).
 4. **Investigate the system (09–10).** Use service state and logs to check whether an application is running, then follow a network request to find out whether it's reachable.
 
-Lesson numbers also identify the files and their navigation links. Follow the path above when it differs. There is no Lesson 08.
+Lesson numbers also identify the files and their navigation links. Follow the path above when it differs. Lesson 08 is a storage lab you can take after learning mounts in Lesson 02; it is optional on the beginner path.
 
 ## Optional track — Computer Architecture Fundamentals (00.1–00.6)
 
@@ -43,6 +43,25 @@ These lessons aren't required for the beginner path. If you're comfortable runni
 | [07 — Shell and text tools](07-shell-and-text-tools.html) · [Markdown](md/07-shell-and-text-tools.md) | Bash quoting and expansion, streams, redirection, pipelines, exit status, text processing, scripts, and 50 practical commands. | How commands receive arguments and exchange data, and how to build useful combinations rather than memorize isolated commands. |
 | [09 — Boot, services, and logs](09-boot-services-and-logs.html) · [Markdown](md/09-boot-services-and-logs.md) | Firmware-to-login startup, PID 1, systemd units, dependencies, service state, timers, and the journal. | Why a service did or did not start, how enabled differs from running, and how to find evidence of a failure. |
 | [10 — Networking](10-networking.html) · [Markdown](md/10-networking.md) | Interfaces, packets, IP addressing, routing, DNS, transport protocols, sockets, firewalls, NAT, and namespaces. | Where a connection breaks: name resolution, routing, a listening socket, transport, or application behavior. |
+
+## Practical administration and source builds
+
+| Lesson | What you’ll practice |
+| --- | --- |
+| [08 — Storage and devices](08-storage-and-devices.html) | Identify devices, distinguish partitioning from formatting, and check a scratch filesystem image. |
+| [11 — Network services and file sharing](11-network-services-and-file-sharing.html) | Find persistent configuration, verify SSH on a private guest, and rehearse a file sync locally. |
+| [12 — Desktops and virtualization](12-desktops-and-virtualization.html) | Inspect desktop and print services, and distinguish a VM’s kernel from a container’s namespaces. |
+| [13 — Building software from source](13-building-software.html) | Build multiple C files with Make and understand staged installation. |
+
+## Optional track — Linux systems programming in C
+
+Start after the basic shell and process lessons. Use Lesson 13 for a refresher on C builds. Each lesson has a small program you can compile and run without root.
+
+1. [14 — Linux file I/O in C](14-linux-file-io-in-c.html): descriptor I/O, short transfers, filesystem events, locking, and readiness.
+2. [15 — Linux processes and threads in C](15-linux-processes-and-threads-in-c.html): child cleanup, signals, clocks, thread coordination, memory, and privileges.
+3. [16 — Linux IPC, sockets, and terminals](16-linux-ipc-sockets-and-terminals.html): message queues, shared memory, socket streams, and pseudoterminals.
+
+The practical lessons point to Brian Ward’s *How Linux Works* (3rd edition); the C track points to Michael Kerrisk’s *The Linux Programming Interface*. Both are in [`books/`](books/).
 
 ## How to study
 

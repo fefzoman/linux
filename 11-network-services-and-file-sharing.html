@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Make configuration persist, verify an SSH server, and choose between copying, synchronizing, and mounting files."><meta name="theme-color" content="#f7f5ef"><title>Lesson 11 — Network services and file sharing</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/lesson.css"><script src="assets/lesson.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to lesson</a><header class="site-header"><a class="brand" href="01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 11</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Lesson sections"><ol><li><a href="#network-profiles"><span>01</span>Change the source of configuration, not just the running state</a></li>
+<li><a href="#ssh"><span>02</span>Set up and verify an SSH service</a></li>
+<li><a href="#transfer"><span>03</span>Copy once, synchronize repeatedly, or mount a remote share?</a></li></ol></nav></aside>
+<main id="main"><header class="hero"><div class="eyebrow">Lesson 11</div><h1>Network services and file sharing</h1><p class="lede">Make configuration persist, verify an SSH server, and choose between copying, synchronizing, and mounting files.</p></header>
+<section class="chapter" aria-labelledby="network-profiles"><div class="chapter-number">SECTION 01</div><h2 id="network-profiles">Change the source of configuration, not just the running state</h2>
+<p>If a route disappears on reboot, ask what installed it. <code>ip address</code> and <code>ip route</code> show kernel state. On a NetworkManager host, <code>nmcli connection show --active</code> shows which saved profile is active, and <code>nmcli connection show PROFILE</code> shows its configuration. On other systems check <code>networkctl status</code>, or the Netplan source if it generates that configuration. Choose the manager that owns the interface; two competing managers can undo each other’s work.</p>
+<p>For a change, use a VM console on an isolated test network. Record the active profile and copy it before changing addresses, gateway, DNS or persistent routes. In a NetworkManager profile, <code>ipv4.method auto</code> requests automatic configuration, <code>manual</code> uses the supplied address and prefix, and <code>ipv4.routes</code> adds saved routes. Activate only after checking the address is free and the gateway is on the intended link. Verify with <code>ip route get</code>, resolver lookup, and a service request; reactivate the original profile from the console if the test fails. An <code>ip route</code> edit alone generally won’t survive a restart.</p>
+<p>For Wi-Fi, compare <code>nmcli device status</code>, <code>nmcli device wifi list</code>, and <code>iw dev</code> where installed. Is the radio available? Is the station associated? Did it obtain an address? Use a saved WPA2/WPA3 profile and enter secrets interactively; don’t put a passphrase in shell history. A visible network does not imply association, and association does not imply working DNS.</p>
+</section>
+<section class="chapter" aria-labelledby="ssh"><div class="chapter-number">SECTION 02</div><h2 id="ssh">Set up and verify an SSH service</h2>
+<ol>
+<li>On a disposable guest, install the distribution’s OpenSSH server package. Restrict accessibility to the test network. Know the service name (<code>ssh.service</code> or <code>sshd.service</code>, depending on the distribution) and inspect listener scope with <code>ss -ltn</code>.</li>
+<li>Use a dedicated non-root account. Install only the client’s <em>public</em> key in that account’s <code>~/.ssh/authorized_keys</code>. Verify the host-key fingerprint against the guest console before trusting it on the client; this proves a different identity from the user key.</li>
+<li>Check <code>sshd_config</code> and any included drop-ins. Use <code>sudo sshd -t</code> to validate configuration, then reload using the correct service unit. Keep console access and an existing login while testing a second login. Disable password or keyboard-interactive authentication only after confirming key login and your recovery path; never enable root login just to fix an access problem.</li>
+<li>When login fails, check the client with <code>ssh -v</code> and the server’s unit journal. Separate timeout or refusal from host-key verification and user authentication failures.</li>
+</ol>
+</section>
+<section class="chapter" aria-labelledby="transfer"><div class="chapter-number">SECTION 03</div><h2 id="transfer">Copy once, synchronize repeatedly, or mount a remote share?</h2>
+<p>Use <code>sftp</code> for a one-off transfer over SSH, and <code>rsync</code> for a repeatable copy. In <code>rsync</code>, a trailing slash on the source means copy its <em>contents</em>. Check direction and paths in a dry run before writing. A mirror is not a backup if it can propagate deletions to the only other copy.</p>
+<pre><code class="language-bash">(
+  set -eu
+  work=$(mktemp -d)
+  trap 'rm -f -- "$work/src/note" "$work/dst/note"; rmdir -- "$work/src" "$work/dst" "$work"' EXIT
+  mkdir "$work/src" "$work/dst"
+  printf 'test payload\n' &gt; "$work/src/note"
+  rsync -ain -- "$work/src/" "$work/dst/"
+  test ! -e "$work/dst/note"
+  rsync -ai -- "$work/src/" "$work/dst/"
+  cmp "$work/src/note" "$work/dst/note"
+)
+</code></pre>
+<p>For a shared live directory, use <strong>SSHFS</strong> when you already have an SSH account and want a user-level mount, <strong>Samba/SMB</strong> for heterogeneous clients, or <strong>NFS</strong> for Unix/Linux clients. On a private test network, use a scratch directory instead of a home or system directory:</p>
+<ul>
+<li><strong>SSHFS:</strong> after verifying the host key over SSH, mount with <code>sshfs -o ro USER@HOST:/srv/scratch EMPTY_DIR</code> if SSHFS is installed. Verify with <code>findmnt -M EMPTY_DIR</code>; on Linux with FUSE 3, detach with <code>fusermount3 -u EMPTY_DIR</code>.</li>
+<li><strong>Samba:</strong> define a named share in <code>smb.conf</code> with the scratch path, <code>read only = yes</code>, and a restricted <code>valid users</code> list. Check the config with <code>testparm</code>. A client with Samba tools can try <code>smbclient //HOST/SHARE -U USER</code>, entering the password only when prompted. Both the share policy and underlying filesystem permissions apply.</li>
+<li><strong>NFS:</strong> limit the read-only export in <code>/etc/exports</code> to the test client and keep root squashing enabled. Inspect effective exports with <code>exportfs -v</code> on the server. On a test client, if the distro’s NFS tools are installed, an administrator can mount with <code>mount -t nfs -o ro HOST:/EXPORTED_PATH EMPTY_DIR</code>. Export restrictions, identity mapping, and filesystem permissions all affect access.</li>
+</ul>
+<p>Test an authorized and an unauthorized client or account, as applicable. Inspect logs if either behaves unexpectedly, and unmount before shutting down the server. Don’t expose SMB or NFS to the public internet. File servers may use RPC, where the client requests a remote operation rather than copying a standalone file.</p>
+<p><strong>Check:</strong> If the same pathname looks writable to one user and not another, which identities and permissions do you need to check on the server? Would a successful SSH login prove that an NFS path is accessible?</p>
+<p>Further reading: Ward, chapters 9–10 and 12; <a href="https://networkmanager.dev/docs/api/latest/nm-settings-nmcli.html">NetworkManager profiles</a>; <a href="https://man.openbsd.org/sshd_config">OpenSSH server configuration</a>; <a href="https://rsync.samba.org/ftp/rsync/rsync.1.html"><code>rsync(1)</code></a>.</p>
+</section>
+<footer class="footer"><span>Linux fieldnotes</span><a href="10-networking.html">← Lesson 10</a><a href="12-desktops-and-virtualization.html">Lesson 12 →</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>

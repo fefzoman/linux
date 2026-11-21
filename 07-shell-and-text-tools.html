@@ -158,6 +158,9 @@ sh -c 'printf &quot;&lt;%s&gt;\n&quot; &quot;$course&quot;'  # &lt;Linux&gt;
 </code></pre>
 <p>A <strong>shell variable</strong> lives in that shell. An <strong>environment variable</strong> is passed as part of a new process's environment. Child processes inherit environment entries, but cannot directly rewrite the parent shell's variables. <code>HOME</code>, <code>PATH</code>, <code>USER</code> are common examples; shell/environment conventions depend on the login environment.</p>
 <p><code>$(...)</code> captures command <strong>stdout</strong>, not stderr. In Bash, the command substitution runs in a subshell context; changes made there do not propagate to your parent shell.</p>
+<h3 id="bash-startup-files">Why the same command works in one shell but not another</h3>
+<p>Login and interactive are different properties. A Bash login shell reads <code>/etc/profile</code> and the first readable file from <code>~/.bash_profile</code>, <code>~/.bash_login</code>, and <code>~/.profile</code>. Interactive non-login Bash reads <code>~/.bashrc</code>; a login profile often sources it explicitly. A normal non-interactive Bash script does not read those user files by default, but can load <code>BASH_ENV</code> if it is set. Remote shells and distribution defaults can differ. Initialize inherited environment variables in the appropriate login/session configuration and keep prompts and aliases in the interactive configuration. A script should not rely on an interactive alias or an incidental <code>PATH</code> entry.</p>
+<p>To check the current Bash without changing files, run <code>printf '%s\n' "$-"</code> (look for <code>i</code>) and <code>shopt login_shell</code>. If a command resolves differently, compare <code>type -a COMMAND</code> and <code>PATH</code> in the two shells.</p>
 </section><section class="chapter" aria-labelledby="3-files-paths-and-safe-manipulation"><div class="chapter-number">SECTION 04</div><h2 id="3-files-paths-and-safe-manipulation">Files, paths, and safe manipulation</h2><p>Linux uses one directory tree rooted at <code>/</code>. A relative path is interpreted against the process's current working directory. <code>.</code> means current directory; <code>..</code> means parent; <code>~</code> expands to your home directory in suitable shell contexts.</p>
 <pre><code class="language-bash">pwd
 ls -lah .
@@ -954,6 +957,7 @@ tar -tzf data.tar.gz
 tar -xzf data.tar.gz -C restored
 find restored -type f
 </code></pre>
+<p><code>tar</code> bundles a directory tree and metadata; <code>gzip</code> compresses a byte stream. The <code>-z</code> flag combines those operations here. To inspect a standalone gzip stream without replacing the file, use <code>gzip -cd FILE.gz</code>; for a compressed tar archive, <code>tar -tzf</code> shows the member paths rather than dumping the raw tar stream. Listing alone does not make an untrusted archive safe: use your own archive for the lab and isolate untrusted contents.</p>
 <p><strong>Expected:</strong> the archive lists <code>data/</code>, <code>data/names.txt</code>, and <code>data/scores.txt</code>. The restored tree contains both files. Inspect archive paths before extracting an unfamiliar archive, and extract it into a dedicated directory.</p>
 </section><section class="chapter" aria-labelledby="lab-12--save-pipeline-output-while-viewing-it"><div class="chapter-number">SECTION 22</div><h2 id="lab-12--save-pipeline-output-while-viewing-it">Lab 12 — Save pipeline output while viewing it</h2><pre><code class="language-bash">awk '{print $2}' app.log | sort | uniq -c | tee level-counts.txt
 cat level-counts.txt
@@ -1092,4 +1096,4 @@ history | tail -n 5
 </table></div>
 <h3 id="next-suggested-lesson">Next suggested lesson</h3>
 <p>Build on these skills with <strong>Linux storage, filesystems, inodes, symbolic links, and mount points</strong>, or advance to <strong>Bash scripting, functions, traps, process substitution, and robust automation</strong>. The most useful competency is learning to compose and <strong>verify</strong> small commands—not memorizing 50 flags in isolation.</p>
-</section><footer class="footer"><span>Linux fieldnotes</span><a href="06-package-manager.html">← Lesson 06</a><a href="09-boot-services-and-logs.html">Lesson 09 →</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>
+</section><footer class="footer"><span>Linux fieldnotes</span><a href="06-package-manager.html">← Lesson 06</a><a href="08-storage-and-devices.html">Lesson 08 →</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>

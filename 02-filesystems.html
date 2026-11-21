@@ -297,6 +297,7 @@ df -i                       # inode usage
 <pre><code class="language-fstab">UUID=bbbb  /mnt/data  ext4  defaults,nofail  0  2
 </code></pre>
 <p>UUID identifies the filesystem independently of changeable device names.</p>
+<p>When provisioning a new disk, don’t infer the correct partition from the device name. Follow the separate <a href="08-storage-and-devices.html">storage and devices lesson</a> to identify it, practice formatting on a scratch image, and distinguish a capacity problem from filesystem damage.</p>
 <h3 id="mount-point-vs-symlink">Mount point vs symlink</h3>
 <div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
 <thead>

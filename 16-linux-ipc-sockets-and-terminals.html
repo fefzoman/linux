@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Choose how local programs communicate, and see how streams and terminals behave at their boundaries."><meta name="theme-color" content="#f7f5ef"><title>Lesson 16 — Linux IPC, sockets, and terminals</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/lesson.css"><script src="assets/lesson.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to lesson</a><header class="site-header"><a class="brand" href="01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 16</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Lesson sections"><ol><li><a href="#ipc"><span>01</span>Choose an IPC mechanism by what crosses the boundary</a></li>
+<li><a href="#servers"><span>02</span>Design a stream server around message boundaries</a></li>
+<li><a href="#socket-lab"><span>03</span>Lab — observe readiness and EOF without a listener</a></li>
+<li><a href="#terminals"><span>04</span>A terminal is not just another pipe</a></li></ol></nav></aside>
+<main id="main"><header class="hero"><div class="eyebrow">Lesson 16</div><h1>Linux IPC, sockets, and terminals</h1><p class="lede">Choose how local programs communicate, and see how streams and terminals behave at their boundaries.</p></header>
+<section class="chapter" aria-labelledby="ipc"><div class="chapter-number">SECTION 01</div><h2 id="ipc">Choose an IPC mechanism by what crosses the boundary</h2>
+<ul>
+<li><strong>Byte stream:</strong> a pipe is a one-way stream, usually inherited from a common parent. A FIFO has a name in the filesystem, so independently started processes can open it. Close unused write ends or a reader waiting for EOF can wait indefinitely.</li>
+<li><strong>Messages:</strong> POSIX message queues (<code>mq_open</code>, <code>mq_send</code>, <code>mq_receive</code>) preserve message boundaries. System V queues use <code>msgget</code>, <code>msgsnd</code>, and <code>msgrcv</code> and support selection by message type.</li>
+<li><strong>Shared state:</strong> map a POSIX object with <code>shm_open</code>, <code>ftruncate</code>, and <code>mmap</code>, or attach a System V segment with <code>shmat</code>. Shared memory does not synchronize ownership; use a process-shared lock or a semaphore. POSIX semaphores use <code>sem_wait</code>/<code>sem_post</code>; System V <code>semop</code> can apply multiple operations atomically.</li>
+</ul>
+<p>Set restrictive permissions when creating named IPC objects. Establish which process initializes and removes each object: closing a descriptor is not the same as removing a POSIX name with <code>mq_unlink</code>/<code>shm_unlink</code> or explicitly removing a System V object. Inspect System V resources with <code>ipcs</code>; don’t remove resources you don’t own.</p>
+</section>
+<section class="chapter" aria-labelledby="servers"><div class="chapter-number">SECTION 02</div><h2 id="servers">Design a stream server around message boundaries</h2>
+<p>A stream server creates a socket, binds a local endpoint, and listens. <code>accept</code> returns a new connected descriptor; the listening one remains open for the next peer. For a first TCP experiment, bind only to loopback and use an ephemeral port; a wildcard address can expose the service beyond the machine. For a pathname Unix-domain socket, use a private directory and remove only your own socket on shutdown.</p>
+<p>Neither a TCP stream nor a Unix stream socket preserves application-message boundaries. Pick a framing rule, cap sizes before allocating, handle partial reads and writes, and close or time out slow connections. Keep the receive buffer limited and treat peer input as untrusted even on loopback. Don’t publish a practice server to the network.</p>
+</section>
+<section class="chapter" aria-labelledby="socket-lab"><div class="chapter-number">SECTION 03</div><h2 id="socket-lab">Lab — observe readiness and EOF without a listener</h2>
+<p>Save as <code>pair.c</code>. Two connected Unix-domain stream sockets simulate a peer without ports or external traffic. The lab writes one byte then shuts down that direction. The receiver is ready first because data is queued, then can read EOF once that data is consumed.</p>
+<pre><code class="language-c" data-file="pair.c">#define _POSIX_C_SOURCE 200809L
+#include &lt;poll.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;sys/socket.h&gt;
+#include &lt;unistd.h&gt;
+
+int main(void) {
+    int fd[2];
+    if (socketpair(AF_UNIX, SOCK_STREAM, 0, fd) == -1) {
+        perror("socketpair");
+        return 1;
+    }
+
+    int ok = 0;
+    struct pollfd reader = { .fd = fd[1], .events = POLLIN };
+    char byte = 0;
+    if (write(fd[0], "x", 1) != 1 || shutdown(fd[0], SHUT_WR) == -1) {
+        perror("send");
+    } else if (poll(&amp;reader, 1, 1000) != 1) {
+        fputs("readiness not observed\n", stderr);
+    } else {
+        ok = (reader.revents &amp; POLLIN) != 0 &amp;&amp;
+             read(fd[1], &amp;byte, 1) == 1 &amp;&amp; byte == 'x' &amp;&amp;
+             read(fd[1], &amp;byte, 1) == 0;
+    }
+    close(fd[0]);
+    close(fd[1]);
+    if (!ok) fputs("expected data followed by EOF\n", stderr);
+    return !ok;
+}
+</code></pre>
+<pre><code class="language-bash">cc -std=c11 -Wall -Wextra -Werror pair.c -o pair
+./pair
+</code></pre>
+<p><strong>Check:</strong> Why can the receiver read EOF even though the sender’s descriptor is still open? In a real server, inspect hangup/error events as well as readable data; don’t discard queued bytes just because the peer has closed.</p>
+</section>
+<section class="chapter" aria-labelledby="terminals"><div class="chapter-number">SECTION 04</div><h2 id="terminals">A terminal is not just another pipe</h2>
+<p><code>isatty</code> tells a program whether a descriptor is a terminal. The terminal line discipline can echo characters, buffer complete lines, and turn control characters into signals for the foreground process group. <code>tcgetattr</code> and <code>tcsetattr</code> inspect or change these settings. Save the original state and restore it on all ordinary exits and handled interruptions. Inspect without changing anything using <code>stty -a</code> in an interactive terminal.</p>
+<p>A pseudoterminal has a master side for a terminal emulator or SSH server and a slave side that behaves like a terminal for the interactive program. On Linux, <code>posix_openpt</code>, <code>grantpt</code>, <code>unlockpt</code> and <code>ptsname</code> are the building blocks. Using a pipe in place of a PTY changes buffering, job control, and how programs decide whether to prompt.</p>
+<p>Further reading: Kerrisk, chapters 43–48 and 51–63; see <a href="04-linux-processes.html">Lesson 04</a> for process groups and job control.</p>
+</section>
+<footer class="footer"><span>Linux fieldnotes</span><a href="15-linux-processes-and-threads-in-c.html">← Lesson 15</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Transfer bytes without losing them, then distinguish file metadata, persistence, and readiness."><meta name="theme-color" content="#f7f5ef"><title>Lesson 14 — Linux file I/O in C</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/lesson.css"><script src="assets/lesson.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to lesson</a><header class="site-header"><a class="brand" href="01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 14</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Lesson sections"><ol><li><a href="#descriptors"><span>01</span>A descriptor is not a pathname or a buffer</a></li>
+<li><a href="#copy-lab"><span>02</span>Lab — copy a byte stream without dropping data</a></li>
+<li><a href="#metadata"><span>03</span>Metadata, coordination, and persistence</a></li>
+<li><a href="#events"><span>04</span>Watch for changes and wait for readiness</a></li></ol></nav></aside>
+<main id="main"><header class="hero"><div class="eyebrow">Lesson 14</div><h1>Linux file I/O in C</h1><p class="lede">Transfer bytes without losing them, then distinguish file metadata, persistence, and readiness.</p></header>
+<section class="chapter" aria-labelledby="descriptors"><div class="chapter-number">SECTION 01</div><h2 id="descriptors">A descriptor is not a pathname or a buffer</h2>
+<p>When <code>open</code> succeeds, its descriptor refers to an open file description in the kernel. Duplicated descriptors can share the same file position and status flags. <code>pread</code> supplies an explicit offset without changing the shared position. Use <code>O_CLOEXEC</code> when opening a descriptor not meant to survive <code>exec</code>; setting it in a separate operation leaves a race in a multithreaded program.</p>
+<p>Check each call’s return value before reading <code>errno</code>. A positive <code>read</code> reports bytes transferred, zero on a file or stream is end of input, and <code>-1</code> reports an error. On an interrupted transfer, a call can return a short count or report <code>EINTR</code> when nothing was transferred. Nonblocking I/O may return <code>EAGAIN</code> instead of waiting.</p>
+</section>
+<section class="chapter" aria-labelledby="copy-lab"><div class="chapter-number">SECTION 02</div><h2 id="copy-lab">Lab — copy a byte stream without dropping data</h2>
+<p>Save as <code>copy.c</code>. This program copies only standard input to standard output. The inner loop advances by the actual write count; restarting a partial write from the beginning would duplicate bytes.</p>
+<pre><code class="language-c" data-file="copy.c">#define _POSIX_C_SOURCE 200809L
+#include &lt;errno.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;unistd.h&gt;
+
+int main(void) {
+    char buf[4096];
+    for (;;) {
+        ssize_t n = read(STDIN_FILENO, buf, sizeof buf);
+        if (n == 0) return 0;
+        if (n &lt; 0) {
+            if (errno == EINTR) continue;
+            perror("read");
+            return 1;
+        }
+        for (ssize_t sent = 0; sent &lt; n;) {
+            ssize_t m = write(STDOUT_FILENO, buf + sent, (size_t)(n - sent));
+            if (m &lt; 0 &amp;&amp; errno == EINTR) continue;
+            if (m &lt;= 0) {
+                if (m == 0) fputs("write made no progress\n", stderr);
+                else perror("write");
+                return 1;
+            }
+            sent += m;
+        }
+    }
+}
+</code></pre>
+<pre><code class="language-bash">cc -std=c11 -Wall -Wextra -Werror copy.c -o copy
+./copy &lt; copy.c &gt; result &amp;&amp; cmp copy.c result
+printf x | ./copy 1&gt;&amp;-  # expect a write error and a nonzero exit
+</code></pre>
+<p>A pipe whose reader has gone away can instead terminate the writer with <code>SIGPIPE</code> (or report <code>EPIPE</code> if that signal is ignored). This lab uses blocking descriptors; handling <code>EAGAIN</code> requires waiting for readiness, not spinning.</p>
+</section>
+<section class="chapter" aria-labelledby="metadata"><div class="chapter-number">SECTION 03</div><h2 id="metadata">Metadata, coordination, and persistence</h2>
+<ul>
+<li><code>fstat</code> inspects an open object without resolving its pathname again. Extended attributes are separate name/value metadata: use <code>fgetxattr</code> and <code>fsetxattr</code> for an open file on Linux. Attribute namespaces have different permission rules; try a <code>user.</code> attribute only on a scratch file and handle unsupported filesystems.</li>
+<li><code>flock</code> is a whole-file advisory lock on Linux; POSIX <code>fcntl</code> record locks support byte ranges with different ownership and release rules. A lock only coordinates participants using compatible locking on the same object. A process that ignores it may still write.</li>
+<li><code>fflush</code> drains a C library stream into the kernel, not necessarily onto storage. For a durable file replacement on Linux, write a temporary file in the same directory, check writes and <code>fsync</code> on the file, rename it, then synchronize the containing directory where supported. Check failures; the exact guarantees depend on the filesystem and device.</li>
+</ul>
+</section>
+<section class="chapter" aria-labelledby="events"><div class="chapter-number">SECTION 04</div><h2 id="events">Watch for changes and wait for readiness</h2>
+<p><code>inotify</code> queues filesystem notifications. Watch the directory when an editor may replace a file by rename. Treat events as hints: on queue overflow, rescan the underlying state instead of assuming nothing was missed. Try watching a scratch directory with <code>inotifywait -m DIRECTORY</code> if installed, then create and rename a file there in another terminal.</p>
+<p><code>select</code> uses descriptor sets and has a fixed descriptor-set limit on Linux; <code>poll</code> takes an array of descriptors. Both take their watch list on each wait. Linux <code>epoll</code> keeps registrations in the kernel and returns ready events. Start with level-triggered notification. With edge-triggered notification, use nonblocking descriptors and drain until <code>EAGAIN</code> or end-of-input to avoid sleeping with unfinished work.</p>
+<p><strong>Check:</strong> Why can a file watcher miss an update even though a pathname still exists? Why isn’t a readiness notification a guarantee that a whole application message is available?</p>
+<p>Further reading: Kerrisk, chapters 4–5, 13, 16, 19, 55 and 63; <a href="https://man7.org/linux/man-pages/man7/epoll.7.html"><code>epoll(7)</code></a>. Practice polling a stream in <a href="16-linux-ipc-sockets-and-terminals.html">Lesson 16</a>.</p>
+</section>
+<footer class="footer"><span>Linux fieldnotes</span><a href="13-building-software.html">← Lesson 13</a><a href="15-linux-processes-and-threads-in-c.html">Lesson 15 →</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>

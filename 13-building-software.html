@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Follow a multi-file C build and inspect a staged installation without changing the host."><meta name="theme-color" content="#f7f5ef"><title>Lesson 13 — Building software from source</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/lesson.css"><script src="assets/lesson.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to lesson</a><header class="site-header"><a class="brand" href="01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 13</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Lesson sections"><ol><li><a href="#compile"><span>01</span>Compile separately, then link</a></li>
+<li><a href="#make-lab"><span>02</span>Lab — prove which files Make rebuilds</a></li>
+<li><a href="#source-build"><span>03</span>Inspect and stage a source build</a></li></ol></nav></aside>
+<main id="main"><header class="hero"><div class="eyebrow">Lesson 13</div><h1>Building software from source</h1><p class="lede">Follow a multi-file C build and inspect a staged installation without changing the host.</p></header>
+<section class="chapter" aria-labelledby="compile"><div class="chapter-number">SECTION 01</div><h2 id="compile">Compile separately, then link</h2>
+<p>When an executable contains two C source files, the compiler can translate each one independently. Both include a shared header so the caller and implementation agree on the function signature. Object files still have references that the linker must resolve. A compiler error points to a source problem; an undefined reference at link time often means a missing object or library.</p>
+</section>
+<section class="chapter" aria-labelledby="make-lab"><div class="chapter-number">SECTION 02</div><h2 id="make-lab">Lab — prove which files Make rebuilds</h2>
+<p>Use a new empty directory with a C compiler and Make. Save these files under the names shown. This lab writes to the workspace only.</p>
+<pre><code class="language-c" data-file="add.h">#ifndef ADD_H
+#define ADD_H
+int add(int a, int b);
+#endif
+</code></pre>
+<pre><code class="language-c" data-file="add.c">/* add.c */
+#include "add.h"
+int add(int a, int b) { return a + b; }
+</code></pre>
+<pre><code class="language-c" data-file="main.c">/* main.c */
+#include "add.h"
+int main(void) { return add(2, 3) != 5; }
+</code></pre>
+<p>Save the following as <code>Makefile</code>. Start recipe lines with a literal tab. Make's built-in C rule compiles the object files; this file declares the header dependency and provides an explicit link recipe.</p>
+<pre><code class="language-makefile" data-file="Makefile">CFLAGS = -std=c11 -Wall -Wextra
+
+demo: main.o add.o
+	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS)
+
+main.o add.o: add.h
+</code></pre>
+<pre><code class="language-bash">make &amp;&amp; ./demo
+make -n
+touch add.h
+make -n
+</code></pre>
+<p><strong>Check:</strong> The first dry run should find nothing to do; the second should schedule both compilations and the link. Run <code>make</code> to perform them. If only <code>add.c</code> changes, why doesn’t <code>main.o</code> need recompilation?</p>
+</section>
+<section class="chapter" aria-labelledby="source-build"><div class="chapter-number">SECTION 03</div><h2 id="source-build">Inspect and stage a source build</h2>
+<p>Prefer your package manager for software you want it to update and remove. For an unfamiliar tarball, verify the expected publisher and digest or signature, inspect the archive and source in an isolated workspace, and read its build instructions. Build scripts and tests execute code; a staging directory is not a sandbox or proof of trust.</p>
+<p>For a project that ships an Autoconf-generated <code>configure</code>, use <code>./configure --help</code> to find its options. Configure selects capabilities and dependencies, <code>make</code> builds, and <code>make check</code> runs tests if the project supplies that target. <code>pkg-config --cflags --libs MODULE</code> reports build flags for an installed development package. If configure fails, check <code>config.log</code>; if a built program fails to start, check its runtime shared-library dependencies instead of recompiling blindly.</p>
+<p>For a trusted project supporting <code>DESTDIR</code>, configure an intended final prefix such as <code>/usr/local</code>, then set <code>DESTDIR</code> to a fresh absolute staging directory at install time. For example, <code>make DESTDIR="$stage" install</code> stages files under <code>$stage/usr/local</code>. Inspect them rather than installing as root. If applying a vendor patch, verify its target version and run <code>git apply --check</code> in a clean matching checkout before applying or rebuilding.</p>
+<p>Further reading: Ward, chapters 15–16; continue to <a href="14-linux-file-io-in-c.html">file I/O in C</a> or return to <a href="06-package-manager.html">package management</a>.</p>
+</section>
+<footer class="footer"><span>Linux fieldnotes</span><a href="12-desktops-and-virtualization.html">← Lesson 12</a><a href="14-linux-file-io-in-c.html">Lesson 14 →</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>

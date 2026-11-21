@@ -2,21 +2,24 @@
 
 What happens between typing a command and getting a result? These lessons build a connected picture of Linux: how the kernel runs programs, how files and permissions shape their work, and how services communicate over a network. The material starts with fundamentals and progresses toward practical system investigation.
 
-Start with [00.1 — Binary Data & Computer Organization](00-01-binary-and-computer-organization.html). Experienced readers can jump directly to [Lesson 01 — Linux fundamentals](01-linux-overview.html). Open the HTML file directly in a browser; no build or local server is needed. Each lesson also has a Markdown version in [`md/`](md/).
+Start with [Lesson 01 — Linux fundamentals](01-linux-overview.html). Open the HTML file directly in a browser; no build or local server is needed. Each lesson also has a Markdown version in [`md/`](md/).
 
 ## Learning structure
 
-Read the lessons in numerical order on a first pass. The sequence begins with a hardware foundation before the three Linux learning stages:
+### Beginner path
 
-0. **Pre-Linux — Computer Architecture Fundamentals (00.1–00.6).** Follow typed bytes through CPU execution, caches, address translation, kernel entry and device I/O before tracing firmware’s handoff to Linux.
+**01 → shell essentials from 07 → 02–05 → rest of 07 → 06 → 09 → 10**
 
-1. **Understand the system (01–05).** Establish the kernel/user-space model, follow paths through filesystems, locate system data, and connect running processes to identities and access checks.
-2. **Work with the system (06–07).** Learn how software is installed and trusted, then use shell expansion, pipelines, text tools, and small scripts to inspect and combine information.
-3. **Investigate the system (09–10).** Trace startup and service behavior through logs, then follow a network request from a local process to its destination.
+1. **Get comfortable at the terminal (01, then parts of 07).** After the overview, read [arguments, quoting, expansion, and globs](07-shell-and-text-tools.html#2-parsing-quoting-expansions-and-patterns) and [streams, redirection, and pipes](07-shell-and-text-tools.html#4-standard-streams-redirects-pipes). These are the tools you'll use in later labs.
+2. **Understand the system (02–05).** Follow files and mounts into the directory tree, then see how processes run and how their credentials determine what they can access.
+3. **Work with the system (finish 07, then 06).** Return to [shell and text tools](07-shell-and-text-tools.html) for text processing, scripting, and the remaining practice. Then use those skills to inspect packages, dependencies, and repositories in [package management](06-package-manager.html).
+4. **Investigate the system (09–10).** Use service state and logs to check whether an application is running, then follow a network request to find out whether it's reachable.
 
-The current collection has fifteen lessons: six pre-Linux architecture lessons and nine Linux lessons. There is no Lesson 08 in this repository; continue from 07 to 09.
+Lesson numbers also identify the files and their navigation links. Follow the path above when it differs. There is no Lesson 08.
 
-## Pre-Linux — Computer Architecture Fundamentals
+## Optional track — Computer Architecture Fundamentals (00.1–00.6)
+
+These lessons aren't required for the beginner path. If you're comfortable running commands and have some Python experience, read them in order to follow data through CPU execution, caches, address translation, kernel entry, and device I/O before tracing firmware's handoff to Linux.
 
 | Lesson | Learning objective |
 | --- | --- |

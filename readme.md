@@ -13,7 +13,7 @@ Start with [Lesson 01 — Linux fundamentals](01-linux-overview.html). Open the 
 3. **Work with the system (07–08).** Inspect packages, dependencies, and repositories. Lesson 08 is an optional storage lab you can take any time after Lesson 03.
 4. **Investigate the system (09–10).** Use service state and logs to check whether an application is running, then follow a network request to find out whether it's reachable.
 
-Follow the numbers shown on the pages and in the tables below. Some filenames still use the old numbers so existing links keep working.
+Follow the numbers shown on the pages and in the tables below. Some Linux lesson filenames still use the old numbers so existing links keep working.
 
 ## Optional track — Computer Architecture Fundamentals (A1–A6)
 
@@ -21,12 +21,12 @@ These lessons aren't required for the beginner path. If you're comfortable runni
 
 | Lesson | Learning objective |
 | --- | --- |
-| [A1 — Binary Data & Computer Organization](00-01-binary-and-computer-organization.html) · [Markdown](md/00-01-binary-and-computer-organization.md) | Encode values and explain byte order, layout and the stored-program machine. |
-| [A2 — CPU Architecture & Instruction Execution](00-02-cpu-and-instruction-execution.html) · [Markdown](md/00-02-cpu-and-instruction-execution.md) | Trace instructions, registers and calls; separate ISA behavior from implementation. |
-| [A3 — Memory Hierarchy & CPU Caches](00-03-memory-hierarchy-and-caches.html) · [Markdown](md/00-03-memory-hierarchy-and-caches.md) | Explain locality, cache contention, bandwidth and NUMA effects. |
-| [A4 — Memory Addressing & Virtual Memory](00-04-memory-addressing-and-virtual-memory.html) · [Markdown](md/00-04-memory-addressing-and-virtual-memory.md) | Translate addresses and distinguish mappings, faults and resident pages. |
-| [A5 — CPU Privileges, Interrupts & Concurrency](00-05-privileges-interrupts-and-concurrency.html) · [Markdown](md/00-05-privileges-interrupts-and-concurrency.md) | Trace kernel entry and scheduling; repair shared-state updates. |
-| [A6 — I/O Architecture, Storage & Boot Process](00-06-io-storage-and-boot.html) · [Markdown](md/00-06-io-storage-and-boot.md) | Follow device transfers, cached reads and firmware-to-kernel startup. |
+| [A1 — Binary Data & Computer Organization](A1-binary-and-computer-organization.html) · [Markdown](md/00-01-binary-and-computer-organization.md) | Encode values and explain byte order, layout and the stored-program machine. |
+| [A2 — CPU Architecture & Instruction Execution](A2-cpu-and-instruction-execution.html) · [Markdown](md/00-02-cpu-and-instruction-execution.md) | Trace instructions, registers and calls; separate ISA behavior from implementation. |
+| [A3 — Memory Hierarchy & CPU Caches](A3-memory-hierarchy-and-caches.html) · [Markdown](md/00-03-memory-hierarchy-and-caches.md) | Explain locality, cache contention, bandwidth and NUMA effects. |
+| [A4 — Memory Addressing & Virtual Memory](A4-memory-addressing-and-virtual-memory.html) · [Markdown](md/00-04-memory-addressing-and-virtual-memory.md) | Translate addresses and distinguish mappings, faults and resident pages. |
+| [A5 — CPU Privileges, Interrupts & Concurrency](A5-privileges-interrupts-and-concurrency.html) · [Markdown](md/00-05-privileges-interrupts-and-concurrency.md) | Trace kernel entry and scheduling; repair shared-state updates. |
+| [A6 — I/O Architecture, Storage & Boot Process](A6-io-storage-and-boot.html) · [Markdown](md/00-06-io-storage-and-boot.md) | Follow device transfers, cached reads and firmware-to-kernel startup. |
 
 ## Linux lessons and context
 

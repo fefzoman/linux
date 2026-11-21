@@ -75,15 +75,3 @@ For the existing Linux lessons, use a Linux environment with Bash and common GNU
 
 Prefer a disposable Linux VM for administrative experiments. Use your own workspace for file and permission exercises, start with read-only inspection, and follow each lesson's safety notes. Do not treat administrative examples as commands to run blindly, especially package removal, permission changes, service operations, or network reconfiguration on a machine you access over SSH.
 
-## Repository layout
-
-- **Numbered HTML files** are the browser-readable lessons.
-- **[`md/`](md/)** contains the corresponding Markdown lesson text.
-- **[`assets/`](assets/)** contains the shared lesson stylesheet, browser interactions, and theme loader. Local PNG lesson diagrams live in [`md/images/`](md/images/).
-- **[`books/`](books/)** contains additional reading: Brian Ward's *How Linux Works* (3rd edition) and Michael Kerrisk's *The Linux Programming Interface*.
-
-## Markdown and HTML parity
-
-The pre-Linux pages start from their Markdown with the `markdown-to-html` skill’s collection adapter (`scripts/convert.py`), using Lesson 01 as the UI shell. Each has three editable, accessible inline SVG diagrams styled by `assets/lesson.css`; reading them needs no JavaScript, renderer, or build step. Root HTML links target other HTML lessons.
-
-The Markdown retains the original PNG overview and includes the two additional native figures. Convert inspected sources with `--trusted-html` to preserve those figures. Render to a fresh directory, then replace each overview PNG figure with its corresponding authored SVG from the committed HTML; plain regeneration does not retain that mapping. Preserve the original images in `md/images/`, and keep both versions synchronized when editing. Check the finished pages with the skill’s `scripts/check_diagrams.py` and browser checks before replacing committed HTML.

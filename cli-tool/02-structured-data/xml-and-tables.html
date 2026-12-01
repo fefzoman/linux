@@ -37,6 +37,14 @@
 xmllint --nonet --xpath 'count(/jobs/job)' jobs.xml
 </code></pre>
 <p>The first command checks well-formedness and is silent on success; the second prints <code>2</code>. Well-formed XML isn&#x27;t necessarily valid against a schema. These examples use a trusted local fixture without external entities.</p>
+<h3>More examples</h3>
+<ol>
+<li>Pretty-print the fixture for inspection<br><code>xmllint --nonet --format jobs.xml</code></li>
+<li>Extract the first job name as text<br><code>xmllint --nonet --xpath 'string(/jobs/job[1]/@name)' jobs.xml</code></li>
+<li>Return the matching element with markup<br><code>xmllint --nonet --xpath '/jobs/job[@name="worker"]' jobs.xml</code></li>
+<li>Check a Boolean predicate; false is output, not the exit status<br><code>xmllint --nonet --xpath 'boolean(/jobs/job[@name="api"])' jobs.xml</code></li>
+<li>Validate well-formed XML from stdin<br><code>printf '&lt;job name="api"/&gt;\n' | xmllint --nonet --noout -</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="xmlstarlet">
 <h2 id="xmlstarlet"><code>xmlstarlet</code></h2>
@@ -44,6 +52,14 @@ xmllint --nonet --xpath 'count(/jobs/job)' jobs.xml
 <pre tabindex="0"><code class="language-bash">xmlstarlet sel -t -m '/jobs/job' -v '@name' -n jobs.xml
 </code></pre>
 <p>Matches each job element, writes its name attribute, and adds a newline. Expect <code>api</code> and <code>worker</code>. If the real file declares a default namespace, bind a prefix and use it in the XPath.</p>
+<h3>More examples</h3>
+<ol>
+<li>Check whether the scratch document is well-formed<br><code>xmlstarlet val -w jobs.xml</code></li>
+<li>Indent the XML without rewriting it<br><code>xmlstarlet fo -s 2 jobs.xml</code></li>
+<li>Count jobs in the document<br><code>xmlstarlet sel -t -v 'count(/jobs/job)' -n jobs.xml</code></li>
+<li>Find a job with an exact attribute match<br><code>xmlstarlet sel -t -v '/jobs/job[@name="worker"]/@name' -n jobs.xml</code></li>
+<li>Preview a renamed attribute without changing the input<br><code>xmlstarlet ed -u '/jobs/job[@name="api"]/@name' -v api-v2 jobs.xml</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="mlr">
 <h2 id="mlr"><code>miller (mlr)</code></h2>
@@ -52,6 +68,14 @@ xmllint --nonet --xpath 'count(/jobs/job)' jobs.xml
 </code></pre>
 <p>Miller 6 reads CSV, sorts descending by numeric duration, and emits JSON with <code>worker</code> first. The owner <code>Doe, Alex</code> stays one field because the input is parsed as CSV.</p>
 <p><a href="https://miller.readthedocs.io/en/6.3.0/10min/">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Project two columns without breaking quoted owner fields<br><code>mlr --csv cut -f name,owner jobs.csv</code></li>
+<li>Filter by numeric duration<br><code>mlr --csv filter '$ms &gt; 20' jobs.csv</code></li>
+<li>Compute the sum and mean of the duration field<br><code>mlr --csv stats1 -a sum,mean -f ms jobs.csv</code></li>
+<li>Add a seconds column while retaining the original field<br><code>mlr --csv put '$seconds = $ms / 1000' jobs.csv</code></li>
+<li>Convert to JSON to see the quoted comma preserved as data<br><code>mlr --icsv --ojson cat jobs.csv</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="csvkit">
 <h2 id="csvkit"><code>csvkit</code></h2>
@@ -61,6 +85,14 @@ csvcut -c name,owner jobs.csv
 </code></pre>
 <p>Lists the header positions, then emits two named columns. The comma inside <code>&quot;Doe, Alex&quot;</code> survives as data. csvkit is a suite; <code>csvcut</code> is one of its programs.</p>
 <p><a href="https://csvkit.readthedocs.io/en/latest/scripts/csvcut.html">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Read the header positions from stdin when chaining tools<br><code>csvcut -n &lt; jobs.csv</code></li>
+<li>Select columns by position while retaining CSV quotes<br><code>csvcut -c 1,3 jobs.csv</code></li>
+<li>Drop the duration column while keeping the others<br><code>csvcut -C ms jobs.csv</code></li>
+<li>Reorder the selected columns with owner first<br><code>csvcut -c owner,name jobs.csv</code></li>
+<li>Number the rows for inspection<br><code>csvcut -l -c name jobs.csv</code></li>
+</ol>
 </section>
 <footer class="footer">
 <a href="json-and-yaml.html">Previous: Query and generate JSON or YAML</a> <a href="index.html">Structured data processing</a>

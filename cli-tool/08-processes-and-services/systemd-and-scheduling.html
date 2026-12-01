@@ -36,6 +36,14 @@
 <pre tabindex="0"><code class="language-bash">systemctl --no-pager list-units --type=service --state=failed
 </code></pre>
 <p>An empty list means there are no loaded service units in that state. On a working systemd host, use <code>systemctl status UNIT</code> with a unit from your machine for more context; a bus error in a container is not the same as an empty list.</p>
+<h3>More examples</h3>
+<ol>
+<li>List installed service unit files rather than loaded units<br><code>systemctl --no-pager list-unit-files --type=service</code></li>
+<li>List loaded timer units and when they next fire<br><code>systemctl --no-pager list-timers --all</code></li>
+<li>Check whether the journal service is active using the exit status<br><code>systemctl is-active systemd-journald.service</code></li>
+<li>Display selected machine-readable service properties<br><code>systemctl show -p ActiveState -p SubState -p MainPID systemd-journald.service</code></li>
+<li>Read the unit and its drop-ins without editing them<br><code>systemctl --no-pager cat systemd-journald.service</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="journalctl">
 <h2 id="journalctl"><code>journalctl</code></h2>
@@ -43,6 +51,14 @@
 <pre tabindex="0"><code class="language-bash">journalctl -b -p warning -n 15 --no-pager
 </code></pre>
 <p>Shows up to 15 warning-or-higher entries from this boot, subject to your journal permissions. Add <code>-u UNIT</code> to scope the search to a known service.</p>
+<h3>More examples</h3>
+<ol>
+<li>List recorded boots before choosing a boot offset<br><code>journalctl --no-pager --list-boots</code></li>
+<li>Read just the kernel messages from the current boot<br><code>journalctl -k -b -n 10 --no-pager</code></li>
+<li>Filter the current boot by service and time window<br><code>journalctl -b -u systemd-journald.service --since '10 minutes ago' --no-pager</code></li>
+<li>Output a few events as JSON records<br><code>journalctl -b -n 5 -o json --no-pager</code></li>
+<li>Check journal storage usage without vacuuming data<br><code>journalctl --disk-usage</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="systemd-run">
 <h2 id="systemd-run"><code>systemd-run</code></h2>
@@ -50,6 +66,14 @@
 <pre tabindex="0"><code class="language-bash">systemd-run --user --wait --pipe --collect /usr/bin/printf '%s\n' 'transient task'
 </code></pre>
 <p>Requires a running user manager. The command prints once, and <code>--wait</code> returns the task status; <code>--collect</code> allows the unit to be unloaded even if it fails. It does not install a service file.</p>
+<h3>More examples</h3>
+<ol>
+<li>Run a harmless command as a transient user scope<br><code>systemd-run --user --scope /usr/bin/true</code></li>
+<li>Collect a short-lived service automatically after it exits<br><code>systemd-run --user --unit=cli-collect --wait --collect /usr/bin/true</code></li>
+<li>Run a command with a lab-only environment assignment<br><code>systemd-run --user --wait --pipe --collect --setenv=MODE=lab /usr/bin/env</code></li>
+<li>Run with the scratch directory as the working directory<br><code>systemd-run --user --wait --pipe --collect --working-directory="$PWD" /usr/bin/pwd</code></li>
+<li>Set a runtime ceiling on an otherwise longer transient job<br><code>systemd-run --user --wait --collect -p RuntimeMaxSec=2s /usr/bin/sleep 5</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="crontab">
 <h2 id="crontab"><code>crontab</code></h2>
@@ -57,6 +81,14 @@
 <pre tabindex="0"><code class="language-bash">crontab -l
 </code></pre>
 <p>Displays your current entries or reports that none are installed. A five-field expression such as <code>15 7 * * 1-5</code> means 07:15 on weekdays. Cron is not your interactive shell: use absolute paths and arrange for output or error reporting before installing a job.</p>
+<h3>More examples</h3>
+<ol>
+<li>Confirm the installed Cronie version before using its syntax checker<br><code>crontab -V</code></li>
+<li>Save existing jobs only on successful listing; keep the backup in the lab<br><code>(umask 077; tmp=$(mktemp ./cron.XXXXXX) &amp;&amp; crontab -l &gt; "$tmp" &amp;&amp; printf 'Saved to %s\n' "$tmp")</code></li>
+<li>Select your own account explicitly in a disposable VM using Cronie<br><code>sudo crontab -u "$(id -un)" -l</code></li>
+<li>Validate a five-minute schedule in a scratch file without installing it (Cronie)<br><code>printf '*/5 * * * * /usr/bin/true\n' &gt; schedule.txt &amp;&amp; crontab -T schedule.txt</code></li>
+<li>See a syntax error without replacing any scheduled jobs (Cronie)<br><code>printf '90 * * * * /usr/bin/true\n' &gt; invalid-schedule.txt &amp;&amp; crontab -T invalid-schedule.txt</code></li>
+</ol>
 </section>
 <footer class="footer">
 <a href="index.html">Process management and system services</a> <a href="select-and-signal.html">Next: Select processes and send signals</a>

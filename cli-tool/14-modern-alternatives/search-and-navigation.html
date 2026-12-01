@@ -40,6 +40,14 @@ rg -nF 'TODO:' project
 </code></pre>
 <p>Both should find <code>notes.txt</code>. ripgrep is designed for fast recursive search and skips hidden and ignored paths by default; that difference can matter more than speed.</p>
 <p><a href="https://github.com/BurntSushi/ripgrep/blob/master/GUIDE.md">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>List files containing a TODO without printing the matched lines<br><code>rg -lF TODO project</code></li>
+<li>Restrict searches to JavaScript rather than filtering the output afterward<br><code>rg -t js -n 'retries' project</code></li>
+<li>Print only the matching keyword, regardless of case<br><code>rg -io todo project</code></li>
+<li>Compare what ignore rules leave in the candidate set<br><code>rg --files project</code></li>
+<li>Check for a match without writing to stdout<br><code>rg -qF 'TODO:' project &amp;&amp; printf 'TODO found\n'</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="fd-to-find">
 <h2 id="fd-to-find"><code>fd</code></h2>
@@ -49,6 +57,14 @@ fd -t f -e txt . project
 </code></pre>
 <p>Both find <code>notes.txt</code>. fd saves typing for common cases, but find has richer predicates for tasks such as matching ownership, timestamps, or permissions. Some distributions call fd <code>fdfind</code>.</p>
 <p><a href="https://github.com/sharkdp/fd">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>List regular files while respecting ignore rules<br><code>fd -t f . project</code></li>
+<li>Include hidden files for this one inspection<br><code>fd -H -t f . project</code></li>
+<li>Match a literal part of the name rather than a regular expression<br><code>fd -F 'settings.js' project</code></li>
+<li>Find either text or JavaScript files<br><code>fd -t f -e txt -e js . project</code></li>
+<li>Aggregate a matched list in one command without re-splitting paths<br><code>fd -t f . project -X wc -l</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="bat">
 <h2 id="bat"><code>bat</code></h2>
@@ -58,6 +74,14 @@ bat --paging=never project/settings.js
 </code></pre>
 <p>bat adds a readable view for a terminal, while cat emits the file bytes directly. Don&#x27;t substitute a decorated display for a raw data stream. Some distributions call bat <code>batcat</code>.</p>
 <p><a href="https://github.com/sharkdp/bat">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Print line numbers without decorative headers<br><code>bat --paging=never --style=numbers project/settings.js</code></li>
+<li>Limit a preview to the first line<br><code>bat --paging=never --line-range=1:1 project/settings.js</code></li>
+<li>Select highlighting explicitly for data read on stdin<br><code>bat --paging=never --language=json &lt; status.json</code></li>
+<li>Highlight the first line for review<br><code>bat --paging=never --highlight-line=1 project/settings.js</code></li>
+<li>Emit plain text without styles for a downstream command<br><code>bat --paging=never --plain --color=never project/settings.js | wc -l</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="eza">
 <h2 id="eza"><code>eza</code></h2>
@@ -67,6 +91,14 @@ eza --long --header project
 </code></pre>
 <p>eza labels the columns and can show richer metadata. The color and column format are for reading; don&#x27;t parse either display as a filename list.</p>
 <p><a href="https://github.com/eza-community/eza">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Include hidden names beside visible entries<br><code>eza -a project</code></li>
+<li>Group directories before files when browsing the scratch root<br><code>eza --group-directories-first .</code></li>
+<li>Show the complete nested view up to two levels<br><code>eza --tree --level=2 .</code></li>
+<li>Sort files by size and reverse the usual order<br><code>eza --long --sort=size --reverse project</code></li>
+<li>Display actual byte counts rather than scaled sizes<br><code>eza --long --bytes project</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="zoxide">
 <h2 id="zoxide"><code>zoxide</code></h2>
@@ -80,6 +112,14 @@ eza --long --header project
 </code></pre>
 <p>The first resolves an explicit path; zoxide remembers visits and matches a keyword against its database. <code>query</code> prints a path without changing directory. This lab isolates its history; shell integration adds interactive jumping for normal use.</p>
 <p><a href="https://github.com/ajeetdsouza/zoxide">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Initialize completions and helpers for inspection without evaluating the emitted script<br><code>zoxide init bash</code></li>
+<li>Record another visit in the isolated database set up above<br><code>_ZO_DATA_DIR="$PWD/zoxide-lab" zoxide add "$PWD/project"</code></li>
+<li>Show every stored match with its score after recording a visit<br><code>_ZO_DATA_DIR="$PWD/zoxide-lab" zoxide query --list --score project</code></li>
+<li>Pick a recorded match interactively with fzf installed<br><code>_ZO_DATA_DIR="$PWD/zoxide-lab" zoxide query --interactive project</code></li>
+<li>Remove only the practice entry from the isolated database<br><code>_ZO_DATA_DIR="$PWD/zoxide-lab" zoxide remove "$PWD/project"</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="tldr">
 <h2 id="tldr"><code>tldr</code></h2>
@@ -90,6 +130,15 @@ tldr tar
 </code></pre>
 <p>With a tldr client and an available page cache, find a recipe faster. Return to the man page for exact flags, exit status, or behavior not covered by the examples. Cache setup depends on the client.</p>
 <p><a href="https://tldr.sh/">Upstream reference</a></p>
+<p>These lookups assume your chosen client already has the pages cached. Several clients share the command name, and their cache and update flags differ.</p>
+<h3>More examples</h3>
+<ol>
+<li>Compare options for listing sockets on Linux<br><code>tldr ss</code></li>
+<li>Read examples for the current platform’s search utility<br><code>tldr find</code></li>
+<li>Compare two common copy patterns before choosing one<br><code>tldr cp</code></li>
+<li>Look up a Git subcommand by its hyphenated page name<br><code>tldr git-status</code></li>
+<li>Check examples for sending an HTTP request<br><code>tldr curl</code></li>
+</ol>
 </section>
 <footer class="footer">
 <a href="index.html">Modern alternatives to traditional utilities</a> <a href="resource-displays.html">Next: Read disk and process usage</a>

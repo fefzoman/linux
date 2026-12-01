@@ -39,6 +39,14 @@
 ip route get 127.0.0.1
 </code></pre>
 <p>The first command summarizes interface addresses. The second asks the routing table about loopback without sending a probe; look for <code>dev lo</code>.</p>
+<h3>More examples</h3>
+<ol>
+<li>Inspect loopback link flags and MTU<br><code>ip link show dev lo</code></li>
+<li>Get IPv4 addresses only<br><code>ip -4 addr show dev lo</code></li>
+<li>Check IPv6 loopback addressing<br><code>ip -6 addr show dev lo</code></li>
+<li>Ask which route the kernel would use to reach IPv6 loopback without sending packets<br><code>ip -6 route get ::1</code></li>
+<li>Get loopback packet and byte counters<br><code>ip -s link show dev lo</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="dig">
 <h2 id="dig"><code>dig</code></h2>
@@ -47,6 +55,14 @@ ip route get 127.0.0.1
 </code></pre>
 <p>Read the DNS status, answer section, and server separately. A successful answer normally contains <code>127.0.0.1</code>. dig asks DNS directly, so it does not prove what an application using the system hosts database will resolve.</p>
 <p><a href="https://bind9.readthedocs.io/en/latest/manpages.html#dig-dns-lookup-utility">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Print just the IPv4 answer, if present<br><code>dig +time=2 +tries=1 +short localhost. A</code></li>
+<li>Ask whether the resolver serves the IPv6 loopback record<br><code>dig +time=2 +tries=1 localhost. AAAA</code></li>
+<li>Query PTR data for the loopback address<br><code>dig +time=2 +tries=1 -x 127.0.0.1</code></li>
+<li>Show the answer section without the other sections<br><code>dig +time=2 +tries=1 +noall +answer localhost. A</code></li>
+<li>Send the same DNS question over TCP<br><code>dig +time=2 +tries=1 +tcp localhost. A</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="nslookup">
 <h2 id="nslookup"><code>nslookup</code></h2>
@@ -54,6 +70,14 @@ ip route get 127.0.0.1
 <pre tabindex="0"><code class="language-bash">nslookup -timeout=2 -retry=1 -type=A localhost.
 </code></pre>
 <p>Shows the configured server and its answer or failure. Check which address belongs to the resolver and which belongs to the queried name.</p>
+<h3>More examples</h3>
+<ol>
+<li>Ask whether the configured resolver supplies an IPv6 record<br><code>nslookup -timeout=2 -retry=1 -type=AAAA localhost.</code></li>
+<li>Perform a reverse lookup rather than querying a hostname<br><code>nslookup -timeout=2 -retry=1 127.0.0.1</code></li>
+<li>See the DNS details behind the short output<br><code>nslookup -debug -timeout=2 -retry=1 localhost.</code></li>
+<li>Query over TCP rather than the usual UDP first attempt<br><code>nslookup -vc -timeout=2 -retry=1 localhost.</code></li>
+<li>Compare the configured resolver against a resolver on your own loopback, if running<br><code>nslookup -timeout=2 -retry=1 localhost. 127.0.0.1</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="ping">
 <h2 id="ping"><code>ping</code></h2>
@@ -61,6 +85,14 @@ ip route get 127.0.0.1
 <pre tabindex="0"><code class="language-bash">ping -c 3 127.0.0.1
 </code></pre>
 <p>Expect three loopback replies on a typical Linux host. Remote ICMP filtering can make ping fail even when a TCP application works.</p>
+<h3>More examples</h3>
+<ol>
+<li>Check IPv6 loopback explicitly<br><code>ping -6 -c 2 ::1</code></li>
+<li>Keep only the final summary<br><code>ping -q -c 3 127.0.0.1</code></li>
+<li>Timestamp each received response on Linux<br><code>ping -D -c 3 127.0.0.1</code></li>
+<li>Use a small payload to distinguish payload bytes from packet size<br><code>ping -s 16 -c 2 127.0.0.1</code></li>
+<li>Bound total runtime as well as request count<br><code>ping -w 3 -c 2 127.0.0.1</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="traceroute">
 <h2 id="traceroute"><code>traceroute</code></h2>
@@ -68,6 +100,15 @@ ip route get 127.0.0.1
 <pre tabindex="0"><code class="language-bash">traceroute -n -m 3 -q 1 -w 1 127.0.0.1
 </code></pre>
 <p>Limits the lab to three hops and one short probe per hop; loopback should appear immediately. On a real route, a missing response does not prove that later hops are unreachable.</p>
+<p>Use the <a href="sockets-and-http.html">lab HTTP server</a> for the TCP example below and the TCP example under <code>mtr</code>.</p>
+<h3>More examples</h3>
+<ol>
+<li>Trace the local IPv6 address numerically<br><code>traceroute -6 -n -m 2 -q 1 -w 1 ::1</code></li>
+<li>Use ICMP probes in a VM if supported<br><code>sudo traceroute -I -n -m 2 -q 1 -w 1 127.0.0.1</code></li>
+<li>Use TCP probes to the lab HTTP socket in a VM<br><code>sudo traceroute -T -p 8765 -n -m 2 -q 1 -w 1 127.0.0.1</code></li>
+<li>Use two probes to compare the reported round trips<br><code>traceroute -n -m 1 -q 2 -w 1 127.0.0.1</code></li>
+<li>Request a larger probe packet on loopback<br><code>traceroute -n -m 1 -q 1 -w 1 127.0.0.1 100</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="mtr">
 <h2 id="mtr"><code>mtr</code></h2>
@@ -75,6 +116,14 @@ ip route get 127.0.0.1
 <pre tabindex="0"><code class="language-bash">mtr -n -r -c 5 127.0.0.1
 </code></pre>
 <p>Prints a five-cycle report for loopback. On a longer path, apparent loss at an intermediate hop but not at the destination can be a probe-reply limit, not packet loss for forwarded traffic.</p>
+<h3>More examples</h3>
+<ol>
+<li>Check IPv6 loopback in report mode<br><code>mtr -6 -n -r -c 3 ::1</code></li>
+<li>Include both address and name when available<br><code>mtr -b -r -c 3 127.0.0.1</code></li>
+<li>Export short numeric measurements in CSV<br><code>mtr -n --csv -c 3 127.0.0.1</code></li>
+<li>Compare the TCP result against ICMP while the lab server runs<br><code>mtr -n -r -c 3 --tcp --port 8765 127.0.0.1</code></li>
+<li>Compare latency using a shorter sample interval<br><code>mtr -n -r -c 4 -i 0.5 127.0.0.1</code></li>
+</ol>
 </section>
 <footer class="footer">
 <a href="index.html">Networking and troubleshooting</a> <a href="sockets-and-http.html">Next: Connect to a local service</a>

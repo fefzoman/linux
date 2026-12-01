@@ -37,6 +37,14 @@
 sha256sum -c memo.sha256
 </code></pre>
 <p>Expect <code>memo.txt: OK</code>. A checksum file obtained from the same untrusted source as the data is not proof of authenticity; use a trusted or signed manifest.</p>
+<h3>More examples</h3>
+<ol>
+<li>Print a digest without creating a manifest<br><code>sha256sum memo.txt</code></li>
+<li>Compare two copies; identical bytes produce identical digests<br><code>cp memo.txt memo-copy.txt &amp;&amp; sha256sum memo.txt memo-copy.txt</code></li>
+<li>Digest stdin without passing a filename<br><code>sha256sum &lt; memo.txt</code></li>
+<li>Keep a successful manifest check quiet<br><code>sha256sum --quiet -c memo.sha256</code></li>
+<li>Confirm that a deliberate edit to a scratch copy is detected<br><code>cp memo.txt hash-check.txt &amp;&amp; sha256sum hash-check.txt &gt; hash-check.sha256 &amp;&amp; printf 'changed\n' &gt;&gt; hash-check.txt &amp;&amp; sha256sum -c hash-check.sha256</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="gpg">
 <h2 id="gpg"><code>gpg</code></h2>
@@ -46,6 +54,15 @@ sha256sum -c memo.sha256
   cmp memo.txt recovered.txt
 </code></pre>
 <p>Enter a throwaway passphrase in the pinentry prompt, never on the command line. Silent cmp output means the bytes match. Symmetric encryption uses a shared secret; public-key signing serves a different purpose, authenticating data with a trusted signing key.</p>
+<p>Use a throwaway passphrase for the scratch ciphertext. If you have a personal keyring, use a separate GPG home: <code>export GNUPGHOME=$(mktemp -d)</code> in a dedicated lab shell before using GPG.</p>
+<h3>More examples</h3>
+<ol>
+<li>Inspect available algorithms without touching keys<br><code>gpg --version</code></li>
+<li>Encrypt an ASCII-armored scratch copy for easy text transfer; enter a throwaway passphrase when prompted<br><code>gpg --no-symkey-cache --armor --output memo.asc --symmetric memo.txt</code></li>
+<li>Decrypt the lab ciphertext to stdout to verify it matches<br><code>(set -o pipefail; gpg --no-symkey-cache --decrypt memo.gpg | cmp memo.txt -)</code></li>
+<li>Inspect packet metadata for the lab ciphertext; GPG may prompt for the passphrase<br><code>gpg --list-packets memo.gpg</code></li>
+<li>Compute SHA-256 without requiring a key<br><code>gpg --print-md SHA256 memo.txt</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="auditctl">
 <h2 id="auditctl"><code>auditctl</code></h2>
@@ -53,6 +70,14 @@ sha256sum -c memo.sha256
 <pre tabindex="0"><code class="language-bash">sudo auditctl -s
 </code></pre>
 <p>On an authorized Linux VM with auditing support, look for the enabled state and the <code>lost</code> count. A nonzero lost count indicates missing records. This example does not change audit rules.</p>
+<h3>More examples</h3>
+<ol>
+<li>List loaded kernel audit rules without changing them<br><code>sudo auditctl -l</code></li>
+<li>Interpret syscall arguments while listing the loaded rules<br><code>sudo auditctl -l -i</code></li>
+<li>List rules associated with a lab key, if an administrator configured one<br><code>sudo auditctl -l -k cli-lab</code></li>
+<li>Read the lost-event counter so you know whether logs may have gaps<br><code>sudo auditctl -s | awk '$1 == "lost" { print $2 }'</code></li>
+<li>Read active state and backlog counters together<br><code>sudo auditctl -s | grep -E '^(enabled|backlog|backlog_limit|lost) '</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="ausearch">
 <h2 id="ausearch"><code>ausearch</code></h2>
@@ -60,6 +85,14 @@ sha256sum -c memo.sha256
 <pre tabindex="0"><code class="language-bash">sudo ausearch -ts today -m USER_LOGIN -i
 </code></pre>
 <p>Looks for login events since local midnight and interprets numeric fields. A machine can have no matching records or no readable audit log. Logs can contain sensitive account details; don&#x27;t copy them into public reports.</p>
+<h3>More examples</h3>
+<ol>
+<li>Filter recent events by audit rule key<br><code>sudo ausearch -ts recent -k cli-lab -i</code></li>
+<li>Read recent authentication events with IDs interpreted<br><code>sudo ausearch -ts recent -m USER_AUTH -i</code></li>
+<li>Find only failed authentication records since today<br><code>sudo ausearch -ts today -m USER_AUTH -sv no -i</code></li>
+<li>Print recent login events in raw form for a saved investigation<br><code>sudo ausearch -ts recent -m USER_LOGIN --raw</code></li>
+<li>Select a specific scratch path if it is being audited<br><code>sudo ausearch -ts today -f "$PWD/memo.txt" -i</code></li>
+</ol>
 </section>
 <footer class="footer">
 <a href="remote-access-and-keys.html">Previous: Use SSH and manage lab keys</a> <a href="index.html">Security, permissions, and authentication</a>

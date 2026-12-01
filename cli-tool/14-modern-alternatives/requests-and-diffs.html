@@ -36,6 +36,14 @@ NO_PROXY=127.0.0.1 no_proxy=127.0.0.1 http --ignore-stdin --check-status --timeo
 </code></pre>
 <p>curl prints the raw body; HTTPie&#x27;s <code>http</code> command displays headers and formats JSON in a terminal.</p>
 <p><a href="https://github.com/httpie/cli/blob/master/docs/README.md">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Print only response headers from the local fixture<br><code>NO_PROXY=127.0.0.1 no_proxy=127.0.0.1 http --ignore-stdin --timeout=5 -h GET http://127.0.0.1:8766/status.json</code></li>
+<li>Print just the response body without styling<br><code>NO_PROXY=127.0.0.1 no_proxy=127.0.0.1 http --ignore-stdin --timeout=5 --pretty=none -b GET http://127.0.0.1:8766/status.json</code></li>
+<li>Set a request header and see the exchange<br><code>NO_PROXY=127.0.0.1 no_proxy=127.0.0.1 http --ignore-stdin --timeout=5 -v GET http://127.0.0.1:8766/status.json Accept:application/json</code></li>
+<li>Prepare a JSON request without actually sending it<br><code>http --offline --ignore-stdin POST http://127.0.0.1:8766/status.json status=ok retries:=2</code></li>
+<li>Treat a missing fixture as a failed request at the shell level<br><code>NO_PROXY=127.0.0.1 no_proxy=127.0.0.1 http --ignore-stdin --timeout=5 --check-status GET http://127.0.0.1:8766/not-found</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="delta">
 <h2 id="delta"><code>delta</code></h2>
@@ -45,6 +53,14 @@ diff -u project/settings.js changed.js | delta --paging=never
 </code></pre>
 <p>Both show the retry count changing from 2 to 3. delta formats an existing diff for reading; keep raw unified diff for patch tools. GNU diff&#x27;s exit 1 means a difference was found.</p>
 <p><a href="https://dandavison.github.io/delta/usage.html">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Inspect old and new lines side by side<br><code>diff -u project/settings.js changed.js | delta --paging=never --side-by-side</code></li>
+<li>Include line numbers in the formatted output<br><code>diff -u project/settings.js changed.js | delta --paging=never --line-numbers</code></li>
+<li>Turn off decorations in a plain terminal report<br><code>diff -u project/settings.js changed.js | delta --paging=never --color-only</code></li>
+<li>Read a saved patch without touching the files it names<br><code>diff -u project/settings.js changed.js &gt; settings.patch; delta --paging=never &lt; settings.patch</code></li>
+<li>Compare two paths by passing them directly to the viewer<br><code>delta --paging=never project/settings.js changed.js</code></li>
+</ol>
 </section>
 <footer class="footer">
 <a href="resource-displays.html">Previous: Read disk and process usage</a> <a href="index.html">Modern alternatives to traditional utilities</a>

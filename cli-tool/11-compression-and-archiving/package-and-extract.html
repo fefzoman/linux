@@ -37,6 +37,14 @@
   tar -xf reports.tar -C tar-out
 </code></pre>
 <p>Creates a tar archive without compression, lists paths, then extracts below <code>tar-out</code>. Compression is a separate operation even when tar can invoke it for you, as in <code>tar -czf</code>.</p>
+<h3>More examples</h3>
+<ol>
+<li>Build a gzip-compressed archive without changing the reports<br><code>tar -czf reports.tar.gz reports</code></li>
+<li>Inspect permissions, ownership, and names inside the archive<br><code>tar -tvf reports.tar</code></li>
+<li>Print just one exact archive member without extracting to disk<br><code>tar -xOf reports.tar reports/daily.txt</code></li>
+<li>Restore one named member into a newly created scratch directory<br><code>mkdir one-member &amp;&amp; tar -xf reports.tar -C one-member reports/weekly.txt</code></li>
+<li>Verify that the archived members still match the files on disk<br><code>tar -df reports.tar</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="zip-unzip">
 <h2 id="zip-unzip"><code>zip / unzip</code></h2>
@@ -47,6 +55,22 @@
   unzip -n reports.zip -d zip-out
 </code></pre>
 <p>ZIP combines archiving with per-file compression. <code>-n</code> on unzip never overwrites existing files; the separate output directory also keeps the example away from the originals.</p>
+<h3>More <code>zip</code> examples</h3>
+<ol>
+<li>Create a new archive containing one exact path<br><code>zip one-report.zip reports/daily.txt</code></li>
+<li>Store the two reports without compression<br><code>zip -0 stored.zip reports/daily.txt reports/weekly.txt</code></li>
+<li>Exclude weekly reports when collecting the directory<br><code>zip -r daily-only.zip reports -x '*/weekly.txt'</code></li>
+<li>Strip directory prefixes where filenames are known to be unique<br><code>zip -j flat.zip reports/daily.txt reports/weekly.txt</code></li>
+<li>Test the new archive after writing it<br><code>zip -T tested.zip reports/daily.txt</code></li>
+</ol>
+<h3>More <code>unzip</code> examples</h3>
+<ol>
+<li>Test the saved archive’s checksums without extracting it<br><code>unzip -t reports.zip</code></li>
+<li>Print one archive member to stdout<br><code>unzip -p reports.zip reports/daily.txt</code></li>
+<li>Show detailed listing information including the compression method<br><code>unzip -v reports.zip</code></li>
+<li>List just the member names for checking destination paths<br><code>unzip -Z -1 reports.zip</code></li>
+<li>Extract only the weekly member under a fresh directory without overwriting files<br><code>mkdir zip-weekly &amp;&amp; unzip -n reports.zip reports/weekly.txt -d zip-weekly</code></li>
+</ol>
 </section>
 <footer class="footer">
 <a href="index.html">Compression and archiving</a> <a href="compress-and-read.html">Next: Compress and read files without replacing originals</a>

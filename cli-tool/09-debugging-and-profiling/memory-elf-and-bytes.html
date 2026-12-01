@@ -41,6 +41,14 @@
 <pre tabindex="0"><code class="language-bash">pmap -x "$$"
 </code></pre>
 <p>Shows address ranges, permissions, sizes, and mapped names for the current shell. RSS is the resident portion of a mapping, not its entire reserved virtual space.</p>
+<h3>More examples</h3>
+<ol>
+<li>Show the shell’s basic mapping table<br><code>pmap "$$"</code></li>
+<li>Show mapping paths instead of just basenames<br><code>pmap -p "$$"</code></li>
+<li>Include device and offset details<br><code>pmap -d "$$"</code></li>
+<li>Read more kernel-provided mapping fields where available<br><code>pmap -X "$$"</code></li>
+<li>Compare the shell with a short-lived child in one report<br><code>(parent=$BASHPID; sleep 2 &amp; child=$!; pmap "$parent" "$child"; wait "$child")</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="vmmap">
 <h2 id="vmmap"><code>vmmap</code></h2>
@@ -48,6 +56,14 @@
 <pre tabindex="0"><code class="language-bash">vmmap -summary "$$"
 </code></pre>
 <p>Run this on macOS, not Linux. Read the region summary and compare virtual and resident sizes. Permissions can limit inspection; the Linux equivalent for this exercise is pmap.</p>
+<h3>More examples</h3>
+<ol>
+<li>On macOS, print regions rather than just the summary<br><code>vmmap "$$"</code></li>
+<li>Sort regions by dirty plus swapped size to find costly mappings<br><code>vmmap -sortBySize "$$"</code></li>
+<li>Print region sizes in pages instead of bytes<br><code>vmmap -pages "$$"</code></li>
+<li>Request statistics for submaps<br><code>vmmap -submap "$$"</code></li>
+<li>Compare the mapping summary of a lab child to the shell’s summary<br><code>(sleep 5 &amp; child=$!; vmmap -summary "$child"; wait "$child")</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="readelf">
 <h2 id="readelf"><code>readelf</code></h2>
@@ -55,6 +71,14 @@
 <pre tabindex="0"><code class="language-bash">readelf -h -l ./hello
 </code></pre>
 <p>Shows the ELF header and program headers. Find the machine type and the segments the loader maps; these are different from the sections used to organize code and data for linking.</p>
+<h3>More examples</h3>
+<ol>
+<li>List sections and their sizes<br><code>readelf -S --wide ./hello</code></li>
+<li>List segments the loader maps at runtime<br><code>readelf -l --wide ./hello</code></li>
+<li>Find shared-library dependencies from dynamic metadata<br><code>readelf -d ./hello</code></li>
+<li>Read the symbol table without invoking a loader<br><code>readelf -s --wide ./hello</code></li>
+<li>Read build ID and other ELF notes<br><code>readelf -n ./hello</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="objdump">
 <h2 id="objdump"><code>objdump</code></h2>
@@ -62,6 +86,14 @@
 <pre tabindex="0"><code class="language-bash">objdump -d --disassemble=main ./hello
 </code></pre>
 <p>Restricts GNU objdump output to <code>main</code>. Locate the call leading to <code>puts</code>; exact instructions depend on architecture and how the binary was linked.</p>
+<h3>More examples</h3>
+<ol>
+<li>Inspect file format and architecture<br><code>objdump -f ./hello</code></li>
+<li>Read section names and sizes<br><code>objdump -h ./hello</code></li>
+<li>Interleave source with disassembly from the debug build<br><code>objdump -S --disassemble=main ./hello</code></li>
+<li>Read dynamic relocation entries<br><code>objdump -R ./hello</code></li>
+<li>Print constants from the read-only data section<br><code>objdump -s -j .rodata ./hello</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="nm">
 <h2 id="nm"><code>nm</code></h2>
@@ -69,6 +101,14 @@
 <pre tabindex="0"><code class="language-bash">nm ./hello | grep -E ' (main|puts(@[^ ]+)?)$'
 </code></pre>
 <p>Look for <code>T</code> next to the defined text symbol <code>main</code> and <code>U</code> for the external <code>puts</code> symbol in a typical dynamically linked build. Stripping symbols changes this view.</p>
+<h3>More examples</h3>
+<ol>
+<li>List external symbols<br><code>nm -g ./hello</code></li>
+<li>Limit the list to undefined references<br><code>nm -u ./hello</code></li>
+<li>List only definitions, omitting imports<br><code>nm --defined-only ./hello</code></li>
+<li>Sort symbols numerically by address<br><code>nm -n ./hello</code></li>
+<li>Inspect the dynamic symbol table<br><code>nm -D ./hello</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="ldd">
 <h2 id="ldd"><code>ldd</code></h2>
@@ -76,6 +116,14 @@
 <pre tabindex="0"><code class="language-bash">ldd ./hello
 </code></pre>
 <p>Shows where the locally built program&#x27;s dynamic dependencies resolve. Do not run ldd on an untrusted executable; for static inspection of declared dependencies use <code>readelf -d</code> and look for <code>NEEDED</code>.</p>
+<h3>More examples</h3>
+<ol>
+<li>Look for unresolved dependency paths; no output is expected for a working scratch executable<br><code>(set -o pipefail; LC_ALL=C ldd ./hello | grep -F "not found")</code></li>
+<li>Include library version requirements<br><code>ldd -v ./hello</code></li>
+<li>Report unused direct dependencies where supported<br><code>ldd -u ./hello</code></li>
+<li>Check data relocations for unresolved objects<br><code>ldd -d ./hello</code></li>
+<li>Check both data and function relocations<br><code>ldd -r ./hello</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="hexdump">
 <h2 id="hexdump"><code>hexdump</code></h2>
@@ -83,6 +131,14 @@
 <pre tabindex="0"><code class="language-bash">hexdump -C -n 16 ./hello
 </code></pre>
 <p>Limits the canonical hex-and-ASCII view to the first 16 bytes. On Linux, look for the ELF magic <code>7f 45 4c 46</code>.</p>
+<h3>More examples</h3>
+<ol>
+<li>Print a classic hexadecimal and ASCII view of the first 32 bytes<br><code>hexdump -C -n 32 ./hello</code></li>
+<li>Start after the four-byte ELF magic number<br><code>hexdump -C -s 4 -n 12 ./hello</code></li>
+<li>Show the magic bytes individually in hexadecimal<br><code>hexdump -n 4 -e '4/1 "%02x " "\n"' ./hello</code></li>
+<li>Show two-byte units in unsigned decimal<br><code>hexdump -d -n 16 ./hello</code></li>
+<li>Keep repeated rows instead of compressing them into an asterisk<br><code>head -c 48 /dev/zero | hexdump -Cv</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="xxd">
 <h2 id="xxd"><code>xxd</code></h2>
@@ -91,6 +147,14 @@
 printf '48690a\n' | xxd -r -p
 </code></pre>
 <p>The first prints <code>48690a</code>; the second reconstructs <code>Hi</code> and its newline. This plain hex representation is useful for small examples but is not encryption.</p>
+<h3>More examples</h3>
+<ol>
+<li>Show the first 16 bytes of the ELF file with one byte per group<br><code>xxd -g 1 -l 16 ./hello</code></li>
+<li>Start four bytes into the input and read eight bytes<br><code>xxd -s 4 -l 8 ./hello</code></li>
+<li>Show individual bits for a tiny ASCII value<br><code>printf A | xxd -b</code></li>
+<li>Print only hexadecimal digits for use as data<br><code>printf 'lab\n' | xxd -p</code></li>
+<li>Convert a plain hex stream back to bytes<br><code>printf '6c61620a\n' | xxd -r -p</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="strings">
 <h2 id="strings"><code>strings</code></h2>
@@ -98,6 +162,14 @@ printf '48690a\n' | xxd -r -p
 <pre tabindex="0"><code class="language-bash">strings -a -n 5 ./hello | grep -Fx 'hello'
 </code></pre>
 <p>Finds the literal from the source in the compiled binary. A match is a lead, not proof of how a program uses a string; encoded or compressed content might not show up at all.</p>
+<h3>More examples</h3>
+<ol>
+<li>Print hexadecimal offsets next to printable sequences<br><code>strings -a -t x ./hello</code></li>
+<li>Require at least eight printable characters to reduce noise<br><code>strings -a -n 8 ./hello</code></li>
+<li>Print the source filename of each result<br><code>strings -a -f ./hello</code></li>
+<li>Find a little-endian UTF-16 sequence in a controlled stream<br><code>printf 'l\0a\0b\0x\0' | strings -e l -n 4</code></li>
+<li>Restrict inspection to initialized loaded data sections where supported<br><code>strings -d ./hello</code></li>
+</ol>
 </section>
 <footer class="footer">
 <a href="trace-and-profile.html">Previous: Trace calls, stop in a debugger, or measure execution</a> <a href="index.html">Low-level debugging and profiling</a> <a href="kernel-and-namespaces.html">Next: Read kernel state and namespace boundaries</a>

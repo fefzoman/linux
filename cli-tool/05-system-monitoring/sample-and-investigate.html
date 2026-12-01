@@ -42,6 +42,14 @@
 <pre tabindex="0"><code class="language-bash">iostat -y -xz 1 3
 </code></pre>
 <p>With sysstat, <code>-y</code> skips the since-boot report, <code>-x</code> shows extended device metrics, and <code>-z</code> omits inactive devices. Compare throughput and latency; high utilization alone does not saturate every parallel device.</p>
+<h3>More examples</h3>
+<ol>
+<li>Show CPU statistics alone<br><code>iostat -c 1 3</code></li>
+<li>Report device statistics in megabytes per second<br><code>iostat -d -m 1 3</code></li>
+<li>Include partitions along with their parent devices<br><code>iostat -p ALL 1 2</code></li>
+<li>Timestamp each extended device sample<br><code>iostat -t -x 1 3</code></li>
+<li>Print just one system-wide summary since boot<br><code>iostat -c -d</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="mpstat">
 <h2 id="mpstat"><code>mpstat</code></h2>
@@ -49,6 +57,14 @@
 <pre tabindex="0"><code class="language-bash">mpstat -P ALL 1 3
 </code></pre>
 <p>Shows an aggregate and individual CPUs. One busy CPU can hide in a quiet aggregate, especially with a workload that uses a single thread.</p>
+<h3>More examples</h3>
+<ol>
+<li>Read averaged CPU activity since boot<br><code>mpstat</code></li>
+<li>Check which cores carry the most IRQ work<br><code>mpstat -P ALL -I SUM 1 3</code></li>
+<li>Include topology where sysstat and the kernel expose it<br><code>mpstat -P ALL -T 1 3</code></li>
+<li>See per-CPU utilization explicitly<br><code>mpstat -u -P ALL 1 3</code></li>
+<li>Use JSON for later comparisons<br><code>mpstat -o JSON 1 3</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="pidstat">
 <h2 id="pidstat"><code>pidstat</code></h2>
@@ -56,6 +72,14 @@
 <pre tabindex="0"><code class="language-bash">pidstat -u -r -p "$$" 1 3
 </code></pre>
 <p>Shows interval CPU and memory figures for the shell. An idle shell often reports no CPU activity. Compare resident memory with fault rates rather than treating all page faults as disk reads.</p>
+<h3>More examples</h3>
+<ol>
+<li>Sample per-process CPU activity<br><code>pidstat -u 1 3</code></li>
+<li>Inspect faults and resident memory<br><code>pidstat -r -p "$$" 1 3</code></li>
+<li>Request disk throughput for visible tasks<br><code>pidstat -d 1 3</code></li>
+<li>Inspect voluntary and involuntary context switches<br><code>pidstat -w -p "$$" 1 3</code></li>
+<li>Show threads with their CPU statistics<br><code>pidstat -t -u -p "$$" 1 3</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="sar">
 <h2 id="sar"><code>sar</code></h2>
@@ -63,6 +87,14 @@
 <pre tabindex="0"><code class="language-bash">sar -u 1 3
 </code></pre>
 <p>Samples CPU live even without a historical collector. Plain <code>sar -u</code> reads the current day&#x27;s saved activity when sysstat collection is configured.</p>
+<h3>More examples</h3>
+<ol>
+<li>Sample run queue and load information<br><code>sar -q 1 3</code></li>
+<li>Measure memory utilization over a few intervals<br><code>sar -r 1 3</code></li>
+<li>Report paging activity rather than just RAM capacity<br><code>sar -B 1 3</code></li>
+<li>Sample network interface counters<br><code>sar -n DEV 1 3</code></li>
+<li>Show block-device transfers and latency<br><code>sar -d 1 3</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="lsof">
 <h2 id="lsof"><code>lsof</code></h2>
@@ -70,6 +102,14 @@
 <pre tabindex="0"><code class="language-bash">lsof -nP -p "$$"
 </code></pre>
 <p>Shows the shell&#x27;s open descriptors and references such as its working directory. <code>-nP</code> avoids network name and service-port lookups when sockets are present.</p>
+<h3>More examples</h3>
+<ol>
+<li>List open handles to a file in the scratch directory<br><code>printf 'sample\n' &gt; open-demo.txt; lsof -- "$PWD/open-demo.txt"</code></li>
+<li>Find listening TCP sockets without name resolution<br><code>lsof -nP -iTCP -sTCP:LISTEN</code></li>
+<li>List files opened by your account<br><code>lsof -u "$(id -un)"</code></li>
+<li>Select only shell files with descriptor 0, 1, or 2<br><code>lsof -a -p "$$" -d 0,1,2</code></li>
+<li>Emit PID and name records for machine consumption<br><code>lsof -p "$$" -F pn</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="iotop">
 <h2 id="iotop"><code>iotop</code></h2>
@@ -77,6 +117,14 @@
 <pre tabindex="0"><code class="language-bash">sudo iotop -b -n 2 -d 1
 </code></pre>
 <p>On an authorized Linux VM, collect two one-second batch samples. The output can be empty on an idle machine; a permission or task-accounting error is a different result. Do not change kernel settings just to run this example.</p>
+<h3>More examples</h3>
+<ol>
+<li>Show only tasks performing I/O during the bounded batch run<br><code>sudo iotop -b -o -n 3 -d 1</code></li>
+<li>Aggregate threads to show processes<br><code>sudo iotop -b -P -n 2 -d 1</code></li>
+<li>Show accumulated I/O instead of a momentary rate<br><code>sudo iotop -b -a -n 3 -d 1</code></li>
+<li>Add times for comparison with other logs<br><code>sudo iotop -b -t -n 3 -d 1</code></li>
+<li>Limit the sample to the current shell PID<br><code>sudo iotop -b -p "$$" -n 2 -d 1</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="atop">
 <h2 id="atop"><code>atop</code></h2>
@@ -84,6 +132,14 @@
 <pre tabindex="0"><code class="language-bash">atop 1 2
 </code></pre>
 <p>Shows two samples, with the first generally based on activity since boot or process start. Later samples reflect changes over the interval. Historical replay with <code>atop -r</code> needs recorded data.</p>
+<h3>More examples</h3>
+<ol>
+<li>Capture two samples to a scratch recording<br><code>atop -w lab.atop 1 2</code></li>
+<li>Replay the scratch recording in a terminal; press q to exit<br><code>atop -r lab.atop</code></li>
+<li>Emit parseable CPU and memory records<br><code>atop -P CPU,MEM 1 2</code></li>
+<li>Report processes even when they were inactive in the last interval<br><code>atop -a 1 2</code></li>
+<li>Start in the memory-oriented process view<br><code>atop -m 1 2</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="dstat">
 <h2 id="dstat"><code>dstat</code></h2>
@@ -92,6 +148,14 @@
 </code></pre>
 <p>Displays CPU, memory, and disk columns in one view. Some distributions ship a Performance Co-Pilot implementation, invoked as <code>pcp dstat</code> if no standalone dstat command is provided.</p>
 <p><a href="https://github.com/performancecopilot/pcp/blob/main/src/pcp/dstat/pcp-dstat.1">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Watch CPU usage alone<br><code>dstat -c 1 3</code></li>
+<li>Check block-device reads and writes<br><code>dstat -d 1 3</code></li>
+<li>Watch receive and transmit rates<br><code>dstat -n 1 3</code></li>
+<li>Compare free memory with buffers and cache<br><code>dstat -m 1 3</code></li>
+<li>Write a timestamped CPU trace to a fresh scratch CSV<br><code>dstat -t -c --output dstat-sample.csv 1 3</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="watch">
 <h2 id="watch"><code>watch</code></h2>
@@ -99,6 +163,14 @@
 <pre tabindex="0"><code class="language-bash">watch -n 2 -d free -h
 </code></pre>
 <p>Refreshes memory figures every two seconds and highlights changes. Stop with Ctrl+C. Avoid using watch on a command with side effects.</p>
+<h3>More examples</h3>
+<ol>
+<li>Highlight changes to a report every second; quit with Ctrl+C<br><code>watch -n 1 -d uptime</code></li>
+<li>Hide the heading to make more space for output<br><code>watch -t -n 2 'df -h .'</code></li>
+<li>Stop when command output changes<br><code>watch -g -n 1 'date +%T'</code></li>
+<li>Stop on a command error and press a key when prompted<br><code>watch -e -n 1 false</code></li>
+<li>Pass arguments directly instead of through a shell<br><code>watch -x -n 2 ls -l</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="time">
 <h2 id="time"><code>time</code></h2>
@@ -106,6 +178,14 @@
 <pre tabindex="0"><code class="language-bash">time sleep 0.2
 </code></pre>
 <p>Expect about 0.2 seconds elapsed (<code>real</code>) but very little user or kernel CPU time. Bash&#x27;s <code>time</code> keyword can time an entire pipeline; <code>/usr/bin/time</code> is a separate program with its own options.</p>
+<h3>More examples</h3>
+<ol>
+<li>Use the portable output format<br><code>time -p sleep 0.1</code></li>
+<li>Time the entire pipeline with Bash’s reserved word<br><code>time printf 'one\ntwo\n' | wc -l</code></li>
+<li>Print just the elapsed seconds with a Bash format<br><code>(TIMEFORMAT='%R'; time sleep 0.1)</code></li>
+<li>Measure a group as one job<br><code>time { sleep 0.1; sleep 0.1; }</code></li>
+<li>Inspect peak resident memory with GNU time, not the Bash keyword<br><code>/usr/bin/time -f 'elapsed=%e s max-RSS=%M KiB' sleep 0.1</code></li>
+</ol>
 </section>
 <footer class="footer">
 <a href="process-and-memory.html">Previous: Get a live system overview</a> <a href="index.html">System monitoring and performance</a>

@@ -41,6 +41,15 @@ make report.txt
 make report.txt
 </code></pre>
 <p>The first call builds <code>report.txt</code>; the second should say it is up to date. The recipe needs a tab, and <code>$@</code> in a Make recipe names the target, not Bash&#x27;s argument list.</p>
+<p>These examples reuse the Makefile from the first exercise. A forced build replaces only the scratch report.</p>
+<h3>More examples</h3>
+<ol>
+<li>Preview the recipe after creating the Makefile above<br><code>make -Bn report.txt</code></li>
+<li>Force a rebuild regardless of timestamps<br><code>make -B report.txt</code></li>
+<li>Ask whether the target needs rebuilding without running the recipe<br><code>(make -q report.txt; printf 'status=%s (0 current, 1 needs work, 2 error)\n' "$?")</code></li>
+<li>Pretend a prerequisite changed and show the affected recipe<br><code>make -n -W greet.sh report.txt</code></li>
+<li>Explain which rule was selected while building the report<br><code>make --trace -B report.txt</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="shellcheck">
 <h2 id="shellcheck"><code>shellcheck</code></h2>
@@ -49,6 +58,14 @@ make report.txt
 </code></pre>
 <p>The fixture should be silent on success. Remove the quotes around <code>$1</code> in a copy to see why ShellCheck warns about word splitting and pathname expansion.</p>
 <p><a href="https://www.shellcheck.net/">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Check the example with the dialect specified explicitly<br><code>shellcheck --shell=bash greet.sh</code></li>
+<li>Show only warning-level findings and errors<br><code>shellcheck --severity=warning greet.sh</code></li>
+<li>Output structured diagnostics for another tool<br><code>shellcheck --format=json greet.sh</code></li>
+<li>Print source locations in compiler-style format<br><code>shellcheck --format=gcc greet.sh</code></li>
+<li>Check an intentionally unquoted expansion from stdin<br><code>printf '%s\n' 'echo $1' | shellcheck -s bash -</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="shfmt">
 <h2 id="shfmt"><code>shfmt</code></h2>
@@ -57,6 +74,14 @@ make report.txt
 </code></pre>
 <p>Formats the snippet with two-space indentation and leaves files untouched. For an existing file, <code>-d</code> shows a diff; <code>-w</code> writes changes.</p>
 <p><a href="https://github.com/mvdan/sh">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Preview consistent indentation in the scratch script<br><code>shfmt -ln bash -i 2 greet.sh</code></li>
+<li>Print a patch instead of rewriting the original<br><code>printf '%s\n' 'if true;then echo ok;fi' &gt; messy.sh &amp;&amp; shfmt -d -ln bash messy.sh</code></li>
+<li>Place binary operators at the start of continued lines<br><code>printf 'true &amp;&amp;\ntrue\n' | shfmt -bn</code></li>
+<li>Show the formatted script with unnecessary syntax simplified<br><code>shfmt -s greet.sh</code></li>
+<li>Write the formatted text to a separate scratch file<br><code>shfmt -ln bash -i 2 greet.sh &gt; greet-formatted.sh</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="bats">
 <h2 id="bats"><code>bats</code></h2>
@@ -72,6 +97,15 @@ bats greet.bats
 </code></pre>
 <p>Bats captures the script&#x27;s status and output for assertions. Make the expected output deliberately wrong in a scratch copy to confirm that the test can fail.</p>
 <p><a href="https://bats-core.readthedocs.io/en/stable/">Upstream reference</a></p>
+<p>Run these commands after creating the test file above. A count checks discovery; only executing the test checks behavior.</p>
+<h3>More examples</h3>
+<ol>
+<li>Show how long each test took when running the fixture<br><code>bats --timing greet.bats</code></li>
+<li>Count discovered tests without executing them<br><code>bats --count greet.bats</code></li>
+<li>Select tests by a regular expression on their descriptions<br><code>bats --filter 'greeting keeps spaces' greet.bats</code></li>
+<li>Use TAP for a machine-readable result<br><code>bats --tap greet.bats</code></li>
+<li>Trace commands in the test to diagnose a failure<br><code>bats --trace greet.bats</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="parallel">
 <h2 id="parallel"><code>parallel</code></h2>
@@ -80,6 +114,14 @@ bats greet.bats
 </code></pre>
 <p>With GNU Parallel, <code>:::</code> introduces arguments and <code>-j 2</code> caps concurrency. <code>-k</code> displays results in input order; it does not serialize execution. Do not run jobs concurrently if they overwrite the same output.</p>
 <p><a href="https://www.gnu.org/software/parallel/parallel_tutorial.html">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Preview the commands rather than running them<br><code>parallel --dry-run echo ::: api worker</code></li>
+<li>Run one independent greeting per argument, preserving input order<br><code>parallel -j 2 -k bash greet.sh ::: Ada Grace</code></li>
+<li>Consume a newline-delimited list instead of inline arguments<br><code>printf '%s\n' api worker | parallel echo 'job:'</code></li>
+<li>Pair equal-length argument lists instead of trying all combinations<br><code>parallel --link echo ::: api worker ::: ok error</code></li>
+<li>Run two jobs and save their exit statuses to a scratch log<br><code>parallel -j 2 --joblog parallel-jobs.tsv echo ::: api worker</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="hyperfine">
 <h2 id="hyperfine"><code>hyperfine</code></h2>
@@ -88,6 +130,14 @@ bats greet.bats
 </code></pre>
 <p>Compares five measured runs for each command after a warm-up. These are controlled elapsed delays; real benchmarks need equivalent work and attention to cache state and background activity.</p>
 <p><a href="https://github.com/sharkdp/hyperfine">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Compare two small commands with a fixed sample count<br><code>hyperfine --runs 5 'sleep 0.05' 'sleep 0.10'</code></li>
+<li>Warm up a short workload before measuring it<br><code>hyperfine --warmup 2 --min-runs 5 'sleep 0.05'</code></li>
+<li>Export measured times for later analysis<br><code>hyperfine --runs 5 --export-json timings.json 'sleep 0.05'</code></li>
+<li>Use no shell when measuring a simple external command<br><code>hyperfine --shell=none --runs 5 'sleep 0.05'</code></li>
+<li>Sweep two parameter values instead of writing separate command strings<br><code>hyperfine -L delay 0.05,0.10 --runs 5 'sleep {delay}'</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="expect">
 <h2 id="expect"><code>expect</code></h2>
@@ -108,6 +158,14 @@ expect {
 EOF
 </code></pre>
 <p>Waits for a known prompt, sends an answer, then checks for the greeting. Timeout and early exit fail the exercise instead of drifting through it. Prefer a program&#x27;s batch mode or API when available, and don&#x27;t embed live credentials in an Expect script.</p>
+<h3>More examples</h3>
+<ol>
+<li>Run a Tcl expression directly without spawning a process<br><code>expect -c 'puts [expr {2 + 3}]'</code></li>
+<li>Match an exact prompt from a harmless child<br><code>expect -c 'set timeout 2; spawn echo READY; expect -exact "READY" { puts matched; exit 0 } timeout { exit 1 } eof { exit 1 }'</code></li>
+<li>Match a numeric value using a regular expression and print the capture<br><code>expect -c 'set timeout 2; spawn echo "count=12"; expect -re {count=([0-9]+)} { puts $expect_out(1,string) } timeout { exit 1 } eof { exit 1 }'</code></li>
+<li>Send one line to a local child that reads from its terminal<br><code>expect -c 'set timeout 2; spawn sh -c {stty -echo; printf "Input: "; read -r x; echo "got:$x"}; expect -exact "Input: " {send -- "Ada\r"} timeout {exit 1} eof {exit 1}; expect -exact "got:Ada" {expect eof} timeout {exit 1} eof {exit 1}'</code></li>
+<li>Wait for end of file and report the lab child’s exit code<br><code>expect -c 'set timeout 2; spawn sh -c {exit 3}; expect eof {exit [lindex [wait] 3]} timeout {exit 1}'</code></li>
+</ol>
 </section>
 <footer class="footer">
 <a href="arguments-and-control-flow.html">Previous: Handle arguments, environment, and decisions</a> <a href="index.html">Shell scripting and automation</a>

@@ -36,6 +36,19 @@
 <pre tabindex="0"><code class="language-bash">fdisk -l
 </code></pre>
 <p>List accessible disk geometry and partitions without opening the interactive editor. If no devices are visible, use lsblk in the VM and check permissions. No partition table is written.</p>
+<p>For the image-only examples here and under <code>parted</code>, first make a GPT partition table on a new regular file. Do not substitute a device path.</p>
+<pre tabindex="0"><code class="language-bash">(set -o noclobber; : &gt; demo-disk.img) &amp;&amp;
+  truncate -s 32M demo-disk.img &amp;&amp;
+  printf 'label: gpt\nsize=8MiB\n' | sfdisk demo-disk.img
+</code></pre>
+<h3>More examples</h3>
+<ol>
+<li>Show sector boundaries and human-readable sizes together<br><code>sudo fdisk -l -o Device,Start,End,Sectors,Size</code></li>
+<li>Display partition types alongside each path<br><code>sudo fdisk -l -o Device,Type</code></li>
+<li>Inspect the table of a regular scratch disk image after creating one with a partition table<br><code>fdisk -l demo-disk.img</code></li>
+<li>Display the size and GPT partition UUID for the scratch image<br><code>fdisk -l -o Device,Size,UUID demo-disk.img</code></li>
+<li>List partition tables on visible devices without opening an editor<br><code>sudo fdisk -l</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="parted">
 <h2 id="parted"><code>parted</code></h2>
@@ -43,6 +56,14 @@
 <pre tabindex="0"><code class="language-bash">parted --list
 </code></pre>
 <p>Lists accessible block devices and partition tables. Compare reported start/end positions with fdisk. This is a listing, not a partitioning recipe; partition edits can make filesystems inaccessible.</p>
+<h3>More examples</h3>
+<ol>
+<li>Print the disk labels and partitions visible in the authorized VM<br><code>sudo parted --list</code></li>
+<li>Get colon-delimited output suitable for comparison<br><code>sudo parted --machine --list</code></li>
+<li>Inspect only a regular scratch image with a partition table<br><code>parted --script demo-disk.img print</code></li>
+<li>Report partition boundaries in sectors on that image<br><code>parted --script demo-disk.img unit s print</code></li>
+<li>Inspect partition boundaries and unallocated space on the same image<br><code>parted --script demo-disk.img unit MiB print free</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="mount-umount">
 <h2 id="mount-umount"><code>mount / umount</code></h2>
@@ -55,6 +76,23 @@
 fi
 </code></pre>
 <p>Use only the fresh scratch file and empty mountpoint. <code>mkfs.ext4</code> writes the image; <code>mount</code> attaches it read-only. Check that mounting succeeds before inspecting and unmounting. Unmount while your terminal is outside the mountpoint; do not delete the image while mounted.</p>
+<p>The following mount commands are alternatives. Use only the image made above and the empty <code>mountpoint</code> in the lab. After each successful mount, choose one of the unmount commands before trying another mount. If unmount fails because the target is busy, leave the directory in any open terminals and retry; do not remove the image while mounted.</p>
+<h3>More <code>mount</code> examples</h3>
+<ol>
+<li>Read the current mount table without making a new mount<br><code>mount</code></li>
+<li>List just ext4 mounts<br><code>mount -t ext4</code></li>
+<li>Include filesystem labels when available<br><code>mount -l</code></li>
+<li>Mount the existing scratch image with a verbose report in the VM<br><code>sudo mount -v -t ext4 -o loop,ro,nodev,nosuid,noexec "$PWD/mount-demo.img" "$PWD/mountpoint"</code></li>
+<li>Mount the same image by relative path from the scratch directory instead<br><code>sudo mount -o loop,ro,nodev,nosuid,noexec ./mount-demo.img ./mountpoint</code></li>
+</ol>
+<h3>More <code>umount</code> examples</h3>
+<ol>
+<li>Unmount the scratch image and ask for a confirmation in the output<br><code>sudo umount -v "$PWD/mountpoint"</code></li>
+<li>Request loop-device detachment along with unmounting; modern loop mounts usually do this automatically<br><code>sudo umount --detach-loop "$PWD/mountpoint"</code></li>
+<li>Unmount using the kernel operation without invoking filesystem helpers<br><code>sudo umount --internal-only "$PWD/mountpoint"</code></li>
+<li>Unmount by relative name while standing in the lab root, not in the mount<br><code>sudo umount ./mountpoint</code></li>
+<li>Verify the lab target is mounted before asking to unmount it<br><code>findmnt --mountpoint "$PWD/mountpoint" &amp;&amp; sudo umount "$PWD/mountpoint"</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="fsck">
 <h2 id="fsck"><code>fsck</code></h2>
@@ -64,6 +102,14 @@ mkfs.ext4 -q -F check-demo.img &amp;&amp;
 fsck -t ext4 -n "$PWD/check-demo.img"
 </code></pre>
 <p>This separate ext4 image is never mounted. Pass an absolute path so <code>fsck</code> treats it as a device argument. For ext4, <code>-n</code> declines repairs. Look for the image name and a clean result. For real storage, unmount and consult the filesystem checker&#x27;s documentation before attempting repair.</p>
+<h3>More examples</h3>
+<ol>
+<li>Show which checker would run without actually starting it<br><code>fsck -N -t ext4 "$PWD/check-demo.img"</code></li>
+<li>Use verbose output when invoking the read-only ext4 check<br><code>fsck -V -t ext4 -n "$PWD/check-demo.img"</code></li>
+<li>Force ext4 to perform its full read-only check even if the image is marked clean<br><code>fsck -t ext4 -n "$PWD/check-demo.img" -f</code></li>
+<li>Print a summary of image usage along with the read-only check<br><code>fsck -t ext4 -n "$PWD/check-demo.img" -v</code></li>
+<li>Inspect the check result as a shell status rather than parsing prose<br><code>(fsck -t ext4 -n "$PWD/check-demo.img"; printf 'fsck status: %s\n' "$?")</code></li>
+</ol>
 </section>
 <footer class="footer">
 <a href="capacity-and-layout.html">Previous: Read capacity and map devices</a> <a href="index.html">Disk and filesystem management</a> <a href="benchmark-and-health.html">Next: Check performance, health, and storage layers</a>

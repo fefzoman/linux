@@ -36,6 +36,15 @@
 if [ -n "$iface" ]; then ethtool -i "$iface"; else printf 'No default interface\n'; fi
 </code></pre>
 <p>Asks for driver information on the first interface named by a default route. A virtual interface or restricted VM may not support all queries. To inspect link speed and duplex on a physical NIC, use <code>ethtool</code> followed by its interface name.</p>
+<p>Use the interface found above; skip these examples if <code>iface</code> is empty. Not all drivers expose every feature or counter.</p>
+<h3>More examples</h3>
+<ol>
+<li>Read link message counters exposed by the driver, if supported<br><code>ethtool --phy-statistics "$iface"</code></li>
+<li>Compare link speed and duplex after setting iface as shown above<br><code>ethtool "$iface"</code></li>
+<li>Inspect driver and firmware information for that same interface<br><code>ethtool -i "$iface"</code></li>
+<li>Check hardware and driver offload feature flags<br><code>ethtool -k "$iface"</code></li>
+<li>Read driver-specific counters without resetting them<br><code>ethtool -S "$iface"</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="iperf3">
 <h2 id="iperf3"><code>iperf3</code></h2>
@@ -47,6 +56,15 @@ iperf3 -c 127.0.0.1 -p 5201 -t 3
 </code></pre>
 <p>Compare sender and receiver rates during the three-second run. Loopback measures the local stack, not your LAN. The server exits after one client; use Ctrl+C if you cancel before connecting.</p>
 <p><a href="https://software.es.net/iperf/invoking.html">Upstream reference</a></p>
+<p>Restart the one-shot server from the first terminal before each client example. Run one client at a time.</p>
+<h3>More examples</h3>
+<ol>
+<li>Print a rate every second to see how throughput changes during the run<br><code>iperf3 -c 127.0.0.1 -p 5201 -t 4 -i 1</code></li>
+<li>Reverse sender and receiver roles<br><code>iperf3 -c 127.0.0.1 -p 5201 -t 3 -R</code></li>
+<li>Compare two parallel local streams against the single-stream result<br><code>iperf3 -c 127.0.0.1 -p 5201 -t 3 -P 2</code></li>
+<li>Request JSON for comparing successive runs<br><code>iperf3 -c 127.0.0.1 -p 5201 -t 3 -J</code></li>
+<li>Try UDP with a bounded send rate and compare loss and jitter<br><code>iperf3 -c 127.0.0.1 -p 5201 -t 3 -u -b 1M</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="openssl">
 <h2 id="openssl"><code>openssl</code></h2>
@@ -58,6 +76,14 @@ openssl x509 -in lab-cert.pem -noout -subject -issuer -dates -ext subjectAltName
 </code></pre>
 <p>With OpenSSL 3, this creates a short-lived local fixture and shows its names, dates, and issuer. Matching subject and issuer is expected for this self-signed example; a readable certificate is not proof that a client trusts it. The unencrypted scratch key is not for reuse.</p>
 <p><a href="https://docs.openssl.org/3.5/man1/openssl-x509/">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Print the SHA-256 digest of the scratch page<br><code>openssl dgst -sha256 index.html</code></li>
+<li>Inspect the generated certificate’s fingerprint<br><code>openssl x509 -in lab-cert.pem -noout -sha256 -fingerprint</code></li>
+<li>Compare the certificate name with the expected loopback hostname<br><code>openssl x509 -in lab-cert.pem -noout -checkhost localhost</code></li>
+<li>Detect whether the certificate expires within the next hour<br><code>openssl x509 -in lab-cert.pem -noout -checkend 3600</code></li>
+<li>Verify the scratch certificate using only a lab-selected trust anchor as the added CA file<br><code>openssl verify -CAfile lab-cert.pem -verify_hostname localhost lab-cert.pem</code></li>
+</ol>
 </section>
 <footer class="footer">
 <a href="packets-and-firewalls.html">Previous: Observe packets and firewall state</a> <a href="index.html">Networking and troubleshooting</a>

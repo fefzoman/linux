@@ -37,6 +37,14 @@
 </code></pre>
 <p>Iterates the array, filters objects, and prints <code>worker</code> without JSON string quotes. Omit <code>-r</code> if another JSON parser will read the output. Use <code>--arg</code> to pass a shell string into a filter rather than embedding it in jq code.</p>
 <p><a href="https://jqlang.org/manual/">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Check whether jobs is an array using the exit status<br><code>jq -e '.jobs | type == "array"' jobs.json</code></li>
+<li>Count array elements without looping in the shell<br><code>jq '.jobs | length' jobs.json</code></li>
+<li>Project each record into tab-separated fields<br><code>jq -r '.jobs[] | [.name, .ok] | @tsv' jobs.json</code></li>
+<li>Pass a shell value as data rather than as part of a filter<br><code>jq --arg name api '.jobs[] | select(.name == $name)' jobs.json</code></li>
+<li>Preview an edited document without writing it back<br><code>jq '.jobs[0].ok = false' jobs.json</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="yq">
 <h2 id="yq"><code>yq</code></h2>
@@ -45,6 +53,14 @@
 </code></pre>
 <p>Prints <code>2</code>. This is Mike Farah&#x27;s yq v4 syntax; other tools share the name but use different flags. Leave off <code>-i</code> until you have checked a transformation on stdout.</p>
 <p><a href="https://mikefarah.gitbook.io/yq/commands/evaluate">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Inspect the keys under workers<br><code>yq eval '.workers | keys' settings.yaml</code></li>
+<li>Return a nonzero status if a constraint is false<br><code>yq eval -e '.workers.replicas &gt;= 2' settings.yaml</code></li>
+<li>Preview a scaling change without editing the YAML<br><code>yq eval '.workers.replicas = 3' settings.yaml</code></li>
+<li>Use an environment value as an integer<br><code>REPLICAS=3 yq eval '.workers.replicas = env(REPLICAS)' settings.yaml</code></li>
+<li>Convert the selected structure to JSON<br><code>yq eval -o=json '.workers' settings.yaml</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="dasel">
 <h2 id="dasel"><code>dasel</code></h2>
@@ -53,6 +69,14 @@
 </code></pre>
 <p>With dasel v3, this selects the first job name and emits the JSON string <code>&quot;api&quot;</code>. Older major versions use different CLI and selector syntax.</p>
 <p><a href="https://daseldocs.tomwright.me/syntax/query-syntax">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Inspect the complete jobs array<br><code>dasel -i json -o json 'jobs' &lt; jobs.json</code></li>
+<li>Select the first job object with zero-based indexing<br><code>dasel -i json -o json 'jobs[0]' &lt; jobs.json</code></li>
+<li>Read the second job’s Boolean status<br><code>dasel -i json -o json 'jobs[1].ok' &lt; jobs.json</code></li>
+<li>Read the YAML replica count and emit it as JSON<br><code>dasel -i yaml -o json 'workers.replicas' &lt; settings.yaml</code></li>
+<li>Convert a JSON subtree to YAML without editing the source<br><code>dasel -i json -o yaml 'jobs' &lt; jobs.json</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="jo">
 <h2 id="jo"><code>jo</code></h2>
@@ -61,6 +85,14 @@
 </code></pre>
 <p>Produces an object with string, number, and boolean values without hand-building JSON. jo infers types and interprets some value prefixes as file references; use this exercise with the literal arguments shown.</p>
 <p><a href="https://github.com/jpmens/jo/blob/master/jo.md">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Build a compact object with numeric and Boolean fields<br><code>jo name=worker duration=35 ok=false</code></li>
+<li>Generate an array instead of an object<br><code>jo -a api worker</code></li>
+<li>Keep a numeric-looking value as a string by passing the quotes through to jo<br><code>jo 'build="0012"'</code></li>
+<li>Place an array inside a JSON object<br><code>jo "jobs=$(jo -a api worker)"</code></li>
+<li>Generate indented JSON before saving it<br><code>jo -p project=lab "workers=$(jo replicas=2)"</code></li>
+</ol>
 </section>
 <footer class="footer">
 <a href="index.html">Structured data processing</a> <a href="xml-and-tables.html">Next: Inspect XML and CSV</a>

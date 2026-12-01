@@ -37,6 +37,14 @@
 <pre tabindex="0"><code class="language-bash">grep -nE '^[^,]+,error,' jobs.txt
 </code></pre>
 <p>Shows the two failed jobs with their original line numbers. Use <code>-F</code> when the search string should be literal instead of a regular expression. For scripts, distinguish exit 1 (no matches) from an error.</p>
+<h3>More examples</h3>
+<ol>
+<li>Find a literal comma-delimited status<br><code>grep -F ',error,' jobs.txt</code></li>
+<li>Count matching lines, not occurrences<br><code>grep -cF ',error,' jobs.txt</code></li>
+<li>Keep rows that do not report an error<br><code>grep -vF ',error,' jobs.txt</code></li>
+<li>See one neighboring row on either side<br><code>grep -nC 1 '^worker,' jobs.txt</code></li>
+<li>Print just the matching numbers, one per line<br><code>grep -oE '[0-9]+$' jobs.txt</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="cut">
 <h2 id="cut"><code>cut</code></h2>
@@ -44,6 +52,14 @@
 <pre tabindex="0"><code class="language-bash">cut -d, -f1,3 jobs.txt
 </code></pre>
 <p>Emits the job and duration, such as <code>api,12</code>. This is delimiter splitting, not CSV parsing: a comma inside a quoted field is still a delimiter to cut.</p>
+<h3>More examples</h3>
+<ol>
+<li>Extract the status column, including duplicates<br><code>cut -d, -f2 jobs.txt</code></li>
+<li>Keep every field from the second onward<br><code>cut -d, -f2- jobs.txt</code></li>
+<li>Skip records without the delimiter; only api is printed<br><code>printf 'api,ok\ncomment\n' | cut -s -d, -f1</code></li>
+<li>Read fixed byte positions in ASCII input<br><code>cut -b 1-3 jobs.txt</code></li>
+<li>Select status and duration, using a tab in the output<br><code>cut -d, -f2,3 --output-delimiter=$'\t' jobs.txt</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="awk">
 <h2 id="awk"><code>awk</code></h2>
@@ -51,6 +67,14 @@
 <pre tabindex="0"><code class="language-bash">awk -F, '$2 == "error" { n++; total += $3 } END { if (n) print total / n }' jobs.txt
 </code></pre>
 <p>Treats commas as field separators, tests the second field, and averages the third field across failed jobs. The result is <code>26.5</code>. The guard avoids division by zero if there are no failures.</p>
+<h3>More examples</h3>
+<ol>
+<li>Find jobs whose duration exceeds 20<br><code>awk -F, '$3 &gt; 20 { print $1, $3 }' jobs.txt</code></li>
+<li>Pass the search value as data, not program text<br><code>awk -F, -v job=api '$1 == job' jobs.txt</code></li>
+<li>Count jobs by status; array iteration order is unspecified<br><code>awk -F, '{ count[$2]++ } END { for (s in count) print s, count[s] }' jobs.txt</code></li>
+<li>Print a heading once before the selected columns<br><code>awk -F, 'BEGIN { print "JOB MS" } { printf "%-8s %3d\n", $1, $3 }' jobs.txt</code></li>
+<li>Preserve the original record number alongside each failed job<br><code>awk -F, '$2 == "error" { print NR, $0 }' jobs.txt</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="head-tail">
 <h2 id="head-tail"><code>head / tail</code></h2>
@@ -59,6 +83,22 @@
 tail -n 2 jobs.txt
 </code></pre>
 <p>The first call shows the start of the file; the second shows its latest two rows. For a log that rotates, GNU <code>tail -F</code> follows the name and retries; stop it with Ctrl+C.</p>
+<h3>More <code>head</code> examples</h3>
+<ol>
+<li>Preview just the first record<br><code>head -n 1 jobs.txt</code></li>
+<li>See the beginning of both snapshots with filename headings<br><code>head -n 1 before.txt after.txt</code></li>
+<li>Suppress headings when combining previews<br><code>head -q -n 1 before.txt after.txt</code></li>
+<li>Read a short byte prefix, which can end mid-line<br><code>head -c 6 jobs.txt</code></li>
+<li>Drop the final row without changing the file (GNU)<br><code>head -n -1 jobs.txt</code></li>
+</ol>
+<h3>More <code>tail</code> examples</h3>
+<ol>
+<li>Read only the last record<br><code>tail -n 1 jobs.txt</code></li>
+<li>Start at record three and keep everything after it<br><code>tail -n +3 jobs.txt</code></li>
+<li>See the last line of both snapshots with filename headings<br><code>tail -n 1 before.txt after.txt</code></li>
+<li>Inspect a short suffix including the final newline<br><code>tail -c 5 jobs.txt</code></li>
+<li>Watch a scratch file for new lines; append from another terminal and stop with Ctrl+C<br><code>tail -n 0 -F jobs.txt</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="wc">
 <h2 id="wc"><code>wc</code></h2>
@@ -67,6 +107,14 @@ tail -n 2 jobs.txt
 wc -w -c jobs.txt
 </code></pre>
 <p>The first command prints <code>4</code> without a filename. <code>-l</code> counts newline characters, so it does not count an unterminated final record. <code>-c</code> counts bytes, not characters; use <code>-m</code> for characters.</p>
+<h3>More examples</h3>
+<ol>
+<li>Count failed records separate from the total<br><code>grep -F ',error,' jobs.txt | wc -l</code></li>
+<li>Compare line counts and see a combined total<br><code>wc -l before.txt after.txt</code></li>
+<li>Count characters rather than encoded bytes<br><code>wc -m &lt; jobs.txt</code></li>
+<li>Report the longest displayed line length (GNU)<br><code>wc -L jobs.txt</code></li>
+<li>See why a final newline matters: this reports zero lines<br><code>printf '%s' 'unfinished' | wc -l</code></li>
+</ol>
 </section>
 <footer class="footer">
 <a href="index.html">Text processing and transformation</a> <a href="transform-and-compose.html">Next: Transform streams and pass them on</a>

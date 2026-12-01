@@ -38,6 +38,14 @@
 <pre tabindex="0"><code class="language-bash">LC_ALL=C sort -t, -k3,3n jobs.txt
 </code></pre>
 <p>Sorts numerically on the duration field, so 7 comes before 12. The two bounds in <code>-k3,3n</code> restrict the key to field three; <code>LC_ALL=C</code> also makes text collation predictable.</p>
+<h3>More examples</h3>
+<ol>
+<li>Order by job, then by duration within each job<br><code>LC_ALL=C sort -t, -k1,1 -k3,3n jobs.txt</code></li>
+<li>Put the slowest durations first<br><code>sort -t, -k3,3nr jobs.txt</code></li>
+<li>Preserve input order for rows with the same status<br><code>LC_ALL=C sort -s -t, -k2,2 jobs.txt</code></li>
+<li>Check a sorted snapshot rather than rewriting it<br><code>LC_ALL=C sort -c before.txt</code></li>
+<li>Sort and remove duplicate status values<br><code>cut -d, -f2 jobs.txt | LC_ALL=C sort -u</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="uniq">
 <h2 id="uniq"><code>uniq</code></h2>
@@ -45,6 +53,14 @@
 <pre tabindex="0"><code class="language-bash">cut -d, -f2 jobs.txt | LC_ALL=C sort | uniq -c
 </code></pre>
 <p>Shows two <code>error</code> and two <code>ok</code> records. Remove sort and you count consecutive runs, not all occurrences of a value.</p>
+<h3>More examples</h3>
+<ol>
+<li>Collapse adjacent duplicates without sorting<br><code>printf 'api\napi\nworker\napi\n' | uniq</code></li>
+<li>Report only names that occur more than once<br><code>cut -d, -f1 jobs.txt | LC_ALL=C sort | uniq -d</code></li>
+<li>Report only names that occur exactly once<br><code>cut -d, -f1 jobs.txt | LC_ALL=C sort | uniq -u</code></li>
+<li>Ignore the first field when comparing adjacent records<br><code>printf 'api ok\nworker ok\n' | uniq -f 1</code></li>
+<li>Treat case differences as equivalent for adjacent lines<br><code>printf 'API\napi\n' | uniq -i</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="diff">
 <h2 id="diff"><code>diff</code></h2>
@@ -52,6 +68,14 @@
 <pre tabindex="0"><code class="language-bash">diff -u before.txt after.txt
 </code></pre>
 <p>The unified diff shows the removed <code>worker</code> and added <code>web</code> lines with surrounding context. Exit 1 means the files differ; exit 2 on GNU diff means trouble.</p>
+<h3>More examples</h3>
+<ol>
+<li>Compare the snapshots side by side<br><code>diff -y before.txt after.txt</code></li>
+<li>Check equality without printing a patch; exit 1 means different<br><code>diff -q before.txt after.txt</code></li>
+<li>Remove context when you only need the changed lines<br><code>diff -U 0 before.txt after.txt</code></li>
+<li>Ignore runs of spaces when comparing content<br><code>diff -b &lt;(printf 'api  ok\n') &lt;(printf 'api ok\n')</code></li>
+<li>Compare projections without touching either input<br><code>diff -u &lt;(cut -d, -f1 jobs.txt | sort -u) before.txt</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="comm">
 <h2 id="comm"><code>comm</code></h2>
@@ -59,6 +83,14 @@
 <pre tabindex="0"><code class="language-bash">LC_ALL=C comm -23 before.txt after.txt
 </code></pre>
 <p>Suppresses column two (only in the second file) and column three (common lines), leaving <code>worker</code>. Both inputs must be sorted with the same collation as comm.</p>
+<h3>More examples</h3>
+<ol>
+<li>Print only the names that survived in both snapshots<br><code>LC_ALL=C comm -12 before.txt after.txt</code></li>
+<li>Print names added to the second snapshot<br><code>LC_ALL=C comm -13 before.txt after.txt</code></li>
+<li>Print the full three-column comparison<br><code>LC_ALL=C comm before.txt after.txt</code></li>
+<li>Reject inputs that are not sorted<br><code>LC_ALL=C comm --check-order &lt;(printf 'worker\napi\n') after.txt</code></li>
+<li>Replace the default column separator with a visible one<br><code>LC_ALL=C comm --output-delimiter=' | ' before.txt after.txt</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="paste">
 <h2 id="paste"><code>paste</code></h2>
@@ -66,6 +98,14 @@
 <pre tabindex="0"><code class="language-bash">paste -d, before.txt after.txt
 </code></pre>
 <p>Pairs rows by position, producing <code>api,api</code> and <code>worker,web</code>. It does not match on keys or check that the rows refer to the same entity.</p>
+<h3>More examples</h3>
+<ol>
+<li>Pair rows with a tab between them<br><code>paste before.txt after.txt</code></li>
+<li>Flatten one snapshot to a comma-separated line<br><code>paste -s -d, before.txt</code></li>
+<li>Fill the missing partner with an empty field when lengths differ<br><code>paste -d, before.txt jobs.txt</code></li>
+<li>Use labels from stdin and values from a file<br><code>printf 'old\nnew\n' | paste -d: - before.txt</code></li>
+<li>Cycle through two delimiters across three inputs<br><code>paste -d ',:' before.txt after.txt before.txt</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="column">
 <h2 id="column"><code>column</code></h2>
@@ -73,6 +113,14 @@
 <pre tabindex="0"><code class="language-bash">column -t -s , jobs.txt
 </code></pre>
 <p>The util-linux command aligns the three fields for a human reader. Keep the original delimiter-separated stream if a later command needs to process it.</p>
+<h3>More examples</h3>
+<ol>
+<li>Make tabs into visibly aligned columns<br><code>paste before.txt after.txt | column -t -s $'\t'</code></li>
+<li>Align just the status and duration projection<br><code>cut -d, -f2,3 jobs.txt | column -t -s ,</code></li>
+<li>Fill down the screen before moving across<br><code>cut -d, -f1 jobs.txt | column -c 40</code></li>
+<li>Fill across rows first for a compact list<br><code>cut -d, -f1 jobs.txt | column -x -c 40</code></li>
+<li>Render a header and rows together<br><code>{ printf 'JOB,STATUS,MS\n'; cat jobs.txt; } | column -t -s ,</code></li>
+</ol>
 </section>
 <footer class="footer">
 <a href="transform-and-compose.html">Previous: Transform streams and pass them on</a> <a href="index.html">Text processing and transformation</a>

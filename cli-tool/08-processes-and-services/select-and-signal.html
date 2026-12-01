@@ -37,6 +37,14 @@
 pgrep -a -P "$$"
 </code></pre>
 <p>Shows your shell and asks for its immediate children. No output is normal when the shell has no background work; exit 1 means no match.</p>
+<h3>More examples</h3>
+<ol>
+<li>Find child PIDs without showing their command text<br><code>pgrep -P "$$"</code></li>
+<li>Show the names of processes owned by your account<br><code>pgrep -l -u "$(id -u)" .</code></li>
+<li>Select only processes with the current shell’s exact name<br><code>pgrep -ax "$(ps -p "$$" -o comm=)"</code></li>
+<li>Find a scratch child and show its full arguments<br><code>(sleep 2 &amp; pgrep -a -P "$BASHPID" -x sleep; wait "$!")</code></li>
+<li>Count how many processes match a name rather than signaling them<br><code>pgrep -c -x sleep</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="kill">
 <h2 id="kill"><code>kill</code></h2>
@@ -44,6 +52,14 @@ pgrep -a -P "$$"
 <pre tabindex="0"><code class="language-bash">(sleep 30 &amp; child=$!; kill -TERM "$child"; wait "$child")
 </code></pre>
 <p>Signals only the newly started child, then waits for it to exit. The shell can print <code>Terminated</code>, and wait returning nonzero is expected for a process ended by a signal. Start with TERM so a program has a chance to clean up.</p>
+<h3>More examples</h3>
+<ol>
+<li>List recognized signal names without touching any process<br><code>kill -l</code></li>
+<li>Translate signal number 15 into its name<br><code>kill -l 15</code></li>
+<li>Check whether a known child is present and signalable without delivering a signal<br><code>(sleep 1 &amp; child=$!; kill -0 "$child"; wait "$child")</code></li>
+<li>Pause and resume only the scratch child<br><code>(sleep 2 &amp; child=$!; kill -STOP "$child"; kill -CONT "$child"; wait "$child")</code></li>
+<li>Handle USR1 with a trap in a disposable Bash subshell<br><code>(trap 'printf "received USR1\n"' USR1; kill -USR1 "$BASHPID")</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="pkill">
 <h2 id="pkill"><code>pkill</code></h2>
@@ -57,6 +73,14 @@ pgrep -a -P "$$"
 )
 </code></pre>
 <p><code>-P</code> restricts the selection to children of the live Bash subshell, and <code>-x</code> requires an exact process name. Avoid broad patterns that can match unrelated processes.</p>
+<h3>More examples</h3>
+<ol>
+<li>Use the default TERM on an exact-name child of the scratch subshell<br><code>(sleep 3 &amp; child=$!; pkill -P "$BASHPID" -x sleep; wait "$child")</code></li>
+<li>Probe matching children without delivering a signal<br><code>(sleep 1 &amp; child=$!; pkill -0 -P "$BASHPID" -x sleep &amp;&amp; printf 'matched\n'; wait "$child")</code></li>
+<li>Stop then resume just the scratch subshell’s sleep child<br><code>(sleep 2 &amp; child=$!; pkill -STOP -P "$BASHPID" -x sleep; pkill -CONT -P "$BASHPID" -x sleep; wait "$child")</code></li>
+<li>Match the entire command line, restricted to the lab parent<br><code>(sleep 3 &amp; child=$!; pkill -TERM -P "$BASHPID" -fx 'sleep 3'; wait "$child")</code></li>
+<li>Count how many scratch children matched and were signaled<br><code>(sleep 3 &amp; sleep 3 &amp; pkill -c -TERM -P "$BASHPID" -x sleep; wait)</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="timeout">
 <h2 id="timeout"><code>timeout</code></h2>
@@ -64,6 +88,14 @@ pgrep -a -P "$$"
 <pre tabindex="0"><code class="language-bash">timeout 1s sleep 5
 </code></pre>
 <p>GNU timeout sends TERM at one second and normally exits 124 for the timeout. This is not automatically a hard limit: a command can ignore TERM. <code>--kill-after</code> is an escalation option, not a substitute for cleanup.</p>
+<h3>More examples</h3>
+<ol>
+<li>Leave enough time for a normal successful exit<br><code>timeout 2s sleep 0.1</code></li>
+<li>Read the timeout status of 124 after an expired command<br><code>(timeout 0.2s sleep 2; printf 'status=%s\n' "$?")</code></li>
+<li>Ask for INT instead of the default TERM<br><code>timeout --signal=INT 0.2s sleep 2</code></li>
+<li>Show when the timeout wrapper sends its signal<br><code>timeout --verbose 0.2s sleep 2</code></li>
+<li>Add a deadline for stopping a scratch command that ignores TERM<br><code>timeout --kill-after=1s 1s bash -c 'trap "" TERM; exec sleep 5'</code></li>
+</ol>
 </section>
 <footer class="footer">
 <a href="systemd-and-scheduling.html">Previous: Read service state and schedule work</a> <a href="index.html">Process management and system services</a> <a href="priorities-affinity-and-sessions.html">Next: Manage scheduling, sessions, and locks</a>

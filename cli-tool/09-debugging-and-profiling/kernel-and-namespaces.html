@@ -37,6 +37,14 @@
 <pre tabindex="0"><code class="language-bash">(set -o pipefail; dmesg --level=err,warn | tail -n 20)
 </code></pre>
 <p>Shows the last matching warning and error messages when readable; access may be restricted. The ring buffer can wrap, so absence of a message is not proof that an event never happened.</p>
+<h3>More examples</h3>
+<ol>
+<li>Read kernel timestamps in an ISO-like format<br><code>dmesg --time-format iso | tail -n 15</code></li>
+<li>Show kernel-facility messages rather than other facilities<br><code>dmesg --facility kern | tail -n 15</code></li>
+<li>Select errors and all higher priorities<br><code>dmesg --level=err+ | tail -n 15</code></li>
+<li>Show monotonic time differences between adjacent messages<br><code>dmesg --show-delta | tail -n 15</code></li>
+<li>Observe kernel messages for a bounded interval in an authorized VM<br><code>sudo timeout 5s dmesg --follow-new</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="sysctl">
 <h2 id="sysctl"><code>sysctl</code></h2>
@@ -44,6 +52,14 @@
 <pre tabindex="0"><code class="language-bash">sysctl vm.swappiness
 </code></pre>
 <p>Displays the current value without modifying it. The value influences page reclaim decisions; it is not a percentage of RAM at which the machine starts swapping.</p>
+<h3>More examples</h3>
+<ol>
+<li>Read the numeric setting without printing its name<br><code>sysctl -n vm.swappiness</code></li>
+<li>Read multiple keys in one call<br><code>sysctl kernel.hostname kernel.osrelease</code></li>
+<li>Inspect the system’s PID ceiling without changing it<br><code>sysctl kernel.pid_max</code></li>
+<li>Read how the host handles IPv4 forwarding without changing it<br><code>sysctl net.ipv4.ip_forward</code></li>
+<li>Show a set of related VM settings on their own<br><code>sysctl vm.dirty_ratio vm.dirty_background_ratio</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="lsns">
 <h2 id="lsns"><code>lsns</code></h2>
@@ -51,6 +67,14 @@
 <pre tabindex="0"><code class="language-bash">lsns -p "$$"
 </code></pre>
 <p>Shows namespace types and identifiers for the shell when available. A restricted container might show fewer entries than the host.</p>
+<h3>More examples</h3>
+<ol>
+<li>Show mount namespaces visible to the caller<br><code>lsns -t mnt</code></li>
+<li>Show network namespaces and the number of processes in each<br><code>lsns -t net -o NS,TYPE,NPROCS,PID,COMMAND</code></li>
+<li>Display user namespaces only<br><code>lsns -t user</code></li>
+<li>Print just the namespace identifiers and types of this shell<br><code>lsns -n -p "$$" -o NS,TYPE</code></li>
+<li>Emit namespace information about the shell as JSON<br><code>lsns -J -p "$$"</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="nsenter">
 <h2 id="nsenter"><code>nsenter</code></h2>
@@ -58,6 +82,14 @@
 <pre tabindex="0"><code class="language-bash">sudo nsenter --target "$$" --mount -- findmnt -T /
 </code></pre>
 <p>On an authorized VM, uses the current shell as a known target and asks what mount contains <code>/</code>. Enter only the requested mount namespace; this example inspects it without editing mounts.</p>
+<h3>More examples</h3>
+<ol>
+<li>Run a read-only mount listing in the lab shell’s mount namespace<br><code>sudo nsenter -t "$$" -m -- findmnt -T /</code></li>
+<li>Read loopback addresses from the lab shell’s network namespace<br><code>sudo nsenter -t "$$" -n -- ip addr show dev lo</code></li>
+<li>Inspect the lab shell’s IPC namespace identifier<br><code>sudo nsenter -t "$$" -i -- readlink /proc/self/ns/ipc</code></li>
+<li>Enter just the UTS namespace to read its hostname<br><code>sudo nsenter -t "$$" -u -- hostname</code></li>
+<li>Check the PID namespace with a short command<br><code>sudo nsenter -t "$$" -p -- readlink /proc/self/ns/pid</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="unshare">
 <h2 id="unshare"><code>unshare</code></h2>
@@ -66,6 +98,14 @@
 unshare --user --map-root-user sh -c 'id; readlink /proc/self/ns/user'
 </code></pre>
 <p>Compare the namespace IDs. The inner command may report UID 0 because your UID is mapped to 0 inside the new namespace, not because you became host root. Some distributions or containers block unprivileged user namespaces.</p>
+<h3>More examples</h3>
+<ol>
+<li>Create only a user namespace and print the mapped lab identity<br><code>unshare --user --map-root-user id</code></li>
+<li>Compare mount namespace IDs without adding mounts<br><code>unshare --user --map-root-user --mount readlink /proc/self/ns/mnt</code></li>
+<li>Inspect loopback in a private network namespace without changing link state<br><code>unshare --user --map-root-user --net ip link show</code></li>
+<li>Read the hostname in a new UTS namespace without changing it<br><code>unshare --user --map-root-user --uts hostname</code></li>
+<li>Give the child a new PID namespace and a matching proc mount<br><code>unshare --user --map-root-user --pid --fork --mount-proc sh -c 'printf "pid=%s\n" "$$"'</code></li>
+</ol>
 </section>
 <footer class="footer">
 <a href="memory-elf-and-bytes.html">Previous: Inspect memory maps, executables, and raw bytes</a> <a href="index.html">Low-level debugging and profiling</a>

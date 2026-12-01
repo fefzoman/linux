@@ -38,6 +38,14 @@ dust -d 1 project
 </code></pre>
 <p>dust adds bars to show which entries account for more of the tree&#x27;s usage. du gives a plain summary and is commonly present when the visual display tool is not.</p>
 <p><a href="https://github.com/bootandy/dust">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Show apparent rather than allocated size<br><code>dust -s project</code></li>
+<li>Keep only the top few entries in the display<br><code>dust -n 3 .</code></li>
+<li>Reverse the tree direction for top-down reading<br><code>dust -r project</code></li>
+<li>Omit colors when saving the report<br><code>dust -c project &gt; dust-report.txt</code></li>
+<li>Report file counts rather than bytes<br><code>dust -f project</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="duf">
 <h2 id="duf"><code>duf</code></h2>
@@ -47,6 +55,14 @@ duf /
 </code></pre>
 <p>Compare the capacity and available space for the root mount. duf adds formatted usage bars and groups mounts in broader views. Use df for traditional output and availability.</p>
 <p><a href="https://github.com/muesli/duf">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Read every visible filesystem group rather than just a named path<br><code>duf</code></li>
+<li>List just local storage, excluding network and special groups<br><code>duf --only local</code></li>
+<li>Order the report by usage<br><code>duf --sort usage</code></li>
+<li>Show only the mount point, capacity and free fields<br><code>duf --output mountpoint,size,avail /</code></li>
+<li>Output the root filesystem’s capacity as JSON<br><code>duf --json /</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="btop-to-top">
 <h2 id="btop-to-top"><code>btop</code></h2>
@@ -56,6 +72,14 @@ btop
 </code></pre>
 <p>top in batch mode gives a snapshot; btop draws live CPU, memory, and other panels so you can compare them as they change. Press <code>q</code> to quit btop. Plain top also offers a live view.</p>
 <p><a href="https://github.com/aristocratos/btop">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Enable a timing overlay to check how long data sampling takes; press q to exit<br><code>btop --debug</code></li>
+<li>Reduce terminal color requirements<br><code>btop --low-color</code></li>
+<li>Use the short TTY switch for a plain display<br><code>btop -t</code></li>
+<li>Launch with a different built-in panel layout<br><code>btop --preset 1</code></li>
+<li>Start with the process list filtered to names containing bash (recent releases)<br><code>btop --filter bash</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="procs">
 <h2 id="procs"><code>procs</code></h2>
@@ -65,6 +89,14 @@ procs "$$"
 </code></pre>
 <p>With default settings, a numeric procs query matches a PID exactly and displays a readable set of columns. Use <code>ps -o</code> when a script needs to specify its output fields explicitly.</p>
 <p><a href="https://github.com/dalance/procs">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Display parent and child relationships<br><code>procs --tree</code></li>
+<li>Find processes by matching a case-insensitive command string<br><code>procs --color disable bash</code></li>
+<li>Sort by increasing PID with an explicitly named field<br><code>procs --sorta pid</code></li>
+<li>Sort by descending resident memory<br><code>procs --sortd rss</code></li>
+<li>Watch the process report at two-second intervals; press q to exit<br><code>procs --watch-interval 2</code></li>
+</ol>
 </section>
 <footer class="footer">
 <a href="search-and-navigation.html">Previous: Search, read, and navigate</a> <a href="index.html">Modern alternatives to traditional utilities</a> <a href="requests-and-diffs.html">Next: Read an API response or a code diff</a>

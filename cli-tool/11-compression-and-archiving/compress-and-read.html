@@ -39,6 +39,22 @@
   gunzip -c daily.gz
 </code></pre>
 <p>Both <code>-c</code> options send output to stdout, leaving the input paths in place. Expect the recovered <code>status=ok</code> line. Without <code>-c</code>, common invocations replace the source file.</p>
+<h3>More <code>gzip</code> examples</h3>
+<ol>
+<li>Choose faster compression while keeping the original<br><code>gzip -1 -c reports/daily.txt &gt; daily-fast.gz</code></li>
+<li>Suppress stored original filename and timestamp metadata<br><code>gzip -n -c reports/weekly.txt &gt; weekly-stable.gz</code></li>
+<li>Ask for higher compression without replacing the source<br><code>gzip -9 -c reports/weekly.txt &gt; weekly-max.gz</code></li>
+<li>Check integrity before using a compressed file<br><code>gzip -t daily.gz</code></li>
+<li>See stored sizes and ratio; the header is not a full integrity check<br><code>gzip -l daily.gz</code></li>
+</ol>
+<h3>More <code>gunzip</code> examples</h3>
+<ol>
+<li>Read compressed bytes from stdin and print the decompressed data<br><code>gunzip -c &lt; daily.gz</code></li>
+<li>Compare decompressed bytes with the original fixture<br><code>(set -o pipefail; gunzip -c daily.gz | cmp reports/daily.txt -)</code></li>
+<li>Save the plain data to a new scratch file<br><code>gunzip -c daily.gz &gt; daily-restored.txt</code></li>
+<li>Validate the archive without writing plain data<br><code>gunzip -t daily.gz</code></li>
+<li>Display archive size information without unpacking<br><code>gunzip -l daily.gz</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="zstd">
 <h2 id="zstd"><code>zstd</code></h2>
@@ -47,6 +63,14 @@
   zstd -q -d -c daily.zst
 </code></pre>
 <p>Makes a Zstandard stream, then prints the original line. Use data representative of your workload to assess speed and ratio; a one-line file mostly measures format overhead.</p>
+<h3>More examples</h3>
+<ol>
+<li>Create a quick compressed copy<br><code>zstd -1 -q -c reports/daily.txt &gt; fast.zst</code></li>
+<li>Compare higher compression on the same input<br><code>zstd -10 -q -c reports/daily.txt &gt; compact.zst</code></li>
+<li>Verify a compressed stream without extracting it<br><code>zstd -t daily.zst</code></li>
+<li>List frame metadata to see whether the uncompressed size was recorded<br><code>zstd -l daily.zst</code></li>
+<li>Verify that decompressed bytes match the source<br><code>(set -o pipefail; zstd -dc daily.zst | cmp reports/daily.txt -)</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="xz">
 <h2 id="xz"><code>xz</code></h2>
@@ -55,6 +79,14 @@
   xz -dc daily.xz
 </code></pre>
 <p>Recovers the original line. Higher compression settings can cost CPU time and memory; this fixture uses the defaults and keeps the input file.</p>
+<h3>More examples</h3>
+<ol>
+<li>Write a quick compressed copy<br><code>xz -0 -c reports/daily.txt &gt; fast.xz</code></li>
+<li>Choose the integrity check type when producing a compressed stream<br><code>xz --check=crc32 -c reports/daily.txt &gt; crc32.xz</code></li>
+<li>Verify a saved stream without extracting it<br><code>xz -t daily.xz</code></li>
+<li>Read compression ratio and check type from the stream<br><code>xz -l daily.xz</code></li>
+<li>Use machine-readable fields for a script<br><code>xz --robot -l daily.xz</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="pigz">
 <h2 id="pigz"><code>pigz</code></h2>
@@ -63,6 +95,14 @@
   gzip -t weekly-pigz.gz
 </code></pre>
 <p>Allows two compression threads and verifies the result with GNU gzip. An input this small will not demonstrate a speedup; parallel compression is useful on larger inputs.</p>
+<h3>More examples</h3>
+<ol>
+<li>Limit the compressor to one worker to compare resource use<br><code>pigz -p 1 -c reports/weekly.txt &gt; weekly-single.gz</code></li>
+<li>Use a fast compression level and preserve the original<br><code>pigz -1 -c reports/weekly.txt &gt; weekly-fast.gz</code></li>
+<li>Print decompressed text without removing the compressed file<br><code>pigz -dc weekly-pigz.gz</code></li>
+<li>Check archive integrity before decompressing<br><code>pigz -t weekly-pigz.gz</code></li>
+<li>Print original and compressed sizes when reading metadata<br><code>pigz -l weekly-pigz.gz</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="zcat">
 <h2 id="zcat"><code>zcat</code></h2>
@@ -71,6 +111,14 @@
   zcat daily-view.gz
 </code></pre>
 <p>Prints <code>status=ok</code> without creating another uncompressed file. This is GNU zcat&#x27;s gzip example; <code>xzcat</code> and <code>zstdcat</code> are for other formats.</p>
+<h3>More examples</h3>
+<ol>
+<li>Include a diagnostic about the compressed file alongside the decoded output<br><code>zcat -v daily-view.gz</code></li>
+<li>Read gzip bytes from stdin<br><code>gzip -c reports/weekly.txt | zcat</code></li>
+<li>Concatenate two gzip inputs as plain text<br><code>gzip -c reports/weekly.txt &gt; weekly-view.gz &amp;&amp; zcat daily-view.gz weekly-view.gz</code></li>
+<li>Count decompressed bytes rather than archive bytes<br><code>(set -o pipefail; zcat daily-view.gz | wc -c)</code></li>
+<li>Send the decompressed data to an exact comparison<br><code>(set -o pipefail; zcat daily-view.gz | cmp reports/daily.txt -)</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="zgrep">
 <h2 id="zgrep"><code>zgrep</code></h2>
@@ -79,6 +127,14 @@
   zgrep -n -F 'warning' weekly-search.gz
 </code></pre>
 <p>Returns the matching line and its line number in the decompressed stream. The compressed input is not modified. Some grep options, such as recursive traversal, are not supported by zgrep.</p>
+<h3>More examples</h3>
+<ol>
+<li>Match the complete warning line rather than a substring<br><code>zgrep -Fx 'status=warning' weekly-search.gz</code></li>
+<li>Use case-insensitive matching without extracting the file<br><code>zgrep -iF 'WARNING' weekly-search.gz</code></li>
+<li>Count matches without printing the matching lines<br><code>zgrep -cF 'warning' weekly-search.gz</code></li>
+<li>List matching archive names when checking several logs<br><code>gzip -c reports/daily.txt &gt; daily-search.gz &amp;&amp; zgrep -lF 'warning' daily-search.gz weekly-search.gz</code></li>
+<li>Check existence by exit status; status 1 is no match<br><code>(zgrep -qF 'warning' weekly-search.gz; printf 'status=%s\n' "$?")</code></li>
+</ol>
 </section>
 <footer class="footer">
 <a href="package-and-extract.html">Previous: Package paths and inspect the archive</a> <a href="index.html">Compression and archiving</a>

@@ -36,6 +36,14 @@
 <pre tabindex="0"><code class="language-bash">ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost 'id'
 </code></pre>
 <p>With local SSH configured and your key authorized, this prints the remote process identity. A host-key mismatch, refusal, and authentication failure are different problems. Verify a new host key through a trusted channel.</p>
+<h3>More examples</h3>
+<ol>
+<li>Inspect the resolved client configuration without making a connection<br><code>ssh -G localhost</code></li>
+<li>Run a harmless remote command on the authorized loopback server<br><code>ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost 'uname -s'</code></li>
+<li>Print connection diagnostics without relaxing host-key verification<br><code>ssh -v -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost 'true'</code></li>
+<li>Avoid allocating a terminal for a command whose output goes to a file<br><code>ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost 'id' &gt; ssh-identity.txt</code></li>
+<li>Explicitly disable authentication-agent forwarding to the lab server<br><code>ssh -a -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost 'pwd'</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="scp-sftp">
 <h2 id="scp-sftp"><code>scp / sftp</code></h2>
@@ -44,6 +52,22 @@
 sftp -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost
 </code></pre>
 <p>With your lab server running, scp downloads the hostname file to a scratch path; it can overwrite that local name. At the sftp prompt, try <code>pwd</code> for the remote path and <code>lpwd</code> for the local path, then <code>quit</code>.</p>
+<h3>More <code>scp</code> examples</h3>
+<ol>
+<li>Copy from the same server while selecting SSH port 22 explicitly with uppercase -P<br><code>scp -P 22 -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost:/etc/hostname ./port22-hostname.txt</code></li>
+<li>Preserve timestamps and mode when creating a distinct scratch copy<br><code>scp -p -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost:/etc/hostname ./preserved-hostname.txt</code></li>
+<li>Suppress progress while testing a small download<br><code>scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost:/etc/hostname ./quiet-hostname.txt</code></li>
+<li>Limit transfer bandwidth in Kbit/s<br><code>scp -l 128 -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost:/etc/hostname ./limited-hostname.txt</code></li>
+<li>Print verbose connection information to diagnose a failed copy<br><code>scp -v -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost:/etc/hostname ./verbose-hostname.txt</code></li>
+</ol>
+<h3>More <code>sftp</code> examples</h3>
+<ol>
+<li>Print the remote working directory and disconnect<br><code>printf 'pwd\nbye\n' | sftp -b - -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost</code></li>
+<li>Print the local client’s directory separately from the remote path<br><code>printf 'lpwd\nbye\n' | sftp -b - -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost</code></li>
+<li>List one readable file without downloading it<br><code>printf 'ls -l /etc/hostname\nbye\n' | sftp -b - -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost</code></li>
+<li>Download to a distinct scratch name in batch mode<br><code>printf 'get /etc/hostname sftp-hostname.txt\nbye\n' | sftp -b - -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost</code></li>
+<li>Show connection diagnostics while doing a read-only check<br><code>printf 'pwd\nbye\n' | sftp -v -b - -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="ssh-keygen">
 <h2 id="ssh-keygen"><code>ssh-keygen</code></h2>
@@ -52,6 +76,14 @@ sftp -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost
   ssh-keygen -lf ./lab_ed25519.pub
 </code></pre>
 <p>Generates a private key and a <code>.pub</code> file, then prints the public fingerprint. This unencrypted key is only a throwaway fixture; use a passphrase for keys you keep and never share the private file.</p>
+<h3>More examples</h3>
+<ol>
+<li>Print the public-key fingerprint using SHA-256<br><code>ssh-keygen -E sha256 -lf ./lab_ed25519.pub</code></li>
+<li>Draw the visual fingerprint used for comparison<br><code>ssh-keygen -lvf ./lab_ed25519.pub</code></li>
+<li>Derive the public part from the existing lab private key<br><code>ssh-keygen -y -f ./lab_ed25519</code></li>
+<li>Render the public key in RFC 4716 format<br><code>ssh-keygen -e -m RFC4716 -f ./lab_ed25519.pub</code></li>
+<li>Search the existing known-hosts file without editing it<br><code>ssh-keygen -F localhost</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="ssh-agent">
 <h2 id="ssh-agent"><code>ssh-agent</code></h2>
@@ -60,6 +92,14 @@ sftp -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost
   ssh-agent bash -c 'ssh-add ./agent_ed25519 &amp;&amp; ssh-add -l'
 </code></pre>
 <p>Lists the fingerprint of the key in this dedicated agent. The agent exits with the command; your interactive shell&#x27;s agent is unchanged. Do not add the throwaway key to authorized hosts.</p>
+<h3>More examples</h3>
+<ol>
+<li>Run a child command with its own agent and show just the agent PID<br><code>ssh-agent sh -c 'printf "agent PID: %s\n" "$SSH_AGENT_PID"'</code></li>
+<li>Add the scratch key with a one-minute lifetime in an isolated agent<br><code>ssh-agent -t 60 sh -c 'ssh-add ./agent_ed25519 &amp;&amp; ssh-add -l'</code></li>
+<li>Compare the empty agent with one that has loaded the scratch key<br><code>ssh-agent sh -c 'ssh-add -l; ssh-add ./agent_ed25519 &amp;&amp; ssh-add -l'</code></li>
+<li>Print just the loaded public part from the isolated lab agent<br><code>ssh-agent sh -c 'ssh-add ./agent_ed25519 &amp;&amp; ssh-add -L'</code></li>
+<li>Remove all keys from the disposable agent, not your login agent<br><code>ssh-agent sh -c 'ssh-add ./agent_ed25519 &amp;&amp; ssh-add -D &amp;&amp; { ssh-add -l; test "$?" -eq 1; }'</code></li>
+</ol>
 </section>
 <footer class="footer">
 <a href="identity-and-access.html">Previous: Inspect identity and adjust scratch-file access</a> <a href="index.html">Security, permissions, and authentication</a> <a href="integrity-and-audit.html">Next: Verify content and read auditing state</a>

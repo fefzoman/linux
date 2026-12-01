@@ -37,6 +37,15 @@
 <pre tabindex="0"><code class="language-bash">sudo tcpdump -i lo -nn -c 6 'tcp port 8765'
 </code></pre>
 <p>Stops after six matching packets; use Ctrl+C if no traffic arrives. Compare flags and source/destination ports with the HTTP request. The filter limits what you collect; never capture traffic you are not authorized to inspect.</p>
+<p>For the save example, make a fresh HTTP request in the second terminal during the capture. The timeout can end the capture before the packet limit; the file still contains any packets already written. The <code>tshark</code> examples reuse this scratch capture.</p>
+<h3>More examples</h3>
+<ol>
+<li>List capture interfaces before selecting one<br><code>sudo tcpdump -D</code></li>
+<li>Show precise timestamps on a bounded capture<br><code>sudo timeout 15s tcpdump -i lo -nn -tttt -c 6 'tcp port 8765'</code></li>
+<li>Save a small loopback capture in the lab directory<br><code>sudo timeout 15s tcpdump -i lo -nn -c 16 -w - 'tcp port 8765' &gt; lab-http.pcap</code></li>
+<li>Read the saved capture without opening a live interface<br><code>tcpdump -nn -r lab-http.pcap</code></li>
+<li>Show only traffic toward the lab server in the saved capture<br><code>tcpdump -nn -r lab-http.pcap 'tcp dst port 8765'</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="tshark">
 <h2 id="tshark"><code>tshark</code></h2>
@@ -45,6 +54,14 @@
 </code></pre>
 <p>Needs live-capture permission. Issue an HTTP request within 15 seconds. <code>-f</code> selects packets for capture; <code>-Y</code> filters decoded output; <code>-d</code> makes the nonstandard port decode as HTTP.</p>
 <p><a href="https://www.wireshark.org/docs/man-pages/tshark.html">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>List interface names instead of guessing a capture device<br><code>tshark -D</code></li>
+<li>Read the capture created by tcpdump and decode the lab port as HTTP<br><code>tshark -r lab-http.pcap -d tcp.port==8765,http -Y http</code></li>
+<li>Extract frame and port columns from the saved capture<br><code>tshark -r lab-http.pcap -Y tcp -T fields -e frame.number -e tcp.srcport -e tcp.dstport</code></li>
+<li>Print status codes rather than request frames<br><code>tshark -r lab-http.pcap -d tcp.port==8765,http -Y http.response -T fields -e http.response.code</code></li>
+<li>Summarize TCP conversations without printing every frame<br><code>tshark -r lab-http.pcap -q -z conv,tcp</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="conntrack">
 <h2 id="conntrack"><code>conntrack</code></h2>
@@ -53,6 +70,14 @@
 </code></pre>
 <p>Lists tracked TCP flows with this original destination port, if the kernel is tracking them. Compare it with <code>ss</code>: socket state and netfilter connection state are different views.</p>
 <p><a href="https://netfilter.org/projects/conntrack-tools/conntrack-manpage.html">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Count currently tracked entries without printing flows<br><code>sudo conntrack -C</code></li>
+<li>Display the kernel’s connection-tracking counters<br><code>sudo conntrack -S</code></li>
+<li>Show IPv4 connections to the lab port with extra fields<br><code>sudo conntrack -L -f ipv4 -p tcp --dport 8765 -o extended</code></li>
+<li>Narrow the dump to flows aimed specifically at loopback<br><code>sudo conntrack -L -p tcp -d 127.0.0.1 --dport 8765</code></li>
+<li>Watch tracking events for the lab port; make a request from another terminal<br><code>sudo timeout 10s conntrack -E -p tcp --dport 8765</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="nft">
 <h2 id="nft"><code>nft</code></h2>
@@ -61,6 +86,14 @@
 </code></pre>
 <p>Read the table family, chain hook, policy, and rule order. This is a read-only listing; an empty ruleset does not tell you what filtering might exist outside this host or namespace.</p>
 <p><a href="https://netfilter.org/projects/nftables/manpage.html">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>List table names without printing their rules<br><code>sudo nft list tables</code></li>
+<li>Include rule handles in read-only output<br><code>sudo nft -a list ruleset</code></li>
+<li>Emit a JSON representation for tooling<br><code>sudo nft -j list ruleset</code></li>
+<li>List all chains so you can see their hooks and priorities<br><code>sudo nft list chains</code></li>
+<li>List defined sets separately from the rules that use them<br><code>sudo nft list sets</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="iptables">
 <h2 id="iptables"><code>iptables</code></h2>
@@ -68,6 +101,14 @@
 <pre tabindex="0"><code class="language-bash">sudo iptables -S
 </code></pre>
 <p>Lists IPv4 filter-table policies and rules without changing them. The active command may use the nft or legacy backend; <code>iptables -V</code> identifies it. Other tables and IPv6 are separate views.</p>
+<h3>More examples</h3>
+<ol>
+<li>Show just the rules and policy for INPUT<br><code>sudo iptables -t filter -S INPUT</code></li>
+<li>Print INPUT counters without resolving addresses<br><code>sudo iptables -t filter -L INPUT -nvx</code></li>
+<li>Include line numbers in the displayed INPUT rules<br><code>sudo iptables -t filter -L INPUT -n --line-numbers</code></li>
+<li>See the OUTPUT policies and rules without resetting counters<br><code>sudo iptables -t filter -S OUTPUT</code></li>
+<li>Check the NAT table separately from packet filtering<br><code>sudo iptables -t nat -S</code></li>
+</ol>
 </section>
 <footer class="footer">
 <a href="sockets-and-http.html">Previous: Connect to a local service</a> <a href="index.html">Networking and troubleshooting</a> <a href="links-throughput-and-tls.html">Next: Separate link, throughput, and TLS symptoms</a>

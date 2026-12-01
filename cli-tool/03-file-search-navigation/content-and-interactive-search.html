@@ -38,6 +38,14 @@
 </code></pre>
 <p>Shows the matching line and its path and line number. <code>-F</code> treats the pattern as literal. If an expected match is absent, check ignore rules and hidden paths before broadening the search.</p>
 <p><a href="https://github.com/BurntSushi/ripgrep/blob/master/GUIDE.md">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>List files that contain a match without printing matching text<br><code>rg -lF 'TODO:' project</code></li>
+<li>Search just JavaScript files<br><code>rg -t js -n 'console[.]log' project</code></li>
+<li>Show context around the matching line<br><code>rg -C 1 -F 'retries' project/docs/notes.txt</code></li>
+<li>Match case-insensitively and print only the matched span<br><code>rg -io 'todo' project</code></li>
+<li>List candidate files after applying ignore rules<br><code>rg --files project</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="fd">
 <h2 id="fd"><code>fd</code></h2>
@@ -46,6 +54,14 @@
 </code></pre>
 <p>Finds <code>notes.txt</code>. <code>.</code> here is a regex that matches any single character in a name. fd skips hidden and ignored paths by default; some distributions provide the executable as <code>fdfind</code>.</p>
 <p><a href="https://github.com/sharkdp/fd">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Find only directories<br><code>fd -t d . project</code></li>
+<li>Find only symlinks without following them<br><code>fd -t l . project</code></li>
+<li>Locate a filename literally instead of treating dots as regex syntax<br><code>fd -F 'start.js' project</code></li>
+<li>Find JavaScript only under the source tree<br><code>fd -e js . project/src</code></li>
+<li>Pass matched files to one line-count command<br><code>fd -t f -e txt . project -X wc -l</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="fzf">
 <h2 id="fzf"><code>fzf</code></h2>
@@ -53,6 +69,14 @@
 <pre tabindex="0"><code class="language-bash">find project -type f | fzf
 </code></pre>
 <p>Type <code>nts</code> to narrow toward <code>notes.txt</code>, Enter to print the selection, or Esc to cancel. This sample uses newline-free names; for arbitrary filenames, use <code>find -print0</code> and fzf&#x27;s <code>--read0</code> and <code>--print0</code>.</p>
+<h3>More examples</h3>
+<ol>
+<li>Start with a search already typed in; Enter selects and Esc cancels<br><code>find project -type f | fzf --query=notes</code></li>
+<li>Select multiple paths with Tab, then confirm with Enter<br><code>find project -type f | fzf --multi</code></li>
+<li>Apply a noninteractive fuzzy filter suitable for a pipeline<br><code>find project -type f | fzf --filter=start</code></li>
+<li>Place a small selector below the command instead of filling the screen<br><code>find project -type f | fzf --height=40% --layout=reverse</code></li>
+<li>Exit immediately when the initial query has just one match<br><code>find project -type f | fzf --query=start --select-1 --exit-0</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="locate">
 <h2 id="locate"><code>locate</code></h2>
@@ -60,6 +84,14 @@
 <pre tabindex="0"><code class="language-bash">locate -l 5 -- '/bin/bash'
 </code></pre>
 <p>Prints up to five indexed paths containing that substring, if the machine has a populated index. Your scratch files will not appear until indexed. Use find to check the live filesystem.</p>
+<h3>More examples</h3>
+<ol>
+<li>Find indexed paths containing a fragment irrespective of case<br><code>locate -i -l 5 bash</code></li>
+<li>Check that matches still exist on disk<br><code>locate -e -l 5 bash</code></li>
+<li>Match against the filename instead of the whole path<br><code>locate -b -l 5 '\bash'</code></li>
+<li>Print a count of indexed matches, not the paths<br><code>locate -c bash</code></li>
+<li>Print database statistics to check which index is in use<br><code>locate -S</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="ast-grep">
 <h2 id="ast-grep"><code>ast-grep</code></h2>
@@ -68,6 +100,14 @@
 </code></pre>
 <p>Matches the call even if whitespace changes, with <code>$ARG</code> standing for the argument node. Single quotes keep Bash from expanding it. This command searches without rewriting.</p>
 <p><a href="https://ast-grep.github.io/reference/cli">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Distinguish calls by receiver and method<br><code>ast-grep run --lang js --pattern 'console.log($VALUE)' project/src/start.js</code></li>
+<li>Search for the exact call argument<br><code>ast-grep run --lang js --pattern 'console.log("started")' project/src</code></li>
+<li>Match an arbitrary argument list<br><code>ast-grep run --lang js --pattern 'console.log($$$ARGS)' project/src</code></li>
+<li>Return matched source ranges as JSON<br><code>ast-grep run --lang js --pattern 'console.log($ARG)' --json=compact project/src</code></li>
+<li>Preview a rewrite; do not pass the flag that applies it<br><code>ast-grep run --lang js --pattern 'console.log($ARG)' --rewrite 'console.info($ARG)' project/src</code></li>
+</ol>
 </section>
 <footer class="footer">
 <a href="names-and-metadata.html">Previous: Walk paths and inspect files</a> <a href="index.html">File search and navigation</a>

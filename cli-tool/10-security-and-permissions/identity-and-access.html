@@ -41,6 +41,14 @@
 <pre tabindex="0"><code class="language-bash">id
 </code></pre>
 <p>Read the UID, primary GID, and supplementary groups of the current process. Group membership for a new login may differ from a shell that was already running when the account was changed.</p>
+<h3>More examples</h3>
+<ol>
+<li>Print the numeric effective user ID<br><code>id -u</code></li>
+<li>Print the account name rather than its numeric ID<br><code>id -un</code></li>
+<li>Print the effective group ID<br><code>id -g</code></li>
+<li>List the names of all groups for the current process<br><code>id -Gn</code></li>
+<li>Look up a named account and compare with the calling process<br><code>id "$(id -un)"</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="getent">
 <h2 id="getent"><code>getent</code></h2>
@@ -48,6 +56,14 @@
 <pre tabindex="0"><code class="language-bash">getent passwd "$(id -u)"
 </code></pre>
 <p>Looks up your UID through the Name Service Switch. Expect an account record, not a password hash. A user may be provided by a network directory rather than a line in <code>/etc/passwd</code>.</p>
+<h3>More examples</h3>
+<ol>
+<li>Read the name and numeric IDs from your account record<br><code>getent passwd "$(id -un)"</code></li>
+<li>Look up the group record for your primary group<br><code>getent group "$(id -g)"</code></li>
+<li>Compare the configured lookup for localhost with a DNS-only query<br><code>getent hosts localhost</code></li>
+<li>See IPv4 socket addresses that a client might use; no result is possible without a configured IPv4 interface<br><code>getent ahostsv4 localhost</code></li>
+<li>Find declared TCP service information by name and protocol<br><code>getent services ssh/tcp</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="chmod">
 <h2 id="chmod"><code>chmod</code></h2>
@@ -57,6 +73,14 @@
   stat -c '%A %a' mode-demo.txt
 </code></pre>
 <p>Expect mode <code>600</code>. Directory execute permission means traversal, which differs from executing a file. Avoid recursive permission changes as a way to fix one path.</p>
+<h3>More examples</h3>
+<ol>
+<li>Make a fresh scratch copy private with an octal mode<br><code>cp memo.txt mode-private.txt &amp;&amp; chmod 600 mode-private.txt</code></li>
+<li>Give the owner read/write and the group read-only access<br><code>cp memo.txt mode-group.txt &amp;&amp; chmod u=rw,g=r,o= mode-group.txt</code></li>
+<li>Remove write and execute bits from a fresh note<br><code>cp memo.txt mode-read.txt &amp;&amp; chmod a-wx mode-read.txt</code></li>
+<li>Copy the fixture’s mode bits to a different scratch file<br><code>touch mode-reference.txt &amp;&amp; chmod --reference=memo.txt mode-reference.txt</code></li>
+<li>Make a private directory traversable for its owner<br><code>mkdir mode-dir &amp;&amp; chmod u=rwx,go= mode-dir</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="chown">
 <h2 id="chown"><code>chown</code></h2>
@@ -66,6 +90,14 @@
   stat -c '%u:%g' owner-demo.txt
 </code></pre>
 <p>This only selects your own UID and primary group and usually leaves the existing owner unchanged. Transferring a file to a different owner normally requires authorized administrative privileges.</p>
+<h3>More examples</h3>
+<ol>
+<li>Specify only the current owner, keeping the group unchanged<br><code>cp memo.txt owned-user.txt &amp;&amp; chown -v -- "$(id -un)" owned-user.txt</code></li>
+<li>Name the owner and group by their IDs<br><code>cp memo.txt owned-numeric.txt &amp;&amp; chown -- "$(id -u):$(id -g)" owned-numeric.txt</code></li>
+<li>Apply the request only if ownership still matches your current IDs<br><code>cp memo.txt owned-conditional.txt &amp;&amp; chown --from="$(id -u):$(id -g)" -- "$(id -u):$(id -g)" owned-conditional.txt</code></li>
+<li>Take ownership metadata from a reference instead of hardcoding IDs<br><code>cp memo.txt owned-reference.txt &amp;&amp; chown --reference=memo.txt owned-reference.txt</code></li>
+<li>Select the link itself, not the file it points to<br><code>ln -s memo.txt owner-link &amp;&amp; chown -h -- "$(id -u):$(id -g)" owner-link</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="chgrp">
 <h2 id="chgrp"><code>chgrp</code></h2>
@@ -75,6 +107,14 @@
   stat -c '%G' group-demo.txt
 </code></pre>
 <p>Shows your primary group as the file&#x27;s group. An ordinary user generally can set an owned file to a group they belong to. Group ownership alone does not grant access; check mode and ACL entries.</p>
+<h3>More examples</h3>
+<ol>
+<li>Name your effective group and show the assignment<br><code>cp memo.txt grouped-name.txt &amp;&amp; chgrp -v -- "$(id -gn)" grouped-name.txt</code></li>
+<li>Use the numeric ID of your effective group<br><code>cp memo.txt grouped-id.txt &amp;&amp; chgrp -- "$(id -g)" grouped-id.txt</code></li>
+<li>Match the group of the original scratch fixture<br><code>cp memo.txt grouped-reference.txt &amp;&amp; chgrp --reference=memo.txt grouped-reference.txt</code></li>
+<li>Change the link’s group without touching its target<br><code>ln -s memo.txt group-link &amp;&amp; chgrp -h -- "$(id -g)" group-link</code></li>
+<li>Set the group once on a new scratch directory before adding files<br><code>mkdir grouped-dir &amp;&amp; chgrp -- "$(id -gn)" grouped-dir</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="getfacl-setfacl">
 <h2 id="getfacl-setfacl"><code>getfacl / setfacl</code></h2>
@@ -84,6 +124,22 @@
   getfacl acl-demo.txt
 </code></pre>
 <p>On an ACL-capable filesystem, the owning group gets read and others get no access. On files with named ACL entries, also check the ACL mask, which can limit what entries effectively grant.</p>
+<h3>More <code>getfacl</code> examples</h3>
+<ol>
+<li>Print the access ACL of the fixture<br><code>getfacl memo.txt</code></li>
+<li>See numeric IDs rather than name lookups<br><code>getfacl -n memo.txt</code></li>
+<li>Read default ACL inheritance rules from the scratch directory<br><code>getfacl -d .</code></li>
+<li>Read access ACLs on both a directory and a file<br><code>getfacl -a . memo.txt</code></li>
+<li>Omit owner and group comments for a compact comparison<br><code>getfacl -c memo.txt</code></li>
+</ol>
+<h3>More <code>setfacl</code> examples</h3>
+<ol>
+<li>Grant read permission to the owning group on a disposable copy<br><code>cp memo.txt acl-read.txt &amp;&amp; setfacl -m g::r-- acl-read.txt</code></li>
+<li>Preview an ACL edit without applying it<br><code>setfacl --test -m o::--- memo.txt</code></li>
+<li>Make new children of a scratch directory inherit a default ACL<br><code>mkdir acl-dir &amp;&amp; setfacl -d -m u::rwx,g::r-x,o::--- acl-dir</code></li>
+<li>Remove default ACL entries from the directory created above<br><code>setfacl -k acl-dir</code></li>
+<li>Remove extended access ACL entries from a disposable copy<br><code>cp memo.txt acl-base.txt &amp;&amp; setfacl -b acl-base.txt</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="getcap-setcap">
 <h2 id="getcap-setcap"><code>getcap / setcap</code></h2>
@@ -95,6 +151,23 @@
 fi
 </code></pre>
 <p>On an authorized VM with filesystem capability support, this marks only a private scratch copy of the no-op program <code>true</code>. <code>getcap</code> shows the capability, then <code>setcap -r</code> removes it; another <code>getcap</code> should print nothing. Do not execute the marked copy or set capabilities on system binaries.</p>
+<p>Use only the scratch copies of <code>/bin/true</code>. The verification examples remove the attribute even if verification fails.</p>
+<h3>More <code>getcap</code> examples</h3>
+<ol>
+<li>Check the scratch binary created above; after cleanup, expect no capability value<br><code>getcap ./cap-demo</code></li>
+<li>Include files that have no associated capability in the output<br><code>getcap -v ./cap-demo</code></li>
+<li>Read capabilities of multiple explicitly named paths<br><code>getcap -v ./cap-demo /bin/true</code></li>
+<li>Report the namespace root ID for a namespaced capability, if present<br><code>getcap -n ./cap-demo</code></li>
+<li>Inspect only the disposable lab tree recursively<br><code>getcap -r .</code></li>
+</ol>
+<h3>More <code>setcap</code> examples</h3>
+<ol>
+<li>Verify the expected capability on a fresh scratch copy, then remove it<br><code>install -m 0700 /bin/true cap-verify &amp;&amp; sudo setcap cap_net_bind_service=ep ./cap-verify &amp;&amp; (sudo setcap -v cap_net_bind_service=ep ./cap-verify; result=$?; sudo setcap -r ./cap-verify &amp;&amp; exit "$result")</code></li>
+<li>Verify the lack of file capabilities after removal<br><code>sudo setcap -v -r ./cap-demo</code></li>
+<li>Apply the capability on a fresh scratch copy and remove it immediately<br><code>install -m 0700 /bin/true cap-once &amp;&amp; sudo setcap cap_net_bind_service=ep ./cap-once &amp;&amp; sudo setcap -r ./cap-once</code></li>
+<li>Use an explicit empty capability set on a scratch binary, then remove its attribute<br><code>install -m 0700 /bin/true cap-empty &amp;&amp; sudo setcap = ./cap-empty &amp;&amp; sudo setcap -r ./cap-empty</code></li>
+<li>Verify the explicit empty capability set before removing its attribute<br><code>install -m 0700 /bin/true cap-check &amp;&amp; sudo setcap = ./cap-check &amp;&amp; (sudo setcap -v = ./cap-check; result=$?; sudo setcap -r ./cap-check &amp;&amp; exit "$result")</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="sudo">
 <h2 id="sudo"><code>sudo</code></h2>
@@ -102,6 +175,14 @@ fi
 <pre tabindex="0"><code class="language-bash">sudo -n -l
 </code></pre>
 <p>Lists allowed commands when noninteractive policy permits it. If authentication is needed, <code>-n</code> fails instead of prompting. A successful list is about your policy, not a reason to run everything as root.</p>
+<h3>More examples</h3>
+<ol>
+<li>Check noninteractively whether one specific command is permitted; do not run it<br><code>sudo -n -l /usr/bin/id</code></li>
+<li>Ask for detailed policy output<br><code>sudo -n -ll</code></li>
+<li>Select the current account as the run-as account in a policy check<br><code>sudo -n -l -u "$(id -un)" /usr/bin/id</code></li>
+<li>If allowed in the VM, compare your normal identity with sudo’s default identity<br><code>id &amp;&amp; sudo -n /usr/bin/id</code></li>
+<li>Ignore cached credentials for a noninteractive policy check<br><code>sudo -kn -l</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="visudo">
 <h2 id="visudo"><code>visudo</code></h2>
@@ -109,6 +190,14 @@ fi
 <pre tabindex="0"><code class="language-bash">sudo visudo -c
 </code></pre>
 <p>Checks the configured sudoers file and included files without invoking an editor. Use an authorized VM. For real edits, visudo locks the policy and checks syntax before saving; editing it by hand risks locking out administrators.</p>
+<h3>More examples</h3>
+<ol>
+<li>Use strict checking on a disposable file to catch undefined aliases<br><code>printf '# lab policy example\n' &gt; strict.sudoers &amp;&amp; visudo -c -s -f strict.sudoers</code></li>
+<li>Suppress success messages when checking the system policy<br><code>sudo visudo -c -q</code></li>
+<li>Check a disposable comment-only policy file without installing it<br><code>printf '# lab policy example\n' &gt; candidate.sudoers &amp;&amp; visudo -c -f candidate.sudoers</code></li>
+<li>See the diagnostic for a malformed scratch policy<br><code>printf 'Defaults !\n' &gt; invalid.sudoers &amp;&amp; visudo -c -f invalid.sudoers</code></li>
+<li>Read the policy from stdin instead of installing a file<br><code>printf '# lab policy example\n' | visudo -c -f -</code></li>
+</ol>
 </section>
 <footer class="footer">
 <a href="index.html">Security, permissions, and authentication</a> <a href="remote-access-and-keys.html">Next: Use SSH and manage lab keys</a>

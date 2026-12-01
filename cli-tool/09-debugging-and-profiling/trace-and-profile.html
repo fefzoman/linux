@@ -39,6 +39,14 @@
 <pre tabindex="0"><code class="language-bash">strace -e trace=write,exit_group ./hello
 </code></pre>
 <p>Look for a write to file descriptor 1 and the process exit. Calls can fail with explanations such as <code>ENOENT</code>; distinguish actual failures from normal probes and fallbacks. Traced arguments can contain private data.</p>
+<h3>More examples</h3>
+<ol>
+<li>Find file-oriented calls while running the lab binary<br><code>strace -e trace=%file ./hello</code></li>
+<li>Save a trace with timestamps to a scratch file<br><code>strace -tt -o hello.trace ./hello</code></li>
+<li>Summarize syscall counts and errors instead of printing each call<br><code>strace -c ./hello</code></li>
+<li>Follow a child started by a lab shell<br><code>strace -f -e trace=execve sh -c './hello; true'</code></li>
+<li>Show time spent in each selected system call<br><code>strace -T -e trace=write ./hello</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="ltrace">
 <h2 id="ltrace"><code>ltrace</code></h2>
@@ -46,6 +54,14 @@
 <pre tabindex="0"><code class="language-bash">ltrace -e puts ./hello
 </code></pre>
 <p>Looks for a dynamic call to <code>puts</code> and its return. Static linking, compiler optimization, and architecture support can affect what you see. A missing library trace is not proof that the program made no system calls.</p>
+<h3>More examples</h3>
+<ol>
+<li>Read all visible dynamic calls made by the lab program<br><code>ltrace ./hello</code></li>
+<li>Include per-call elapsed times<br><code>ltrace -T -e puts ./hello</code></li>
+<li>Prevent a small string argument from being truncated<br><code>ltrace -s 80 -e puts ./hello</code></li>
+<li>Save the trace separately from the program output<br><code>ltrace -o hello.ltrace -e puts ./hello</code></li>
+<li>Summarize observed library calls<br><code>ltrace -c ./hello</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="perf">
 <h2 id="perf"><code>perf</code></h2>
@@ -53,6 +69,14 @@
 <pre tabindex="0"><code class="language-bash">perf stat -e task-clock,context-switches -- sleep 0.2
 </code></pre>
 <p>Compares time scheduled on a CPU and context switches with total elapsed time. A sleeping workload should use little CPU. Some VMs and kernel policies block counters; do not relax permissions just to get output.</p>
+<h3>More examples</h3>
+<ol>
+<li>Count task-level work while running the lab fixture<br><code>perf stat -e task-clock -- ./hello</code></li>
+<li>Compare the variation across three repeats<br><code>perf stat -r 3 -e task-clock -- ./hello</code></li>
+<li>Read context switches and faults for a short-lived command<br><code>perf stat -e context-switches,page-faults -- sleep 0.2</code></li>
+<li>Record a software event for a bounded CPU workload<br><code>perf record -e cpu-clock -o lab.perf -- timeout 1s yes &gt; /dev/null</code></li>
+<li>Read the saved result without an interactive interface<br><code>perf report --stdio -i lab.perf</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="bpftrace">
 <h2 id="bpftrace"><code>bpftrace</code></h2>
@@ -61,6 +85,14 @@
 </code></pre>
 <p>On a supported Linux VM, lists the kernel tracepoint for entering the write system call without attaching a program. Probe availability depends on the kernel and permissions.</p>
 <p><a href="https://bpftrace.org/hol/system-calls">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>List candidate tracepoints for process scheduling<br><code>sudo bpftrace -l 'tracepoint:sched:sched_switch'</code></li>
+<li>Print the fields of a syscall tracepoint without attaching to it<br><code>sudo bpftrace -lv 'tracepoint:syscalls:sys_enter_write'</code></li>
+<li>Check probe availability for process creation<br><code>sudo bpftrace -l 'tracepoint:sched:sched_process_fork'</code></li>
+<li>Run a timer-only program that prints once and exits<br><code>sudo bpftrace -e 'interval:s:1 { printf("one second elapsed\n"); exit(); }'</code></li>
+<li>Print supported kernel features before diagnosing a missing probe<br><code>sudo bpftrace --info</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="bpftool">
 <h2 id="bpftool"><code>bpftool</code></h2>
@@ -68,6 +100,14 @@
 <pre tabindex="0"><code class="language-bash">sudo bpftool prog show
 </code></pre>
 <p>Lists loaded programs visible to the caller. Read the program ID and type; being loaded is not proof that a program is attached. A restricted or unsupported VM may reject the listing.</p>
+<h3>More examples</h3>
+<ol>
+<li>List pinned object names alongside loaded programs when known<br><code>sudo bpftool -f prog show</code></li>
+<li>Read loaded map metadata, without dumping map values<br><code>sudo bpftool map show</code></li>
+<li>List loaded BTF objects without reading their full type data<br><code>sudo bpftool btf show</code></li>
+<li>See links connecting programs to attachment points<br><code>sudo bpftool link show</code></li>
+<li>Save program metadata as readable JSON in the scratch directory<br><code>sudo bpftool -jp prog show &gt; bpf-programs.json</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="gdb">
 <h2 id="gdb"><code>gdb</code></h2>
@@ -75,6 +115,14 @@
 <pre tabindex="0"><code class="language-bash">gdb --nx -batch -ex 'break main' -ex run -ex bt --args ./hello
 </code></pre>
 <p>Stops at <code>main</code> and prints a backtrace, then exits. The debug build makes the function and source line visible. Debuggers can alter program state, so start with the disposable program rather than attaching to a live service.</p>
+<h3>More examples</h3>
+<ol>
+<li>List the source around main without running the program<br><code>gdb --nx -batch -ex 'list main' ./hello</code></li>
+<li>Show the addresses and instructions in main<br><code>gdb --nx -batch -ex 'disassemble main' ./hello</code></li>
+<li>Break at main and inspect the current frame<br><code>gdb --nx -batch -ex 'break main' -ex run -ex 'info frame' ./hello</code></li>
+<li>Step one source line with the fixture loaded<br><code>gdb --nx -batch -ex 'break main' -ex run -ex next ./hello</code></li>
+<li>Check where a source line is mapped into the executable<br><code>gdb --nx -batch -ex 'info line main' ./hello</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="coredumpctl">
 <h2 id="coredumpctl"><code>coredumpctl</code></h2>
@@ -82,6 +130,14 @@
 <pre tabindex="0"><code class="language-bash">coredumpctl --no-pager list --since today
 </code></pre>
 <p>On a system using systemd-coredump, shows recorded crashes since local midnight; an empty list is possible. Dumps can contain credentials and application data. This example lists metadata and does not export a dump.</p>
+<h3>More examples</h3>
+<ol>
+<li>List the five newest accessible records first<br><code>coredumpctl --no-pager --reverse -n 5 list</code></li>
+<li>Limit the list to a recent time window<br><code>coredumpctl --no-pager list --since '1 hour ago'</code></li>
+<li>Show metadata for the newest accessible record, not memory contents<br><code>coredumpctl --no-pager -1 info</code></li>
+<li>Look for crash records matching the lab executable’s absolute path<br><code>coredumpctl --no-pager list "$PWD/hello"</code></li>
+<li>Filter by a journal field; an empty list is a valid result<br><code>coredumpctl --no-pager list COREDUMP_SIGNAL=11</code></li>
+</ol>
 </section>
 <footer class="footer">
 <a href="index.html">Low-level debugging and profiling</a> <a href="memory-elf-and-bytes.html">Next: Inspect memory maps, executables, and raw bytes</a>

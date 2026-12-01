@@ -37,6 +37,14 @@
 </code></pre>
 <p><code>-n</code> previews and <code>-i</code> itemizes the changes. <code>source/</code> means its contents, so the new path would be <code>backup/report.txt</code>. Remove <code>-n</code> only after checking the preview; this lesson does not delete destination extras.</p>
 <p><a href="https://download.samba.org/pub/rsync/rsync.1">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>Preview copying the source directory itself, rather than its contents<br><code>rsync -ani -- source backup/</code></li>
+<li>Copy scratch content and print changes<br><code>rsync -ai -- source/ backup/rsync-copy/</code></li>
+<li>Skip the report when previewing a run<br><code>rsync -ani --exclude='report.txt' -- source/ backup/</code></li>
+<li>Compare content with checksums during the preview<br><code>rsync -anic -- source/ backup/</code></li>
+<li>Show transfer statistics without modifying the destination<br><code>rsync -an --stats -- source/ backup/</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="rclone">
 <h2 id="rclone"><code>rclone</code></h2>
@@ -45,6 +53,14 @@
 </code></pre>
 <p>Uses local paths to rehearse the same copy model as a configured remote. <code>copy</code> does not delete destination extras; <code>sync</code> can. Check remote and destination before writing to cloud storage.</p>
 <p><a href="https://rclone.org/commands/rclone_copy/">Upstream reference</a></p>
+<h3>More examples</h3>
+<ol>
+<li>List the local source files without copying<br><code>rclone lsf source/</code></li>
+<li>Copy one file to a new name within the lab<br><code>rclone copyto source/report.txt backup/rclone-report.txt</code></li>
+<li>Preview a filtered directory copy<br><code>rclone copy --dry-run -v --include '*.txt' source/ backup/</code></li>
+<li>Read the file through the local backend<br><code>rclone cat source/report.txt</code></li>
+<li>Verify scratch source against a dedicated copied directory<br><code>rclone copy source/ backup/rclone-copy/ &amp;&amp; rclone check source/ backup/rclone-copy/</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="dd">
 <h2 id="dd"><code>dd</code></h2>
@@ -53,6 +69,14 @@
 wc -c &lt; prefix.bin
 </code></pre>
 <p>Copies three one-byte blocks; expect <code>3</code>. <code>of=</code> is an output path and can overwrite data. Use only the disposable regular file shown here, never a device.</p>
+<h3>More examples</h3>
+<ol>
+<li>Copy three bytes starting after the first two<br><code>dd if=source/report.txt bs=1 skip=2 count=3 status=none</code></li>
+<li>Create a small file containing zero bytes, never a device destination<br><code>dd if=/dev/zero of=zero-demo.bin bs=1K count=4 status=none</code></li>
+<li>Read the whole short fixture with a transfer summary<br><code>dd if=source/report.txt of=whole-demo.bin bs=4K</code></li>
+<li>Write after a two-byte gap in a new scratch output<br><code>dd if=source/report.txt of=gap-demo.bin bs=1 seek=2 status=none</code></li>
+<li>Patch a scratch copy without truncating the remaining bytes<br><code>cp source/report.txt patch-demo.bin &amp;&amp; printf 'D' | dd of=patch-demo.bin bs=1 conv=notrunc status=none</code></li>
+</ol>
 </section>
 <section class="chapter" aria-labelledby="truncate">
 <h2 id="truncate"><code>truncate</code></h2>
@@ -62,6 +86,14 @@ truncate -s 3 size-demo.bin
 wc -c &lt; size-demo.bin
 </code></pre>
 <p>Shrinking discards the suffix; expect <code>3</code>. Increasing the size can create a sparse region of zeroes without immediately allocating all the apparent space.</p>
+<h3>More examples</h3>
+<ol>
+<li>Create a scratch file with a logical size of one mebibyte<br><code>truncate -s 1M sparse-demo.bin</code></li>
+<li>Extend a copy by two bytes<br><code>cp source/report.txt extend-demo.bin &amp;&amp; truncate -s +2 extend-demo.bin</code></li>
+<li>Shorten a copy by two bytes<br><code>cp source/report.txt shorten-demo.bin &amp;&amp; truncate -s -2 shorten-demo.bin</code></li>
+<li>Take the size from a reference file, not its contents<br><code>truncate -r source/report.txt reference-size.bin</code></li>
+<li>Do not create a file if the path is missing<br><code>truncate -c -s 0 missing-size-demo.bin</code></li>
+</ol>
 </section>
 <footer class="footer">
 <a href="copies-and-links.html">Previous: Copy, rename, remove, or link</a> <a href="index.html">File manipulation and synchronization</a>

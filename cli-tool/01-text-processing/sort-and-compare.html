@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Look at ordering before comparing results. A line-level difference, a set difference, and a column layout answer different questions.">
+<meta name="theme-color" content="#f7f5ef">
+<title>Sort, count, and compare — Linux fieldnotes</title>
+<script src="../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<script src="../../assets/lesson.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="../../01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout">
+<aside>
+<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
+<nav id="lesson-menu" aria-label="On this page"><ol>
+<li><a href="#sort"><span>01</span>sort</a></li>
+<li><a href="#uniq"><span>02</span>uniq</a></li>
+<li><a href="#diff"><span>03</span>diff</a></li>
+<li><a href="#comm"><span>04</span>comm</a></li>
+<li><a href="#paste"><span>05</span>paste</a></li>
+<li><a href="#column"><span>06</span>column</a></li>
+</ol></nav>
+</aside>
+<main id="main">
+<header class="hero">
+<p class="eyebrow">Text processing and transformation</p>
+<h1>Sort, count, and compare</h1>
+<p class="lede">Look at ordering before comparing results. A line-level difference, a set difference, and a column layout answer different questions.</p>
+</header>
+<p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
+<section class="chapter" aria-labelledby="sort">
+<h2 id="sort"><code>sort</code></h2>
+<p><strong>Order lines by selected keys</strong> <span class="pill">Essential</span></p>
+<pre tabindex="0"><code class="language-bash">LC_ALL=C sort -t, -k3,3n jobs.txt
+</code></pre>
+<p>Sorts numerically on the duration field, so 7 comes before 12. The two bounds in <code>-k3,3n</code> restrict the key to field three; <code>LC_ALL=C</code> also makes text collation predictable.</p>
+</section>
+<section class="chapter" aria-labelledby="uniq">
+<h2 id="uniq"><code>uniq</code></h2>
+<p><strong>Deduplicate and count neighboring lines</strong> <span class="pill">Essential</span></p>
+<pre tabindex="0"><code class="language-bash">cut -d, -f2 jobs.txt | LC_ALL=C sort | uniq -c
+</code></pre>
+<p>Shows two <code>error</code> and two <code>ok</code> records. Remove sort and you count consecutive runs, not all occurrences of a value.</p>
+</section>
+<section class="chapter" aria-labelledby="diff">
+<h2 id="diff"><code>diff</code></h2>
+<p><strong>Compare files line by line</strong> <span class="pill">Essential</span></p>
+<pre tabindex="0"><code class="language-bash">diff -u before.txt after.txt
+</code></pre>
+<p>The unified diff shows the removed <code>worker</code> and added <code>web</code> lines with surrounding context. Exit 1 means the files differ; exit 2 on GNU diff means trouble.</p>
+</section>
+<section class="chapter" aria-labelledby="comm">
+<h2 id="comm"><code>comm</code></h2>
+<p><strong>Compare two sorted files</strong> <span class="pill">Useful</span></p>
+<pre tabindex="0"><code class="language-bash">LC_ALL=C comm -23 before.txt after.txt
+</code></pre>
+<p>Suppresses column two (only in the second file) and column three (common lines), leaving <code>worker</code>. Both inputs must be sorted with the same collation as comm.</p>
+</section>
+<section class="chapter" aria-labelledby="paste">
+<h2 id="paste"><code>paste</code></h2>
+<p><strong>Join files side by side</strong> <span class="pill">Useful</span></p>
+<pre tabindex="0"><code class="language-bash">paste -d, before.txt after.txt
+</code></pre>
+<p>Pairs rows by position, producing <code>api,api</code> and <code>worker,web</code>. It does not match on keys or check that the rows refer to the same entity.</p>
+</section>
+<section class="chapter" aria-labelledby="column">
+<h2 id="column"><code>column</code></h2>
+<p><strong>Make delimited text easier to read</strong> <span class="pill">Useful</span></p>
+<pre tabindex="0"><code class="language-bash">column -t -s , jobs.txt
+</code></pre>
+<p>The util-linux command aligns the three fields for a human reader. Keep the original delimiter-separated stream if a later command needs to process it.</p>
+</section>
+<footer class="footer">
+<a href="transform-and-compose.html">Previous: Transform streams and pass them on</a> <a href="index.html">Text processing and transformation</a>
+</footer>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Performance samples, device health data, and volume maps are different kinds of evidence. Keep benchmark writes small and stay read-only for real device inspection.">
+<meta name="theme-color" content="#f7f5ef">
+<title>Check performance, health, and storage layers — Linux fieldnotes</title>
+<script src="../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<script src="../../assets/lesson.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="../../01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout">
+<aside>
+<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
+<nav id="lesson-menu" aria-label="On this page"><ol>
+<li><a href="#fio"><span>01</span>fio</a></li>
+<li><a href="#smartctl"><span>02</span>smartctl</a></li>
+<li><a href="#lvm"><span>03</span>lvm</a></li>
+<li><a href="#fstrim"><span>04</span>fstrim</a></li>
+</ol></nav>
+</aside>
+<main id="main">
+<header class="hero">
+<p class="eyebrow">Disk and filesystem management</p>
+<h1>Check performance, health, and storage layers</h1>
+<p class="lede">Performance samples, device health data, and volume maps are different kinds of evidence. Keep benchmark writes small and stay read-only for real device inspection.</p>
+</header>
+<p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
+<section class="chapter" aria-labelledby="fio">
+<h2 id="fio"><code>fio</code></h2>
+<p><strong>Run a bounded storage benchmark</strong></p>
+<pre tabindex="0"><code class="language-bash">fio --name=scratch-read --filename=data/sample.bin --readonly --rw=read --bs=4k --size=64k
+</code></pre>
+<p>The Flexible I/O Tester reads only the fixture. This tiny buffered sample teaches how to find bandwidth and latency, not how fast the physical drive is; caching and short duration dominate.</p>
+<p><a href="https://fio.readthedocs.io/en/latest/fio_doc.html">Upstream reference</a></p>
+</section>
+<section class="chapter" aria-labelledby="smartctl">
+<h2 id="smartctl"><code>smartctl</code></h2>
+<p><strong>Discover devices with SMART support</strong></p>
+<pre tabindex="0"><code class="language-bash">sudo smartctl --scan-open
+</code></pre>
+<p>Lists device names and types smartctl can open in an authorized VM. A virtual disk may not expose drive health. Once a real device is confirmed, <code>smartctl -a</code> with that device reads its health data; do not infer health from discovery alone.</p>
+<p><a href="https://www.smartmontools.org/wiki/CLIExamples">Upstream reference</a></p>
+</section>
+<section class="chapter" aria-labelledby="lvm">
+<h2 id="lvm"><code>lvm</code></h2>
+<p><strong>Inspect logical volume layers</strong></p>
+<pre tabindex="0"><code class="language-bash">sudo lvm pvs
+sudo lvm vgs
+sudo lvm lvs
+</code></pre>
+<p>Read physical volumes, volume groups, and logical volumes in that order. A machine without LVM can show nothing. The examples do not create, resize, or remove any volumes.</p>
+</section>
+<section class="chapter" aria-labelledby="fstrim">
+<h2 id="fstrim"><code>fstrim</code></h2>
+<p><strong>Preview discard of unused filesystem blocks</strong></p>
+<pre tabindex="0"><code class="language-bash">sudo fstrim --dry-run --verbose /
+</code></pre>
+<p>The util-linux dry run does not issue the discard ioctl. Output is not proof the storage stack honors discard; the device, filesystem, and VM may not support it. Do not remove the dry-run flag just to test support.</p>
+</section>
+<footer class="footer">
+<a href="partition-mount-and-check.html">Previous: Inspect partitions, mounts, and filesystem consistency</a> <a href="index.html">Disk and filesystem management</a>
+</footer>
+</main>
+</div>
+</body>
+</html>

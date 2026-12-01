@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Use mode bits for simple owner, group, and other permissions. Inspect ACLs when permissions depend on a specific user or group.">
+<meta name="theme-color" content="#f7f5ef">
+<title>Inspect identity and adjust scratch-file access — Linux fieldnotes</title>
+<script src="../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<script src="../../assets/lesson.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="../../01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout">
+<aside>
+<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
+<nav id="lesson-menu" aria-label="On this page"><ol>
+<li><a href="#id"><span>01</span>id</a></li>
+<li><a href="#getent"><span>02</span>getent</a></li>
+<li><a href="#chmod"><span>03</span>chmod</a></li>
+<li><a href="#chown"><span>04</span>chown</a></li>
+<li><a href="#chgrp"><span>05</span>chgrp</a></li>
+<li><a href="#getfacl-setfacl"><span>06</span>getfacl / setfacl</a></li>
+<li><a href="#getcap-setcap"><span>07</span>getcap / setcap</a></li>
+<li><a href="#sudo"><span>08</span>sudo</a></li>
+<li><a href="#visudo"><span>09</span>visudo</a></li>
+</ol></nav>
+</aside>
+<main id="main">
+<header class="hero">
+<p class="eyebrow">Security, permissions, and authentication</p>
+<h1>Inspect identity and adjust scratch-file access</h1>
+<p class="lede">Use mode bits for simple owner, group, and other permissions. Inspect ACLs when permissions depend on a specific user or group.</p>
+</header>
+<p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
+<section class="chapter" aria-labelledby="id">
+<h2 id="id"><code>id</code></h2>
+<p><strong>Inspect user identity and group memberships</strong></p>
+<pre tabindex="0"><code class="language-bash">id
+</code></pre>
+<p>Read the UID, primary GID, and supplementary groups of the current process. Group membership for a new login may differ from a shell that was already running when the account was changed.</p>
+</section>
+<section class="chapter" aria-labelledby="getent">
+<h2 id="getent"><code>getent</code></h2>
+<p><strong>Query configured identity databases</strong></p>
+<pre tabindex="0"><code class="language-bash">getent passwd "$(id -u)"
+</code></pre>
+<p>Looks up your UID through the Name Service Switch. Expect an account record, not a password hash. A user may be provided by a network directory rather than a line in <code>/etc/passwd</code>.</p>
+</section>
+<section class="chapter" aria-labelledby="chmod">
+<h2 id="chmod"><code>chmod</code></h2>
+<p><strong>Change file mode bits</strong></p>
+<pre tabindex="0"><code class="language-bash">cp memo.txt mode-demo.txt &amp;&amp;
+  chmod u=rw,go= mode-demo.txt &amp;&amp;
+  stat -c '%A %a' mode-demo.txt
+</code></pre>
+<p>Expect mode <code>600</code>. Directory execute permission means traversal, which differs from executing a file. Avoid recursive permission changes as a way to fix one path.</p>
+</section>
+<section class="chapter" aria-labelledby="chown">
+<h2 id="chown"><code>chown</code></h2>
+<p><strong>Set owner and group by ID</strong></p>
+<pre tabindex="0"><code class="language-bash">cp memo.txt owner-demo.txt &amp;&amp;
+  chown -- "$(id -u):$(id -g)" owner-demo.txt &amp;&amp;
+  stat -c '%u:%g' owner-demo.txt
+</code></pre>
+<p>This only selects your own UID and primary group and usually leaves the existing owner unchanged. Transferring a file to a different owner normally requires authorized administrative privileges.</p>
+</section>
+<section class="chapter" aria-labelledby="chgrp">
+<h2 id="chgrp"><code>chgrp</code></h2>
+<p><strong>Set the group that owns a file</strong></p>
+<pre tabindex="0"><code class="language-bash">cp memo.txt group-demo.txt &amp;&amp;
+  chgrp -- "$(id -gn)" group-demo.txt &amp;&amp;
+  stat -c '%G' group-demo.txt
+</code></pre>
+<p>Shows your primary group as the file&#x27;s group. An ordinary user generally can set an owned file to a group they belong to. Group ownership alone does not grant access; check mode and ACL entries.</p>
+</section>
+<section class="chapter" aria-labelledby="getfacl-setfacl">
+<h2 id="getfacl-setfacl"><code>getfacl / setfacl</code></h2>
+<p><strong>Read and update POSIX ACLs</strong></p>
+<pre tabindex="0"><code class="language-bash">cp memo.txt acl-demo.txt &amp;&amp;
+  setfacl -m g::r--,o::--- acl-demo.txt &amp;&amp;
+  getfacl acl-demo.txt
+</code></pre>
+<p>On an ACL-capable filesystem, the owning group gets read and others get no access. On files with named ACL entries, also check the ACL mask, which can limit what entries effectively grant.</p>
+</section>
+<section class="chapter" aria-labelledby="getcap-setcap">
+<h2 id="getcap-setcap"><code>getcap / setcap</code></h2>
+<p><strong>Read, set, and remove file capabilities</strong></p>
+<pre tabindex="0"><code class="language-bash">if install -m 0700 /bin/true cap-demo &amp;&amp;
+   sudo setcap cap_net_bind_service=ep cap-demo; then
+  getcap cap-demo
+  sudo setcap -r cap-demo
+fi
+</code></pre>
+<p>On an authorized VM with filesystem capability support, this marks only a private scratch copy of the no-op program <code>true</code>. <code>getcap</code> shows the capability, then <code>setcap -r</code> removes it; another <code>getcap</code> should print nothing. Do not execute the marked copy or set capabilities on system binaries.</p>
+</section>
+<section class="chapter" aria-labelledby="sudo">
+<h2 id="sudo"><code>sudo</code></h2>
+<p><strong>Inspect delegated privileges</strong></p>
+<pre tabindex="0"><code class="language-bash">sudo -n -l
+</code></pre>
+<p>Lists allowed commands when noninteractive policy permits it. If authentication is needed, <code>-n</code> fails instead of prompting. A successful list is about your policy, not a reason to run everything as root.</p>
+</section>
+<section class="chapter" aria-labelledby="visudo">
+<h2 id="visudo"><code>visudo</code></h2>
+<p><strong>Validate sudo policy syntax</strong></p>
+<pre tabindex="0"><code class="language-bash">sudo visudo -c
+</code></pre>
+<p>Checks the configured sudoers file and included files without invoking an editor. Use an authorized VM. For real edits, visudo locks the policy and checks syntax before saving; editing it by hand risks locking out administrators.</p>
+</section>
+<footer class="footer">
+<a href="index.html">Security, permissions, and authentication</a> <a href="remote-access-and-keys.html">Next: Use SSH and manage lab keys</a>
+</footer>
+</main>
+</div>
+</body>
+</html>

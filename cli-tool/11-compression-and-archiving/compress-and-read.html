@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Write compressed streams to new names. A format choice depends on what your readers support and whether time or size matters more for your data.">
+<meta name="theme-color" content="#f7f5ef">
+<title>Compress and read files without replacing originals — Linux fieldnotes</title>
+<script src="../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<script src="../../assets/lesson.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="../../01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout">
+<aside>
+<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
+<nav id="lesson-menu" aria-label="On this page"><ol>
+<li><a href="#gzip-gunzip"><span>01</span>gzip / gunzip</a></li>
+<li><a href="#zstd"><span>02</span>zstd</a></li>
+<li><a href="#xz"><span>03</span>xz</a></li>
+<li><a href="#pigz"><span>04</span>pigz</a></li>
+<li><a href="#zcat"><span>05</span>zcat</a></li>
+<li><a href="#zgrep"><span>06</span>zgrep</a></li>
+</ol></nav>
+</aside>
+<main id="main">
+<header class="hero">
+<p class="eyebrow">Compression and archiving</p>
+<h1>Compress and read files without replacing originals</h1>
+<p class="lede">Write compressed streams to new names. A format choice depends on what your readers support and whether time or size matters more for your data.</p>
+</header>
+<p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
+<section class="chapter" aria-labelledby="gzip-gunzip">
+<h2 id="gzip-gunzip"><code>gzip / gunzip</code></h2>
+<p><strong>Compress and decompress a gzip stream</strong></p>
+<pre tabindex="0"><code class="language-bash">gzip -c reports/daily.txt &gt; daily.gz &amp;&amp;
+  gunzip -c daily.gz
+</code></pre>
+<p>Both <code>-c</code> options send output to stdout, leaving the input paths in place. Expect the recovered <code>status=ok</code> line. Without <code>-c</code>, common invocations replace the source file.</p>
+</section>
+<section class="chapter" aria-labelledby="zstd">
+<h2 id="zstd"><code>zstd</code></h2>
+<p><strong>Compress and decompress with Zstandard</strong></p>
+<pre tabindex="0"><code class="language-bash">zstd -q -c reports/daily.txt &gt; daily.zst &amp;&amp;
+  zstd -q -d -c daily.zst
+</code></pre>
+<p>Makes a Zstandard stream, then prints the original line. Use data representative of your workload to assess speed and ratio; a one-line file mostly measures format overhead.</p>
+</section>
+<section class="chapter" aria-labelledby="xz">
+<h2 id="xz"><code>xz</code></h2>
+<p><strong>Compress and decompress with XZ</strong></p>
+<pre tabindex="0"><code class="language-bash">xz -c reports/daily.txt &gt; daily.xz &amp;&amp;
+  xz -dc daily.xz
+</code></pre>
+<p>Recovers the original line. Higher compression settings can cost CPU time and memory; this fixture uses the defaults and keeps the input file.</p>
+</section>
+<section class="chapter" aria-labelledby="pigz">
+<h2 id="pigz"><code>pigz</code></h2>
+<p><strong>Compress a gzip-compatible stream in parallel</strong></p>
+<pre tabindex="0"><code class="language-bash">pigz -p 2 -c reports/weekly.txt &gt; weekly-pigz.gz &amp;&amp;
+  gzip -t weekly-pigz.gz
+</code></pre>
+<p>Allows two compression threads and verifies the result with GNU gzip. An input this small will not demonstrate a speedup; parallel compression is useful on larger inputs.</p>
+</section>
+<section class="chapter" aria-labelledby="zcat">
+<h2 id="zcat"><code>zcat</code></h2>
+<p><strong>Read a gzip stream without writing an output file</strong></p>
+<pre tabindex="0"><code class="language-bash">gzip -c reports/daily.txt &gt; daily-view.gz &amp;&amp;
+  zcat daily-view.gz
+</code></pre>
+<p>Prints <code>status=ok</code> without creating another uncompressed file. This is GNU zcat&#x27;s gzip example; <code>xzcat</code> and <code>zstdcat</code> are for other formats.</p>
+</section>
+<section class="chapter" aria-labelledby="zgrep">
+<h2 id="zgrep"><code>zgrep</code></h2>
+<p><strong>Search text in gzip-compressed files</strong></p>
+<pre tabindex="0"><code class="language-bash">gzip -c reports/weekly.txt &gt; weekly-search.gz &amp;&amp;
+  zgrep -n -F 'warning' weekly-search.gz
+</code></pre>
+<p>Returns the matching line and its line number in the decompressed stream. The compressed input is not modified. Some grep options, such as recursive traversal, are not supported by zgrep.</p>
+</section>
+<footer class="footer">
+<a href="package-and-extract.html">Previous: Package paths and inspect the archive</a> <a href="index.html">Compression and archiving</a>
+</footer>
+</main>
+</div>
+</body>
+</html>

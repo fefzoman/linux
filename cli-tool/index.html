@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Find the right utility for the job, run it on a small example, and learn what its output can tell you. The inventory includes 186 command entries and comparisons across 13 topics.">
+<meta name="theme-color" content="#f7f5ef">
+<title>Linux command-line inventory — Linux fieldnotes</title>
+<script src="../assets/theme.js"></script>
+<link rel="stylesheet" href="../assets/lesson.css">
+<script src="../assets/lesson.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="../01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout">
+<aside>
+<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
+<nav id="lesson-menu" aria-label="On this page"><ol>
+<li><a href="#start"><span>01</span>Before you type a command</a></li>
+<li><a href="#topics"><span>02</span>Browse the topics</a></li>
+</ol></nav>
+</aside>
+<main id="main">
+<header class="hero">
+<p class="eyebrow">Linux fieldnotes / practice</p>
+<h1>Linux command-line inventory</h1>
+<p class="lede">Find the right utility for the job, run it on a small example, and learn what its output can tell you. The inventory includes 186 command entries and comparisons across 13 topics.</p>
+</header>
+<section class="chapter" aria-labelledby="start">
+<h2 id="start">Before you type a command</h2>
+<p>Use Bash on Linux with GNU utilities; <code>vmmap</code> is the macOS exception. Some programs are optional and not present on minimal hosts. Check with <code>command -v</code> and consult your distribution’s package documentation or the upstream reference if a command is missing or has a different name.</p>
+<p>Use the setup at the start of each topic. Try ordinary examples without root; use a disposable Linux VM you administer for commands that explicitly call <code>sudo</code> or require devices, systemd, or kernel instrumentation. Keep network exercises on your own loopback interface.</p>
+<p>Start with <strong>Essential</strong> tools in the first three topics. <strong>Useful</strong> tools solve common follow-up tasks; <strong>Optional</strong> and <strong>Specialized</strong> tools are worth learning when the need comes up.</p>
+</section>
+<section class="chapter" aria-labelledby="topics">
+<h2 id="topics">Browse the topics</h2>
+<ul>
+<li><a href="01-text-processing/index.html"><strong>Text processing and transformation</strong></a> — 17 entries<br>A log file is useful only if you can turn the lines into a question: which jobs failed, how often, and what changed between runs?</li>
+<li><a href="02-structured-data/index.html"><strong>Structured data processing</strong></a> — 8 entries<br>If an API response or spreadsheet export has quoted fields or nested values, line-based tricks can lose meaning. Use a parser that knows the format.</li>
+<li><a href="03-file-search-navigation/index.html"><strong>File search and navigation</strong></a> — 12 entries<br>When the file you need is somewhere under a directory, decide what you know: its name, its contents, its metadata, or a construct in the source code.</li>
+<li><a href="04-file-manipulation/index.html"><strong>File manipulation and synchronization</strong></a> — 11 entries<br>Copying, renaming, linking, and syncing can all put a familiar name in a new place. The important question is what they do to the original.</li>
+<li><a href="05-system-monitoring/index.html"><strong>System monitoring and performance</strong></a> — 17 entries<br>A slow command is not proof of a slow CPU. Start with an overview, then see whether the delay comes from scheduling, memory pressure, or storage.</li>
+<li><a href="06-networking/index.html"><strong>Networking and troubleshooting</strong></a> — 20 entries<br>When a connection fails, check the address and route, see whether a socket is listening, and only then ask whether the application is responding.</li>
+<li><a href="07-disk-and-filesystems/index.html"><strong>Disk and filesystem management</strong></a> — 14 entries<br>When a volume fills up, start with the mounted filesystem and work toward the directories that actually use space. Inspect the device layout before you do anything that can write to disk.</li>
+<li><a href="08-processes-and-services/index.html"><strong>Process management and system services</strong></a> — 15 entries<br>Before changing a service or signaling a process, identify what owns it and how it is supervised. A PID is useful only if it still refers to the process you meant.</li>
+<li><a href="09-debugging-and-profiling/index.html"><strong>Low-level debugging and profiling</strong></a> — 21 entries<br>Is a program waiting on the kernel, spending CPU inside a function, or loading a library you did not expect? Pick a tool that sees the right layer.</li>
+<li><a href="10-security-and-permissions/index.html"><strong>Security, permissions, and authentication</strong></a> — 17 entries<br>When access fails, find out who the process is, what the file allows, and whether an extra policy also applies. Work on a copy before changing permissions.</li>
+<li><a href="11-compression-and-archiving/index.html"><strong>Compression and archiving</strong></a> — 8 entries<br>An archive groups paths; a compressor reduces the bytes in a stream. Keep the original and inspect the archive before extracting it.</li>
+<li><a href="12-shell-scripting/index.html"><strong>Shell scripting and automation</strong></a> — 14 entries<br>Turn a command you trust into a repeatable task. Start by preserving arguments, check your exit statuses, then test the cases a shell will otherwise hide.</li>
+<li><a href="14-modern-alternatives/index.html"><strong>Modern alternatives to traditional utilities</strong></a> — 12 entries<br>Use newer tools when they make a search or a report easier to read. Keep the traditional command in reach for minimal servers, recovery shells, and existing scripts: these pairs solve similar problems, but their flags and output are not interchangeable.</li>
+</ul>
+</section>
+<footer class="footer">
+<a href="../07-shell-and-text-tools.html">Shell and text tools lesson</a> <a href="../01-linux-overview.html">Linux fundamentals</a>
+</footer>
+</main>
+</div>
+</body>
+</html>

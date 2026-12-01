@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Choose an XPath tool for XML nodes and a CSV-aware tool for rows. Both can select fields without guessing where a value starts or ends.">
+<meta name="theme-color" content="#f7f5ef">
+<title>Inspect XML and CSV — Linux fieldnotes</title>
+<script src="../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<script src="../../assets/lesson.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="../../01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout">
+<aside>
+<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
+<nav id="lesson-menu" aria-label="On this page"><ol>
+<li><a href="#xmllint"><span>01</span>xmllint</a></li>
+<li><a href="#xmlstarlet"><span>02</span>xmlstarlet</a></li>
+<li><a href="#mlr"><span>03</span>miller (mlr)</a></li>
+<li><a href="#csvkit"><span>04</span>csvkit</a></li>
+</ol></nav>
+</aside>
+<main id="main">
+<header class="hero">
+<p class="eyebrow">Structured data processing</p>
+<h1>Inspect XML and CSV</h1>
+<p class="lede">Choose an XPath tool for XML nodes and a CSV-aware tool for rows. Both can select fields without guessing where a value starts or ends.</p>
+</header>
+<p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
+<section class="chapter" aria-labelledby="xmllint">
+<h2 id="xmllint"><code>xmllint</code></h2>
+<p><strong>Check and query XML</strong> <span class="pill">Useful</span></p>
+<pre tabindex="0"><code class="language-bash">xmllint --noout --nonet jobs.xml
+xmllint --nonet --xpath 'count(/jobs/job)' jobs.xml
+</code></pre>
+<p>The first command checks well-formedness and is silent on success; the second prints <code>2</code>. Well-formed XML isn&#x27;t necessarily valid against a schema. These examples use a trusted local fixture without external entities.</p>
+</section>
+<section class="chapter" aria-labelledby="xmlstarlet">
+<h2 id="xmlstarlet"><code>xmlstarlet</code></h2>
+<p><strong>Select or transform XML nodes</strong> <span class="pill">Useful</span></p>
+<pre tabindex="0"><code class="language-bash">xmlstarlet sel -t -m '/jobs/job' -v '@name' -n jobs.xml
+</code></pre>
+<p>Matches each job element, writes its name attribute, and adds a newline. Expect <code>api</code> and <code>worker</code>. If the real file declares a default namespace, bind a prefix and use it in the XPath.</p>
+</section>
+<section class="chapter" aria-labelledby="mlr">
+<h2 id="mlr"><code>miller (mlr)</code></h2>
+<p><strong>Process CSV, TSV, and JSON records</strong> <span class="pill">Useful</span></p>
+<pre tabindex="0"><code class="language-bash">mlr --icsv --ojson sort -nr ms jobs.csv
+</code></pre>
+<p>Miller 6 reads CSV, sorts descending by numeric duration, and emits JSON with <code>worker</code> first. The owner <code>Doe, Alex</code> stays one field because the input is parsed as CSV.</p>
+<p><a href="https://miller.readthedocs.io/en/6.3.0/10min/">Upstream reference</a></p>
+</section>
+<section class="chapter" aria-labelledby="csvkit">
+<h2 id="csvkit"><code>csvkit</code></h2>
+<p><strong>Inspect and select CSV columns</strong> <span class="pill">Useful</span></p>
+<pre tabindex="0"><code class="language-bash">csvcut -n jobs.csv
+csvcut -c name,owner jobs.csv
+</code></pre>
+<p>Lists the header positions, then emits two named columns. The comma inside <code>&quot;Doe, Alex&quot;</code> survives as data. csvkit is a suite; <code>csvcut</code> is one of its programs.</p>
+<p><a href="https://csvkit.readthedocs.io/en/latest/scripts/csvcut.html">Upstream reference</a></p>
+</section>
+<footer class="footer">
+<a href="json-and-yaml.html">Previous: Query and generate JSON or YAML</a> <a href="index.html">Structured data processing</a>
+</footer>
+</main>
+</div>
+</body>
+</html>

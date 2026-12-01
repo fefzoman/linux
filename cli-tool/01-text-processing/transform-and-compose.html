@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Make a visible preview before you save a transformation. Some commands work on records, while others work one character or one argument at a time.">
+<meta name="theme-color" content="#f7f5ef">
+<title>Transform streams and pass them on — Linux fieldnotes</title>
+<script src="../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<script src="../../assets/lesson.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="../../01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout">
+<aside>
+<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
+<nav id="lesson-menu" aria-label="On this page"><ol>
+<li><a href="#sed"><span>01</span>sed</a></li>
+<li><a href="#tr"><span>02</span>tr</a></li>
+<li><a href="#tee"><span>03</span>tee</a></li>
+<li><a href="#xargs"><span>04</span>xargs</a></li>
+<li><a href="#envsubst"><span>05</span>envsubst</a></li>
+<li><a href="#split"><span>06</span>split</a></li>
+</ol></nav>
+</aside>
+<main id="main">
+<header class="hero">
+<p class="eyebrow">Text processing and transformation</p>
+<h1>Transform streams and pass them on</h1>
+<p class="lede">Make a visible preview before you save a transformation. Some commands work on records, while others work one character or one argument at a time.</p>
+</header>
+<p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
+<section class="chapter" aria-labelledby="sed">
+<h2 id="sed"><code>sed</code></h2>
+<p><strong>Edit a text stream</strong> <span class="pill">Essential</span></p>
+<pre tabindex="0"><code class="language-bash">sed 's/,error,/,failed,/' jobs.txt
+</code></pre>
+<p>Replaces the first matching span on each line; the input file stays unchanged. Use the <code>g</code> flag on a substitution only when you want every occurrence on the line.</p>
+</section>
+<section class="chapter" aria-labelledby="tr">
+<h2 id="tr"><code>tr</code></h2>
+<p><strong>Translate or delete characters</strong> <span class="pill">Essential</span></p>
+<pre tabindex="0"><code class="language-bash">printf 'api,ok\n' | tr '[:lower:]' '[:upper:]'
+</code></pre>
+<p>Outputs <code>API,OK</code>. The operands are character sets, not strings to find and replace. <code>tr</code> reads standard input, so redirect a file into it instead of passing a filename.</p>
+</section>
+<section class="chapter" aria-labelledby="tee">
+<h2 id="tee"><code>tee</code></h2>
+<p><strong>Write to a file and standard output</strong> <span class="pill">Essential</span></p>
+<pre tabindex="0"><code class="language-bash">grep ',error,' jobs.txt | tee failures.txt | wc -l
+</code></pre>
+<p>Saves the two failed rows in <code>failures.txt</code> and also counts them. <code>tee</code> overwrites the named file by default; use <code>-a</code> when the file is an append-only log.</p>
+</section>
+<section class="chapter" aria-labelledby="xargs">
+<h2 id="xargs"><code>xargs</code></h2>
+<p><strong>Turn input into command arguments</strong> <span class="pill">Essential</span></p>
+<pre tabindex="0"><code class="language-bash">printf '%s\0' 'job one' 'job two' | xargs -0 -r -n 1 printf '[%s]\n'
+</code></pre>
+<p>Runs printf once per NUL-terminated item, keeping spaces inside each argument. GNU <code>-r</code> skips the invocation on empty input. Pair <code>find -print0</code> with <code>xargs -0</code> for filenames.</p>
+</section>
+<section class="chapter" aria-labelledby="envsubst">
+<h2 id="envsubst"><code>envsubst</code></h2>
+<p><strong>Substitute selected environment variables</strong> <span class="pill">Useful</span></p>
+<pre tabindex="0"><code class="language-bash">printf 'worker=$WORKER\nowner=$OWNER\n' | WORKER=api envsubst '$WORKER'
+</code></pre>
+<p>Outputs <code>worker=api</code> but leaves <code>$OWNER</code> alone. The quoted argument names the allowed substitutions. The utility comes from GNU gettext; it does not evaluate shell commands or parameter defaults.</p>
+</section>
+<section class="chapter" aria-labelledby="split">
+<h2 id="split"><code>split</code></h2>
+<p><strong>Split a file into smaller files</strong> <span class="pill">Useful</span></p>
+<pre tabindex="0"><code class="language-bash">split -l 2 jobs.txt chunk-
+wc -l chunk-aa chunk-ab
+</code></pre>
+<p>Creates two chunks of two lines each. Use a fresh output prefix: split can overwrite files with the names it generates.</p>
+</section>
+<footer class="footer">
+<a href="filter-and-extract.html">Previous: Find lines and extract fields</a> <a href="index.html">Text processing and transformation</a> <a href="sort-and-compare.html">Next: Sort, count, and compare</a>
+</footer>
+</main>
+</div>
+</body>
+</html>

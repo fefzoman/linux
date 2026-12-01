@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Preview where a sync will write. For byte-level commands, use a regular scratch file and verify its size instead of pointing the tool at a device.">
+<meta name="theme-color" content="#f7f5ef">
+<title>Sync directories and work with bytes — Linux fieldnotes</title>
+<script src="../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<script src="../../assets/lesson.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="../../01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout">
+<aside>
+<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
+<nav id="lesson-menu" aria-label="On this page"><ol>
+<li><a href="#rsync"><span>01</span>rsync</a></li>
+<li><a href="#rclone"><span>02</span>rclone</a></li>
+<li><a href="#dd"><span>03</span>dd</a></li>
+<li><a href="#truncate"><span>04</span>truncate</a></li>
+</ol></nav>
+</aside>
+<main id="main">
+<header class="hero">
+<p class="eyebrow">File manipulation and synchronization</p>
+<h1>Sync directories and work with bytes</h1>
+<p class="lede">Preview where a sync will write. For byte-level commands, use a regular scratch file and verify its size instead of pointing the tool at a device.</p>
+</header>
+<p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
+<section class="chapter" aria-labelledby="rsync">
+<h2 id="rsync"><code>rsync</code></h2>
+<p><strong>Synchronize files incrementally</strong></p>
+<pre tabindex="0"><code class="language-bash">rsync -ani -- source/ backup/
+</code></pre>
+<p><code>-n</code> previews and <code>-i</code> itemizes the changes. <code>source/</code> means its contents, so the new path would be <code>backup/report.txt</code>. Remove <code>-n</code> only after checking the preview; this lesson does not delete destination extras.</p>
+<p><a href="https://download.samba.org/pub/rsync/rsync.1">Upstream reference</a></p>
+</section>
+<section class="chapter" aria-labelledby="rclone">
+<h2 id="rclone"><code>rclone</code></h2>
+<p><strong>Copy or synchronize local and cloud paths</strong></p>
+<pre tabindex="0"><code class="language-bash">rclone copy --dry-run -v source backup
+</code></pre>
+<p>Uses local paths to rehearse the same copy model as a configured remote. <code>copy</code> does not delete destination extras; <code>sync</code> can. Check remote and destination before writing to cloud storage.</p>
+<p><a href="https://rclone.org/commands/rclone_copy/">Upstream reference</a></p>
+</section>
+<section class="chapter" aria-labelledby="dd">
+<h2 id="dd"><code>dd</code></h2>
+<p><strong>Copy a specific number of bytes</strong></p>
+<pre tabindex="0"><code class="language-bash">dd if=source/report.txt of=prefix.bin bs=1 count=3
+wc -c &lt; prefix.bin
+</code></pre>
+<p>Copies three one-byte blocks; expect <code>3</code>. <code>of=</code> is an output path and can overwrite data. Use only the disposable regular file shown here, never a device.</p>
+</section>
+<section class="chapter" aria-labelledby="truncate">
+<h2 id="truncate"><code>truncate</code></h2>
+<p><strong>Set a file&#x27;s logical size</strong></p>
+<pre tabindex="0"><code class="language-bash">printf 'abcdef' &gt; size-demo.bin
+truncate -s 3 size-demo.bin
+wc -c &lt; size-demo.bin
+</code></pre>
+<p>Shrinking discards the suffix; expect <code>3</code>. Increasing the size can create a sparse region of zeroes without immediately allocating all the apparent space.</p>
+</section>
+<footer class="footer">
+<a href="copies-and-links.html">Previous: Copy, rename, remove, or link</a> <a href="index.html">File manipulation and synchronization</a>
+</footer>
+</main>
+</div>
+</body>
+</html>

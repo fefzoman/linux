@@ -4,6 +4,8 @@ What happens between typing a command and getting a result? These lessons build 
 
 Start with [Lesson 01 — Linux fundamentals](01-linux-overview.html). Open the HTML file directly in a browser; no build or local server is needed. The course is organized around the HTML lessons.
 
+Use the [Linux command-line inventory](cli-tool/index.html) for hands-on practice with utilities, from text processing and file search to monitoring, troubleshooting, and modern alternatives.
+
 ## Learning structure
 
 ### Beginner path

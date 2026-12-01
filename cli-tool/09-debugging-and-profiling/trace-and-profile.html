@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Several examples use ./hello. Build it first in your scratch directory with cc -g -O0 -o hello hello.c. Trace only programs you own or are authorized to inspect; keep captures short and avoid workloads with secrets.">
+<meta name="theme-color" content="#f7f5ef">
+<title>Trace calls, stop in a debugger, or measure execution — Linux fieldnotes</title>
+<script src="../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<script src="../../assets/lesson.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="../../01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout">
+<aside>
+<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
+<nav id="lesson-menu" aria-label="On this page"><ol>
+<li><a href="#strace"><span>01</span>strace</a></li>
+<li><a href="#ltrace"><span>02</span>ltrace</a></li>
+<li><a href="#perf"><span>03</span>perf</a></li>
+<li><a href="#bpftrace"><span>04</span>bpftrace</a></li>
+<li><a href="#bpftool"><span>05</span>bpftool</a></li>
+<li><a href="#gdb"><span>06</span>gdb</a></li>
+<li><a href="#coredumpctl"><span>07</span>coredumpctl</a></li>
+</ol></nav>
+</aside>
+<main id="main">
+<header class="hero">
+<p class="eyebrow">Low-level debugging and profiling</p>
+<h1>Trace calls, stop in a debugger, or measure execution</h1>
+<p class="lede">Several examples use <code>./hello</code>. Build it first in your scratch directory with <code>cc -g -O0 -o hello hello.c</code>. Trace only programs you own or are authorized to inspect; keep captures short and avoid workloads with secrets.</p>
+</header>
+<p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
+<section class="chapter" aria-labelledby="strace">
+<h2 id="strace"><code>strace</code></h2>
+<p><strong>Trace system calls and signals</strong></p>
+<pre tabindex="0"><code class="language-bash">strace -e trace=write,exit_group ./hello
+</code></pre>
+<p>Look for a write to file descriptor 1 and the process exit. Calls can fail with explanations such as <code>ENOENT</code>; distinguish actual failures from normal probes and fallbacks. Traced arguments can contain private data.</p>
+</section>
+<section class="chapter" aria-labelledby="ltrace">
+<h2 id="ltrace"><code>ltrace</code></h2>
+<p><strong>Trace dynamic library calls</strong></p>
+<pre tabindex="0"><code class="language-bash">ltrace -e puts ./hello
+</code></pre>
+<p>Looks for a dynamic call to <code>puts</code> and its return. Static linking, compiler optimization, and architecture support can affect what you see. A missing library trace is not proof that the program made no system calls.</p>
+</section>
+<section class="chapter" aria-labelledby="perf">
+<h2 id="perf"><code>perf</code></h2>
+<p><strong>Read performance counters for a command</strong></p>
+<pre tabindex="0"><code class="language-bash">perf stat -e task-clock,context-switches -- sleep 0.2
+</code></pre>
+<p>Compares time scheduled on a CPU and context switches with total elapsed time. A sleeping workload should use little CPU. Some VMs and kernel policies block counters; do not relax permissions just to get output.</p>
+</section>
+<section class="chapter" aria-labelledby="bpftrace">
+<h2 id="bpftrace"><code>bpftrace</code></h2>
+<p><strong>Discover eBPF tracing probes</strong></p>
+<pre tabindex="0"><code class="language-bash">sudo bpftrace -l 'tracepoint:syscalls:sys_enter_write'
+</code></pre>
+<p>On a supported Linux VM, lists the kernel tracepoint for entering the write system call without attaching a program. Probe availability depends on the kernel and permissions.</p>
+<p><a href="https://bpftrace.org/hol/system-calls">Upstream reference</a></p>
+</section>
+<section class="chapter" aria-labelledby="bpftool">
+<h2 id="bpftool"><code>bpftool</code></h2>
+<p><strong>Inspect eBPF objects</strong></p>
+<pre tabindex="0"><code class="language-bash">sudo bpftool prog show
+</code></pre>
+<p>Lists loaded programs visible to the caller. Read the program ID and type; being loaded is not proof that a program is attached. A restricted or unsupported VM may reject the listing.</p>
+</section>
+<section class="chapter" aria-labelledby="gdb">
+<h2 id="gdb"><code>gdb</code></h2>
+<p><strong>Debug a native program</strong></p>
+<pre tabindex="0"><code class="language-bash">gdb --nx -batch -ex 'break main' -ex run -ex bt --args ./hello
+</code></pre>
+<p>Stops at <code>main</code> and prints a backtrace, then exits. The debug build makes the function and source line visible. Debuggers can alter program state, so start with the disposable program rather than attaching to a live service.</p>
+</section>
+<section class="chapter" aria-labelledby="coredumpctl">
+<h2 id="coredumpctl"><code>coredumpctl</code></h2>
+<p><strong>Find recorded process crashes</strong></p>
+<pre tabindex="0"><code class="language-bash">coredumpctl --no-pager list --since today
+</code></pre>
+<p>On a system using systemd-coredump, shows recorded crashes since local midnight; an empty list is possible. Dumps can contain credentials and application data. This example lists metadata and does not export a dump.</p>
+</section>
+<footer class="footer">
+<a href="index.html">Low-level debugging and profiling</a> <a href="memory-elf-and-bytes.html">Next: Inspect memory maps, executables, and raw bytes</a>
+</footer>
+</main>
+</div>
+</body>
+</html>

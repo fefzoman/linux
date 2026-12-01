@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="When access fails, find out who the process is, what the file allows, and whether an extra policy also applies. Work on a copy before changing permissions.">
+<meta name="theme-color" content="#f7f5ef">
+<title>Security, permissions, and authentication — Linux fieldnotes</title>
+<script src="../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<script src="../../assets/lesson.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="../../01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout">
+<aside>
+<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
+<nav id="lesson-menu" aria-label="On this page"><ol>
+<li><a href="#setup"><span>01</span>Prepare a scratch directory</a></li>
+<li><a href="#identity-and-access"><span>02</span>Inspect identity and adjust scratch-file access</a></li>
+<li><a href="#remote-access-and-keys"><span>03</span>Use SSH and manage lab keys</a></li>
+<li><a href="#integrity-and-audit"><span>04</span>Verify content and read auditing state</a></li>
+<li><a href="#check"><span>05</span>Self-check</a></li>
+</ol></nav>
+</aside>
+<main id="main">
+<header class="hero">
+<p class="eyebrow">CLI inventory / 10</p>
+<h1>Security, permissions, and authentication</h1>
+<p class="lede">When access fails, find out who the process is, what the file allows, and whether an extra policy also applies. Work on a copy before changing permissions.</p>
+</header>
+<section class="chapter" aria-labelledby="setup">
+<h2 id="setup">Prepare a scratch directory</h2>
+<p>Start in Bash on Linux. This block creates a private directory and changes into it. Use the same terminal for this topic unless an example says otherwise. If setup fails, stop before running the examples.</p>
+<pre tabindex="0"><code class="language-bash">lab=$(mktemp -d) &amp;&amp;
+  cd -- "$lab" &amp;&amp;
+  printf 'scratch memo\n' &gt; memo.txt &amp;&amp;
+  pwd
+</code></pre>
+</section>
+<section class="chapter" aria-labelledby="identity-and-access">
+<h2 id="identity-and-access"><a href="identity-and-access.html">Inspect identity and adjust scratch-file access</a></h2>
+<div class="table-scroll" role="region" aria-labelledby="identity-and-access" tabindex="0"><table>
+<thead><tr><th scope="col">Command</th><th scope="col">Use it to</th></tr></thead>
+<tbody>
+<tr><td><a href="identity-and-access.html#id"><code>id</code></a></td><td>Inspect user identity and group memberships</td></tr>
+<tr><td><a href="identity-and-access.html#getent"><code>getent</code></a></td><td>Query configured identity databases</td></tr>
+<tr><td><a href="identity-and-access.html#chmod"><code>chmod</code></a></td><td>Change file mode bits</td></tr>
+<tr><td><a href="identity-and-access.html#chown"><code>chown</code></a></td><td>Set owner and group by ID</td></tr>
+<tr><td><a href="identity-and-access.html#chgrp"><code>chgrp</code></a></td><td>Set the group that owns a file</td></tr>
+<tr><td><a href="identity-and-access.html#getfacl-setfacl"><code>getfacl / setfacl</code></a></td><td>Read and update POSIX ACLs</td></tr>
+<tr><td><a href="identity-and-access.html#getcap-setcap"><code>getcap / setcap</code></a></td><td>Read, set, and remove file capabilities</td></tr>
+<tr><td><a href="identity-and-access.html#sudo"><code>sudo</code></a></td><td>Inspect delegated privileges</td></tr>
+<tr><td><a href="identity-and-access.html#visudo"><code>visudo</code></a></td><td>Validate sudo policy syntax</td></tr>
+</tbody></table></div>
+</section>
+<section class="chapter" aria-labelledby="remote-access-and-keys">
+<h2 id="remote-access-and-keys"><a href="remote-access-and-keys.html">Use SSH and manage lab keys</a></h2>
+<div class="table-scroll" role="region" aria-labelledby="remote-access-and-keys" tabindex="0"><table>
+<thead><tr><th scope="col">Command</th><th scope="col">Use it to</th></tr></thead>
+<tbody>
+<tr><td><a href="remote-access-and-keys.html#ssh"><code>ssh</code></a></td><td>Run a command securely on a remote host</td></tr>
+<tr><td><a href="remote-access-and-keys.html#scp-sftp"><code>scp / sftp</code></a></td><td>Transfer and browse files over SSH</td></tr>
+<tr><td><a href="remote-access-and-keys.html#ssh-keygen"><code>ssh-keygen</code></a></td><td>Generate a disposable SSH key and inspect its fingerprint</td></tr>
+<tr><td><a href="remote-access-and-keys.html#ssh-agent"><code>ssh-agent</code></a></td><td>Load a key into a short-lived SSH agent</td></tr>
+</tbody></table></div>
+</section>
+<section class="chapter" aria-labelledby="integrity-and-audit">
+<h2 id="integrity-and-audit"><a href="integrity-and-audit.html">Verify content and read auditing state</a></h2>
+<div class="table-scroll" role="region" aria-labelledby="integrity-and-audit" tabindex="0"><table>
+<thead><tr><th scope="col">Command</th><th scope="col">Use it to</th></tr></thead>
+<tbody>
+<tr><td><a href="integrity-and-audit.html#sha256sum"><code>sha256sum</code></a></td><td>Create and verify a file checksum</td></tr>
+<tr><td><a href="integrity-and-audit.html#gpg"><code>gpg</code></a></td><td>Encrypt and decrypt a file</td></tr>
+<tr><td><a href="integrity-and-audit.html#auditctl"><code>auditctl</code></a></td><td>Inspect kernel audit status</td></tr>
+<tr><td><a href="integrity-and-audit.html#ausearch"><code>ausearch</code></a></td><td>Search audit events</td></tr>
+</tbody></table></div>
+</section>
+<section class="chapter" aria-labelledby="check">
+<h2 id="check">Check your understanding</h2>
+<details><summary>Why can a user still be denied access to a readable file?</summary>
+<p>Directory traversal permissions apply to the path as well. ACLs, mandatory access controls, or a different effective user can also change the outcome.</p></details>
+</section>
+<footer class="footer">
+<a href="../index.html">All CLI topics</a>
+</footer>
+</main>
+</div>
+</body>
+</html>

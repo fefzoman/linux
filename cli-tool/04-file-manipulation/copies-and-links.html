@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="All the writes here belong in the scratch directory. Compare paths and contents before replacing anything that matters.">
+<meta name="theme-color" content="#f7f5ef">
+<title>Copy, rename, remove, or link — Linux fieldnotes</title>
+<script src="../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<script src="../../assets/lesson.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="../../01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout">
+<aside>
+<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
+<nav id="lesson-menu" aria-label="On this page"><ol>
+<li><a href="#cp"><span>01</span>cp</a></li>
+<li><a href="#mv"><span>02</span>mv</a></li>
+<li><a href="#rm"><span>03</span>rm</a></li>
+<li><a href="#ln"><span>04</span>ln</a></li>
+<li><a href="#touch"><span>05</span>touch</a></li>
+<li><a href="#install"><span>06</span>install</a></li>
+<li><a href="#mktemp"><span>07</span>mktemp</a></li>
+</ol></nav>
+</aside>
+<main id="main">
+<header class="hero">
+<p class="eyebrow">File manipulation and synchronization</p>
+<h1>Copy, rename, remove, or link</h1>
+<p class="lede">All the writes here belong in the scratch directory. Compare paths and contents before replacing anything that matters.</p>
+</header>
+<p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
+<section class="chapter" aria-labelledby="cp">
+<h2 id="cp"><code>cp</code></h2>
+<p><strong>Copy files</strong></p>
+<pre tabindex="0"><code class="language-bash">cp -i -- source/report.txt report.copy
+</code></pre>
+<p>Creates a separate file. <code>-i</code> prompts before overwriting an existing destination; for an unattended job, decide what to do on a collision rather than relying on an interactive prompt.</p>
+</section>
+<section class="chapter" aria-labelledby="mv">
+<h2 id="mv"><code>mv</code></h2>
+<p><strong>Move or rename files</strong></p>
+<pre tabindex="0"><code class="language-bash">cp -- source/report.txt rename-me.txt &amp;&amp;
+  mv -i -- rename-me.txt renamed.txt
+</code></pre>
+<p>Changes the name of the disposable copy. A rename within one filesystem differs from moving across filesystems, where mv generally has to copy and remove the original.</p>
+</section>
+<section class="chapter" aria-labelledby="rm">
+<h2 id="rm"><code>rm</code></h2>
+<p><strong>Remove files</strong></p>
+<pre tabindex="0"><code class="language-bash">cp -- source/report.txt discard.txt &amp;&amp;
+  rm -i -- discard.txt
+</code></pre>
+<p>Prompts before unlinking the scratch copy. Ordinary rm does not send files to a trash folder. <code>--</code> ends option parsing; review a selection before adding any recursive removal flags.</p>
+</section>
+<section class="chapter" aria-labelledby="ln">
+<h2 id="ln"><code>ln</code></h2>
+<p><strong>Create hard and symbolic links</strong></p>
+<pre tabindex="0"><code class="language-bash">ln source/report.txt hard-report
+ln -s source/report.txt linked-report
+ls -li source/report.txt hard-report linked-report
+</code></pre>
+<p>The hard link shares the original inode. The symlink has its own inode and stores a path. Rename or remove the target name and the symlink may dangle while the hard link still names the data.</p>
+</section>
+<section class="chapter" aria-labelledby="touch">
+<h2 id="touch"><code>touch</code></h2>
+<p><strong>Create a file or change its timestamps</strong></p>
+<pre tabindex="0"><code class="language-bash">touch stamp
+touch -r source/report.txt stamp
+</code></pre>
+<p>Creates <code>stamp</code> if absent, then copies the source&#x27;s access and modification times to it. Existing file contents are left intact.</p>
+</section>
+<section class="chapter" aria-labelledby="install">
+<h2 id="install"><code>install</code></h2>
+<p><strong>Copy with explicit permissions</strong></p>
+<pre tabindex="0"><code class="language-bash">install -m 0640 -- source/report.txt installed.txt
+stat -c '%a %n' installed.txt
+</code></pre>
+<p>Reports mode <code>640</code>: owner read/write, group read, others no access. install can also set ownership where authorized; no owner change is needed for this lab.</p>
+</section>
+<section class="chapter" aria-labelledby="mktemp">
+<h2 id="mktemp"><code>mktemp</code></h2>
+<p><strong>Create a temporary file safely</strong></p>
+<pre tabindex="0"><code class="language-bash">tmp=$(mktemp ./report.XXXXXX) &amp;&amp; printf 'preview\n' &gt; "$tmp"
+</code></pre>
+<p>Creates a unique file before writing, rather than guessing a free name. Keep the generated path quoted. The write is skipped if creation fails.</p>
+</section>
+<footer class="footer">
+<a href="index.html">File manipulation and synchronization</a> <a href="sync-and-byte-ranges.html">Next: Sync directories and work with bytes</a>
+</footer>
+</main>
+</div>
+</body>
+</html>

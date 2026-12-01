@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Try a traditional command and its alternative on the same scratch files. Pay attention to whether the modern tool searches a different set of files or adds display markup.">
+<meta name="theme-color" content="#f7f5ef">
+<title>Search, read, and navigate — Linux fieldnotes</title>
+<script src="../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<script src="../../assets/lesson.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="../../01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout">
+<aside>
+<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
+<nav id="lesson-menu" aria-label="On this page"><ol>
+<li><a href="#rg-to-grep"><span>01</span>rg</a></li>
+<li><a href="#fd-to-find"><span>02</span>fd</a></li>
+<li><a href="#bat"><span>03</span>bat</a></li>
+<li><a href="#eza"><span>04</span>eza</a></li>
+<li><a href="#zoxide"><span>05</span>zoxide</a></li>
+<li><a href="#tldr"><span>06</span>tldr</a></li>
+</ol></nav>
+</aside>
+<main id="main">
+<header class="hero">
+<p class="eyebrow">Modern alternatives to traditional utilities</p>
+<h1>Search, read, and navigate</h1>
+<p class="lede">Try a traditional command and its alternative on the same scratch files. Pay attention to whether the modern tool searches a different set of files or adds display markup.</p>
+</header>
+<p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
+<section class="chapter" aria-labelledby="rg-to-grep">
+<h2 id="rg-to-grep"><code>rg</code></h2>
+<p><strong>Recursive search with automatic filtering</strong> <span class="pill">Compare with <code>grep</code></span></p>
+<pre tabindex="0"><code class="language-bash">grep -r -nF 'TODO:' project
+rg -nF 'TODO:' project
+</code></pre>
+<p>Both should find <code>notes.txt</code>. ripgrep is designed for fast recursive search and skips hidden and ignored paths by default; that difference can matter more than speed.</p>
+<p><a href="https://github.com/BurntSushi/ripgrep/blob/master/GUIDE.md">Upstream reference</a></p>
+</section>
+<section class="chapter" aria-labelledby="fd-to-find">
+<h2 id="fd-to-find"><code>fd</code></h2>
+<p><strong>Concise filename search</strong> <span class="pill">Compare with <code>find</code></span></p>
+<pre tabindex="0"><code class="language-bash">find project -type f -name '*.txt' -print
+fd -t f -e txt . project
+</code></pre>
+<p>Both find <code>notes.txt</code>. fd saves typing for common cases, but find has richer predicates for tasks such as matching ownership, timestamps, or permissions. Some distributions call fd <code>fdfind</code>.</p>
+<p><a href="https://github.com/sharkdp/fd">Upstream reference</a></p>
+</section>
+<section class="chapter" aria-labelledby="bat">
+<h2 id="bat"><code>bat</code></h2>
+<p><strong>Syntax highlighting and line numbers</strong> <span class="pill">Compare with <code>cat</code></span></p>
+<pre tabindex="0"><code class="language-bash">cat project/settings.js
+bat --paging=never project/settings.js
+</code></pre>
+<p>bat adds a readable view for a terminal, while cat emits the file bytes directly. Don&#x27;t substitute a decorated display for a raw data stream. Some distributions call bat <code>batcat</code>.</p>
+<p><a href="https://github.com/sharkdp/bat">Upstream reference</a></p>
+</section>
+<section class="chapter" aria-labelledby="eza">
+<h2 id="eza"><code>eza</code></h2>
+<p><strong>A richer human-readable directory listing</strong> <span class="pill">Compare with <code>ls</code></span></p>
+<pre tabindex="0"><code class="language-bash">ls -l project
+eza --long --header project
+</code></pre>
+<p>eza labels the columns and can show richer metadata. The color and column format are for reading; don&#x27;t parse either display as a filename list.</p>
+<p><a href="https://github.com/eza-community/eza">Upstream reference</a></p>
+</section>
+<section class="chapter" aria-labelledby="zoxide">
+<h2 id="zoxide"><code>zoxide</code></h2>
+<p><strong>Rank directories by visit frequency and recency</strong> <span class="pill">Compare with <code>cd</code></span></p>
+<pre tabindex="0"><code class="language-bash">(cd project &amp;&amp; pwd)
+(
+  export _ZO_DATA_DIR="$PWD/zoxide-lab"
+  zoxide add "$PWD/project" &amp;&amp;
+    zoxide query project
+)
+</code></pre>
+<p>The first resolves an explicit path; zoxide remembers visits and matches a keyword against its database. <code>query</code> prints a path without changing directory. This lab isolates its history; shell integration adds interactive jumping for normal use.</p>
+<p><a href="https://github.com/ajeetdsouza/zoxide">Upstream reference</a></p>
+</section>
+<section class="chapter" aria-labelledby="tldr">
+<h2 id="tldr"><code>tldr</code></h2>
+<p><strong>Find a short, example-first command reference</strong> <span class="pill">Compare with <code>man</code></span></p>
+<pre tabindex="0"><code class="language-bash">man tar
+# Press q to exit man before running this:
+tldr tar
+</code></pre>
+<p>With a tldr client and an available page cache, find a recipe faster. Return to the man page for exact flags, exit status, or behavior not covered by the examples. Cache setup depends on the client.</p>
+<p><a href="https://tldr.sh/">Upstream reference</a></p>
+</section>
+<footer class="footer">
+<a href="index.html">Modern alternatives to traditional utilities</a> <a href="resource-displays.html">Next: Read disk and process usage</a>
+</footer>
+</main>
+</div>
+</body>
+</html>

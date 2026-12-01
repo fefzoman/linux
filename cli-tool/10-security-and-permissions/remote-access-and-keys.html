@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="The connection examples require an SSH server you control on localhost and an already verified host key. Stop at a verification error rather than disabling host-key checks.">
+<meta name="theme-color" content="#f7f5ef">
+<title>Use SSH and manage lab keys — Linux fieldnotes</title>
+<script src="../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<script src="../../assets/lesson.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="../../01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout">
+<aside>
+<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
+<nav id="lesson-menu" aria-label="On this page"><ol>
+<li><a href="#ssh"><span>01</span>ssh</a></li>
+<li><a href="#scp-sftp"><span>02</span>scp / sftp</a></li>
+<li><a href="#ssh-keygen"><span>03</span>ssh-keygen</a></li>
+<li><a href="#ssh-agent"><span>04</span>ssh-agent</a></li>
+</ol></nav>
+</aside>
+<main id="main">
+<header class="hero">
+<p class="eyebrow">Security, permissions, and authentication</p>
+<h1>Use SSH and manage lab keys</h1>
+<p class="lede">The connection examples require an SSH server you control on localhost and an already verified host key. Stop at a verification error rather than disabling host-key checks.</p>
+</header>
+<p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
+<section class="chapter" aria-labelledby="ssh">
+<h2 id="ssh"><code>ssh</code></h2>
+<p><strong>Run a command securely on a remote host</strong></p>
+<pre tabindex="0"><code class="language-bash">ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost 'id'
+</code></pre>
+<p>With local SSH configured and your key authorized, this prints the remote process identity. A host-key mismatch, refusal, and authentication failure are different problems. Verify a new host key through a trusted channel.</p>
+</section>
+<section class="chapter" aria-labelledby="scp-sftp">
+<h2 id="scp-sftp"><code>scp / sftp</code></h2>
+<p><strong>Transfer and browse files over SSH</strong></p>
+<pre tabindex="0"><code class="language-bash">scp -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost:/etc/hostname ./copied-hostname.txt
+sftp -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost
+</code></pre>
+<p>With your lab server running, scp downloads the hostname file to a scratch path; it can overwrite that local name. At the sftp prompt, try <code>pwd</code> for the remote path and <code>lpwd</code> for the local path, then <code>quit</code>.</p>
+</section>
+<section class="chapter" aria-labelledby="ssh-keygen">
+<h2 id="ssh-keygen"><code>ssh-keygen</code></h2>
+<p><strong>Generate a disposable SSH key and inspect its fingerprint</strong></p>
+<pre tabindex="0"><code class="language-bash">ssh-keygen -q -t ed25519 -N '' -C cli-lab -f ./lab_ed25519 &amp;&amp;
+  ssh-keygen -lf ./lab_ed25519.pub
+</code></pre>
+<p>Generates a private key and a <code>.pub</code> file, then prints the public fingerprint. This unencrypted key is only a throwaway fixture; use a passphrase for keys you keep and never share the private file.</p>
+</section>
+<section class="chapter" aria-labelledby="ssh-agent">
+<h2 id="ssh-agent"><code>ssh-agent</code></h2>
+<p><strong>Load a key into a short-lived SSH agent</strong></p>
+<pre tabindex="0"><code class="language-bash">ssh-keygen -q -t ed25519 -N '' -C cli-agent -f ./agent_ed25519 &amp;&amp;
+  ssh-agent bash -c 'ssh-add ./agent_ed25519 &amp;&amp; ssh-add -l'
+</code></pre>
+<p>Lists the fingerprint of the key in this dedicated agent. The agent exits with the command; your interactive shell&#x27;s agent is unchanged. Do not add the throwaway key to authorized hosts.</p>
+</section>
+<footer class="footer">
+<a href="identity-and-access.html">Previous: Inspect identity and adjust scratch-file access</a> <a href="index.html">Security, permissions, and authentication</a> <a href="integrity-and-audit.html">Next: Verify content and read auditing state</a>
+</footer>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A slow command is not proof of a slow CPU. Start with an overview, then see whether the delay comes from scheduling, memory pressure, or storage.">
+<meta name="theme-color" content="#f7f5ef">
+<title>System monitoring and performance — Linux fieldnotes</title>
+<script src="../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<script src="../../assets/lesson.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="../../01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout">
+<aside>
+<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
+<nav id="lesson-menu" aria-label="On this page"><ol>
+<li><a href="#setup"><span>01</span>Prepare a scratch directory</a></li>
+<li><a href="#process-and-memory"><span>02</span>Get a live system overview</a></li>
+<li><a href="#sample-and-investigate"><span>03</span>Measure rates and investigate bottlenecks</a></li>
+<li><a href="#check"><span>04</span>Self-check</a></li>
+</ol></nav>
+</aside>
+<main id="main">
+<header class="hero">
+<p class="eyebrow">CLI inventory / 05</p>
+<h1>System monitoring and performance</h1>
+<p class="lede">A slow command is not proof of a slow CPU. Start with an overview, then see whether the delay comes from scheduling, memory pressure, or storage.</p>
+</header>
+<section class="chapter" aria-labelledby="setup">
+<h2 id="setup">Prepare a scratch directory</h2>
+<p>Start in Bash on Linux. This block creates a private directory and changes into it. Use the same terminal for this topic unless an example says otherwise. If setup fails, stop before running the examples.</p>
+<pre tabindex="0"><code class="language-bash">lab=$(mktemp -d) &amp;&amp;
+  cd -- "$lab" &amp;&amp;
+  pwd
+</code></pre>
+</section>
+<section class="chapter" aria-labelledby="process-and-memory">
+<h2 id="process-and-memory"><a href="process-and-memory.html">Get a live system overview</a></h2>
+<div class="table-scroll" role="region" aria-labelledby="process-and-memory" tabindex="0"><table>
+<thead><tr><th scope="col">Command</th><th scope="col">Use it to</th></tr></thead>
+<tbody>
+<tr><td><a href="process-and-memory.html#top"><code>top</code></a></td><td>Monitor processes and system activity</td></tr>
+<tr><td><a href="process-and-memory.html#htop"><code>htop</code></a></td><td>Explore processes interactively</td></tr>
+<tr><td><a href="process-and-memory.html#btop"><code>btop</code></a></td><td>Visualize live system resources</td></tr>
+<tr><td><a href="process-and-memory.html#ps"><code>ps</code></a></td><td>Inspect a process snapshot</td></tr>
+<tr><td><a href="process-and-memory.html#free"><code>free</code></a></td><td>Inspect memory and swap usage</td></tr>
+<tr><td><a href="process-and-memory.html#vmstat"><code>vmstat</code></a></td><td>Sample runnable tasks, memory, CPU, and I/O</td></tr>
+<tr><td><a href="process-and-memory.html#uptime"><code>uptime</code></a></td><td>Read system uptime and load averages</td></tr>
+</tbody></table></div>
+</section>
+<section class="chapter" aria-labelledby="sample-and-investigate">
+<h2 id="sample-and-investigate"><a href="sample-and-investigate.html">Measure rates and investigate bottlenecks</a></h2>
+<div class="table-scroll" role="region" aria-labelledby="sample-and-investigate" tabindex="0"><table>
+<thead><tr><th scope="col">Command</th><th scope="col">Use it to</th></tr></thead>
+<tbody>
+<tr><td><a href="sample-and-investigate.html#iostat"><code>iostat</code></a></td><td>Sample CPU and block-device statistics</td></tr>
+<tr><td><a href="sample-and-investigate.html#mpstat"><code>mpstat</code></a></td><td>Report utilization per CPU</td></tr>
+<tr><td><a href="sample-and-investigate.html#pidstat"><code>pidstat</code></a></td><td>Sample a process&#x27;s resource use</td></tr>
+<tr><td><a href="sample-and-investigate.html#sar"><code>sar</code></a></td><td>Read live or recorded performance data</td></tr>
+<tr><td><a href="sample-and-investigate.html#lsof"><code>lsof</code></a></td><td>List open files and sockets</td></tr>
+<tr><td><a href="sample-and-investigate.html#iotop"><code>iotop</code></a></td><td>Attribute disk I/O to tasks</td></tr>
+<tr><td><a href="sample-and-investigate.html#atop"><code>atop</code></a></td><td>Inspect system and process accounting</td></tr>
+<tr><td><a href="sample-and-investigate.html#dstat"><code>dstat</code></a></td><td>Display several resource rates together</td></tr>
+<tr><td><a href="sample-and-investigate.html#watch"><code>watch</code></a></td><td>Repeat a read-only command</td></tr>
+<tr><td><a href="sample-and-investigate.html#time"><code>time</code></a></td><td>Measure command duration</td></tr>
+</tbody></table></div>
+</section>
+<section class="chapter" aria-labelledby="check">
+<h2 id="check">Check your understanding</h2>
+<details><summary>Why compare several vmstat rows instead of acting on the first?</summary>
+<p>The first row normally summarizes time since boot; subsequent rows report the requested sampling intervals.</p></details>
+</section>
+<footer class="footer">
+<a href="../index.html">All CLI topics</a>
+</footer>
+</main>
+</div>
+</body>
+</html>

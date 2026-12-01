@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="When a connection fails, check the address and route, see whether a socket is listening, and only then ask whether the application is responding.">
+<meta name="theme-color" content="#f7f5ef">
+<title>Networking and troubleshooting — Linux fieldnotes</title>
+<script src="../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<script src="../../assets/lesson.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="../../01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout">
+<aside>
+<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
+<nav id="lesson-menu" aria-label="On this page"><ol>
+<li><a href="#setup"><span>01</span>Prepare a scratch directory</a></li>
+<li><a href="#addresses-and-paths"><span>02</span>Check addresses, routes, and DNS</a></li>
+<li><a href="#sockets-and-http"><span>03</span>Connect to a local service</a></li>
+<li><a href="#packets-and-firewalls"><span>04</span>Observe packets and firewall state</a></li>
+<li><a href="#links-throughput-and-tls"><span>05</span>Separate link, throughput, and TLS symptoms</a></li>
+<li><a href="#check"><span>06</span>Self-check</a></li>
+</ol></nav>
+</aside>
+<main id="main">
+<header class="hero">
+<p class="eyebrow">CLI inventory / 06</p>
+<h1>Networking and troubleshooting</h1>
+<p class="lede">When a connection fails, check the address and route, see whether a socket is listening, and only then ask whether the application is responding.</p>
+</header>
+<section class="chapter" aria-labelledby="setup">
+<h2 id="setup">Prepare a scratch directory</h2>
+<p>Start in Bash on Linux. This block creates a private directory and changes into it. Use the same terminal for this topic unless an example says otherwise. If setup fails, stop before running the examples.</p>
+<pre tabindex="0"><code class="language-bash">lab=$(mktemp -d) &amp;&amp;
+  cd -- "$lab" &amp;&amp;
+  printf 'hello from the CLI lab\n' &gt; index.html &amp;&amp;
+  pwd
+</code></pre>
+</section>
+<section class="chapter" aria-labelledby="addresses-and-paths">
+<h2 id="addresses-and-paths"><a href="addresses-and-paths.html">Check addresses, routes, and DNS</a></h2>
+<div class="table-scroll" role="region" aria-labelledby="addresses-and-paths" tabindex="0"><table>
+<thead><tr><th scope="col">Command</th><th scope="col">Use it to</th></tr></thead>
+<tbody>
+<tr><td><a href="addresses-and-paths.html#ip"><code>ip</code></a></td><td>Inspect addresses, interfaces, and routes</td></tr>
+<tr><td><a href="addresses-and-paths.html#dig"><code>dig</code></a></td><td>Inspect DNS responses</td></tr>
+<tr><td><a href="addresses-and-paths.html#nslookup"><code>nslookup</code></a></td><td>Make a quick DNS query</td></tr>
+<tr><td><a href="addresses-and-paths.html#ping"><code>ping</code></a></td><td>Test ICMP reachability</td></tr>
+<tr><td><a href="addresses-and-paths.html#traceroute"><code>traceroute</code></a></td><td>Inspect the path to a host</td></tr>
+<tr><td><a href="addresses-and-paths.html#mtr"><code>mtr</code></a></td><td>Sample path latency and replies over time</td></tr>
+</tbody></table></div>
+</section>
+<section class="chapter" aria-labelledby="sockets-and-http">
+<h2 id="sockets-and-http"><a href="sockets-and-http.html">Connect to a local service</a></h2>
+<div class="table-scroll" role="region" aria-labelledby="sockets-and-http" tabindex="0"><table>
+<thead><tr><th scope="col">Command</th><th scope="col">Use it to</th></tr></thead>
+<tbody>
+<tr><td><a href="sockets-and-http.html#ss"><code>ss</code></a></td><td>Inspect listening and connected sockets</td></tr>
+<tr><td><a href="sockets-and-http.html#curl"><code>curl</code></a></td><td>Make an HTTP request</td></tr>
+<tr><td><a href="sockets-and-http.html#wget"><code>wget</code></a></td><td>Download a file</td></tr>
+<tr><td><a href="sockets-and-http.html#nc"><code>nc</code></a></td><td>Check whether a TCP port accepts connections</td></tr>
+<tr><td><a href="sockets-and-http.html#nmap"><code>nmap</code></a></td><td>Check the state of a port on an authorized host</td></tr>
+<tr><td><a href="sockets-and-http.html#socat"><code>socat</code></a></td><td>Connect two byte streams</td></tr>
+</tbody></table></div>
+</section>
+<section class="chapter" aria-labelledby="packets-and-firewalls">
+<h2 id="packets-and-firewalls"><a href="packets-and-firewalls.html">Observe packets and firewall state</a></h2>
+<div class="table-scroll" role="region" aria-labelledby="packets-and-firewalls" tabindex="0"><table>
+<thead><tr><th scope="col">Command</th><th scope="col">Use it to</th></tr></thead>
+<tbody>
+<tr><td><a href="packets-and-firewalls.html#tcpdump"><code>tcpdump</code></a></td><td>Capture selected packets</td></tr>
+<tr><td><a href="packets-and-firewalls.html#tshark"><code>tshark</code></a></td><td>Decode protocols in a terminal</td></tr>
+<tr><td><a href="packets-and-firewalls.html#conntrack"><code>conntrack</code></a></td><td>Inspect tracked connection state</td></tr>
+<tr><td><a href="packets-and-firewalls.html#nft"><code>nft</code></a></td><td>Inspect nftables firewall rules</td></tr>
+<tr><td><a href="packets-and-firewalls.html#iptables"><code>iptables</code></a></td><td>Inspect iptables firewall rules</td></tr>
+</tbody></table></div>
+</section>
+<section class="chapter" aria-labelledby="links-throughput-and-tls">
+<h2 id="links-throughput-and-tls"><a href="links-throughput-and-tls.html">Separate link, throughput, and TLS symptoms</a></h2>
+<div class="table-scroll" role="region" aria-labelledby="links-throughput-and-tls" tabindex="0"><table>
+<thead><tr><th scope="col">Command</th><th scope="col">Use it to</th></tr></thead>
+<tbody>
+<tr><td><a href="links-throughput-and-tls.html#ethtool"><code>ethtool</code></a></td><td>Inspect network interface drivers and link details</td></tr>
+<tr><td><a href="links-throughput-and-tls.html#iperf3"><code>iperf3</code></a></td><td>Measure network throughput</td></tr>
+<tr><td><a href="links-throughput-and-tls.html#openssl"><code>openssl</code></a></td><td>Inspect TLS certificate fields</td></tr>
+</tbody></table></div>
+</section>
+<section class="chapter" aria-labelledby="check">
+<h2 id="check">Check your understanding</h2>
+<details><summary>If nc can connect but curl returns HTTP 404, where do you look next?</summary>
+<p>TCP worked. Check the URL path and the application serving it, rather than starting with the route or interface.</p></details>
+</section>
+<footer class="footer">
+<a href="../index.html">All CLI topics</a>
+</footer>
+</main>
+</div>
+</body>
+</html>

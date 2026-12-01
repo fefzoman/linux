@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Inspect a selection before sending anything. The worked examples only stop sleep or Bash processes created inside their own snippet.">
+<meta name="theme-color" content="#f7f5ef">
+<title>Select processes and send signals — Linux fieldnotes</title>
+<script src="../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<script src="../../assets/lesson.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="../../01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout">
+<aside>
+<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
+<nav id="lesson-menu" aria-label="On this page"><ol>
+<li><a href="#pgrep"><span>01</span>pgrep</a></li>
+<li><a href="#kill"><span>02</span>kill</a></li>
+<li><a href="#pkill"><span>03</span>pkill</a></li>
+<li><a href="#timeout"><span>04</span>timeout</a></li>
+</ol></nav>
+</aside>
+<main id="main">
+<header class="hero">
+<p class="eyebrow">Process management and system services</p>
+<h1>Select processes and send signals</h1>
+<p class="lede">Inspect a selection before sending anything. The worked examples only stop sleep or Bash processes created inside their own snippet.</p>
+</header>
+<p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
+<section class="chapter" aria-labelledby="pgrep">
+<h2 id="pgrep"><code>pgrep</code></h2>
+<p><strong>Find processes matching criteria</strong></p>
+<pre tabindex="0"><code class="language-bash">ps -p "$$" -o pid,comm
+pgrep -a -P "$$"
+</code></pre>
+<p>Shows your shell and asks for its immediate children. No output is normal when the shell has no background work; exit 1 means no match.</p>
+</section>
+<section class="chapter" aria-labelledby="kill">
+<h2 id="kill"><code>kill</code></h2>
+<p><strong>Send a signal to a known process</strong></p>
+<pre tabindex="0"><code class="language-bash">(sleep 30 &amp; child=$!; kill -TERM "$child"; wait "$child")
+</code></pre>
+<p>Signals only the newly started child, then waits for it to exit. The shell can print <code>Terminated</code>, and wait returning nonzero is expected for a process ended by a signal. Start with TERM so a program has a chance to clean up.</p>
+</section>
+<section class="chapter" aria-labelledby="pkill">
+<h2 id="pkill"><code>pkill</code></h2>
+<p><strong>Select and signal processes by matching rules</strong></p>
+<pre tabindex="0"><code class="language-bash">(
+  parent=$BASHPID
+  sleep 5 &amp; child=$!
+  pgrep -a -P "$parent" -x sleep &amp;&amp;
+    pkill -TERM -P "$parent" -x sleep
+  wait "$child"
+)
+</code></pre>
+<p><code>-P</code> restricts the selection to children of the live Bash subshell, and <code>-x</code> requires an exact process name. Avoid broad patterns that can match unrelated processes.</p>
+</section>
+<section class="chapter" aria-labelledby="timeout">
+<h2 id="timeout"><code>timeout</code></h2>
+<p><strong>Put a time limit on a command</strong></p>
+<pre tabindex="0"><code class="language-bash">timeout 1s sleep 5
+</code></pre>
+<p>GNU timeout sends TERM at one second and normally exits 124 for the timeout. This is not automatically a hard limit: a command can ignore TERM. <code>--kill-after</code> is an escalation option, not a substitute for cleanup.</p>
+</section>
+<footer class="footer">
+<a href="systemd-and-scheduling.html">Previous: Read service state and schedule work</a> <a href="index.html">Process management and system services</a> <a href="priorities-affinity-and-sessions.html">Next: Manage scheduling, sessions, and locks</a>
+</footer>
+</main>
+</div>
+</body>
+</html>

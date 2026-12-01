@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Turn a command you trust into a repeatable task. Start by preserving arguments, check your exit statuses, then test the cases a shell will otherwise hide.">
+<meta name="theme-color" content="#f7f5ef">
+<title>Shell scripting and automation — Linux fieldnotes</title>
+<script src="../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<script src="../../assets/lesson.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="../../01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout">
+<aside>
+<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
+<nav id="lesson-menu" aria-label="On this page"><ol>
+<li><a href="#setup"><span>01</span>Prepare a scratch directory</a></li>
+<li><a href="#arguments-and-control-flow"><span>02</span>Handle arguments, environment, and decisions</a></li>
+<li><a href="#check-and-automate"><span>03</span>Check scripts and automate repeatable work</a></li>
+<li><a href="#check"><span>04</span>Self-check</a></li>
+</ol></nav>
+</aside>
+<main id="main">
+<header class="hero">
+<p class="eyebrow">CLI inventory / 12</p>
+<h1>Shell scripting and automation</h1>
+<p class="lede">Turn a command you trust into a repeatable task. Start by preserving arguments, check your exit statuses, then test the cases a shell will otherwise hide.</p>
+</header>
+<section class="chapter" aria-labelledby="setup">
+<h2 id="setup">Prepare a scratch directory</h2>
+<p>Start in Bash on Linux. This block creates a private directory and changes into it. Use the same terminal for this topic unless an example says otherwise. If setup fails, stop before running the examples.</p>
+<pre tabindex="0"><code class="language-bash">lab=$(mktemp -d) &amp;&amp;
+  cd -- "$lab" &amp;&amp;
+  printf '%s\n' '#!/usr/bin/env bash' 'printf "Hello, %s\n" "$1"' &gt; greet.sh &amp;&amp;
+  pwd
+</code></pre>
+</section>
+<section class="chapter" aria-labelledby="arguments-and-control-flow">
+<h2 id="arguments-and-control-flow"><a href="arguments-and-control-flow.html">Handle arguments, environment, and decisions</a></h2>
+<div class="table-scroll" role="region" aria-labelledby="arguments-and-control-flow" tabindex="0"><table>
+<thead><tr><th scope="col">Command</th><th scope="col">Use it to</th></tr></thead>
+<tbody>
+<tr><td><a href="arguments-and-control-flow.html#bash"><code>bash</code></a></td><td>Run or syntax-check a Bash script</td></tr>
+<tr><td><a href="arguments-and-control-flow.html#env"><code>env</code></a></td><td>Run a command with a selected environment</td></tr>
+<tr><td><a href="arguments-and-control-flow.html#printf"><code>printf</code></a></td><td>Format values predictably</td></tr>
+<tr><td><a href="arguments-and-control-flow.html#test"><code>test</code></a></td><td>Branch on a shell condition</td></tr>
+<tr><td><a href="arguments-and-control-flow.html#seq"><code>seq</code></a></td><td>Generate a numeric sequence</td></tr>
+<tr><td><a href="arguments-and-control-flow.html#date"><code>date</code></a></td><td>Format a timestamp or convert a date</td></tr>
+<tr><td><a href="arguments-and-control-flow.html#getopt"><code>getopt</code></a></td><td>Normalize short and long CLI options</td></tr>
+</tbody></table></div>
+</section>
+<section class="chapter" aria-labelledby="check-and-automate">
+<h2 id="check-and-automate"><a href="check-and-automate.html">Check scripts and automate repeatable work</a></h2>
+<div class="table-scroll" role="region" aria-labelledby="check-and-automate" tabindex="0"><table>
+<thead><tr><th scope="col">Command</th><th scope="col">Use it to</th></tr></thead>
+<tbody>
+<tr><td><a href="check-and-automate.html#make"><code>make</code></a></td><td>Run tasks and track dependencies</td></tr>
+<tr><td><a href="check-and-automate.html#shellcheck"><code>shellcheck</code></a></td><td>Analyze shell scripts for common errors</td></tr>
+<tr><td><a href="check-and-automate.html#shfmt"><code>shfmt</code></a></td><td>Preview shell formatting</td></tr>
+<tr><td><a href="check-and-automate.html#bats"><code>bats</code></a></td><td>Test shell commands and their output</td></tr>
+<tr><td><a href="check-and-automate.html#parallel"><code>parallel</code></a></td><td>Run independent jobs concurrently</td></tr>
+<tr><td><a href="check-and-automate.html#hyperfine"><code>hyperfine</code></a></td><td>Benchmark repeated runs</td></tr>
+<tr><td><a href="check-and-automate.html#expect"><code>expect</code></a></td><td>Drive a predictable interactive prompt</td></tr>
+</tbody></table></div>
+</section>
+<section class="chapter" aria-labelledby="check">
+<h2 id="check">Check your understanding</h2>
+<details><summary>Why run bash -n, shellcheck, and a test instead of choosing just one?</summary>
+<p>Syntax checking catches grammar errors, static analysis can spot risky constructs, and a test checks what the program actually prints or returns for specific inputs.</p></details>
+</section>
+<footer class="footer">
+<a href="../index.html">All CLI topics</a>
+</footer>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="An interactive view helps surface patterns quickly; a one-shot traditional command is often easier to run and interpret over a minimal remote shell.">
+<meta name="theme-color" content="#f7f5ef">
+<title>Read disk and process usage — Linux fieldnotes</title>
+<script src="../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<script src="../../assets/lesson.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="../../01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout">
+<aside>
+<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
+<nav id="lesson-menu" aria-label="On this page"><ol>
+<li><a href="#dust"><span>01</span>dust</a></li>
+<li><a href="#duf"><span>02</span>duf</a></li>
+<li><a href="#btop-to-top"><span>03</span>btop</a></li>
+<li><a href="#procs"><span>04</span>procs</a></li>
+</ol></nav>
+</aside>
+<main id="main">
+<header class="hero">
+<p class="eyebrow">Modern alternatives to traditional utilities</p>
+<h1>Read disk and process usage</h1>
+<p class="lede">An interactive view helps surface patterns quickly; a one-shot traditional command is often easier to run and interpret over a minimal remote shell.</p>
+</header>
+<p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
+<section class="chapter" aria-labelledby="dust">
+<h2 id="dust"><code>dust</code></h2>
+<p><strong>Visualize the largest directories</strong> <span class="pill">Compare with <code>du</code></span></p>
+<pre tabindex="0"><code class="language-bash">du -h --max-depth=1 project
+dust -d 1 project
+</code></pre>
+<p>dust adds bars to show which entries account for more of the tree&#x27;s usage. du gives a plain summary and is commonly present when the visual display tool is not.</p>
+<p><a href="https://github.com/bootandy/dust">Upstream reference</a></p>
+</section>
+<section class="chapter" aria-labelledby="duf">
+<h2 id="duf"><code>duf</code></h2>
+<p><strong>Read filesystem capacity in a clearer table</strong> <span class="pill">Compare with <code>df</code></span></p>
+<pre tabindex="0"><code class="language-bash">df -h /
+duf /
+</code></pre>
+<p>Compare the capacity and available space for the root mount. duf adds formatted usage bars and groups mounts in broader views. Use df for traditional output and availability.</p>
+<p><a href="https://github.com/muesli/duf">Upstream reference</a></p>
+</section>
+<section class="chapter" aria-labelledby="btop-to-top">
+<h2 id="btop-to-top"><code>btop</code></h2>
+<p><strong>Visualize changing system and process activity</strong> <span class="pill">Compare with <code>top</code></span></p>
+<pre tabindex="0"><code class="language-bash">top -b -n 1
+btop
+</code></pre>
+<p>top in batch mode gives a snapshot; btop draws live CPU, memory, and other panels so you can compare them as they change. Press <code>q</code> to quit btop. Plain top also offers a live view.</p>
+<p><a href="https://github.com/aristocratos/btop">Upstream reference</a></p>
+</section>
+<section class="chapter" aria-labelledby="procs">
+<h2 id="procs"><code>procs</code></h2>
+<p><strong>Read and filter process listings</strong> <span class="pill">Compare with <code>ps</code></span></p>
+<pre tabindex="0"><code class="language-bash">ps -p "$$" -o pid,ppid,etime,comm
+procs "$$"
+</code></pre>
+<p>With default settings, a numeric procs query matches a PID exactly and displays a readable set of columns. Use <code>ps -o</code> when a script needs to specify its output fields explicitly.</p>
+<p><a href="https://github.com/dalance/procs">Upstream reference</a></p>
+</section>
+<footer class="footer">
+<a href="search-and-navigation.html">Previous: Search, read, and navigate</a> <a href="index.html">Modern alternatives to traditional utilities</a> <a href="requests-and-diffs.html">Next: Read an API response or a code diff</a>
+</footer>
+</main>
+</div>
+</body>
+</html>

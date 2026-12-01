@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Parse the document before selecting a value. Text output is convenient for a shell variable, but keep serialized JSON or YAML if another parser will consume it.">
+<meta name="theme-color" content="#f7f5ef">
+<title>Query and generate JSON or YAML — Linux fieldnotes</title>
+<script src="../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<script src="../../assets/lesson.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="../../01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout">
+<aside>
+<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
+<nav id="lesson-menu" aria-label="On this page"><ol>
+<li><a href="#jq"><span>01</span>jq</a></li>
+<li><a href="#yq"><span>02</span>yq</a></li>
+<li><a href="#dasel"><span>03</span>dasel</a></li>
+<li><a href="#jo"><span>04</span>jo</a></li>
+</ol></nav>
+</aside>
+<main id="main">
+<header class="hero">
+<p class="eyebrow">Structured data processing</p>
+<h1>Query and generate JSON or YAML</h1>
+<p class="lede">Parse the document before selecting a value. Text output is convenient for a shell variable, but keep serialized JSON or YAML if another parser will consume it.</p>
+</header>
+<p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
+<section class="chapter" aria-labelledby="jq">
+<h2 id="jq"><code>jq</code></h2>
+<p><strong>Query and transform JSON</strong> <span class="pill">Essential</span></p>
+<pre tabindex="0"><code class="language-bash">jq -r '.jobs[] | select(.ok == false) | .name' jobs.json
+</code></pre>
+<p>Iterates the array, filters objects, and prints <code>worker</code> without JSON string quotes. Omit <code>-r</code> if another JSON parser will read the output. Use <code>--arg</code> to pass a shell string into a filter rather than embedding it in jq code.</p>
+<p><a href="https://jqlang.org/manual/">Upstream reference</a></p>
+</section>
+<section class="chapter" aria-labelledby="yq">
+<h2 id="yq"><code>yq</code></h2>
+<p><strong>Query and transform YAML</strong> <span class="pill">Essential</span></p>
+<pre tabindex="0"><code class="language-bash">yq eval '.workers.replicas' settings.yaml
+</code></pre>
+<p>Prints <code>2</code>. This is Mike Farah&#x27;s yq v4 syntax; other tools share the name but use different flags. Leave off <code>-i</code> until you have checked a transformation on stdout.</p>
+<p><a href="https://mikefarah.gitbook.io/yq/commands/evaluate">Upstream reference</a></p>
+</section>
+<section class="chapter" aria-labelledby="dasel">
+<h2 id="dasel"><code>dasel</code></h2>
+<p><strong>Query multiple structured formats</strong> <span class="pill">Optional</span></p>
+<pre tabindex="0"><code class="language-bash">dasel -i json -o json 'jobs[0].name' &lt; jobs.json
+</code></pre>
+<p>With dasel v3, this selects the first job name and emits the JSON string <code>&quot;api&quot;</code>. Older major versions use different CLI and selector syntax.</p>
+<p><a href="https://daseldocs.tomwright.me/syntax/query-syntax">Upstream reference</a></p>
+</section>
+<section class="chapter" aria-labelledby="jo">
+<h2 id="jo"><code>jo</code></h2>
+<p><strong>Build JSON from shell arguments</strong> <span class="pill">Optional</span></p>
+<pre tabindex="0"><code class="language-bash">jo -p name=api replicas=2 ok=true
+</code></pre>
+<p>Produces an object with string, number, and boolean values without hand-building JSON. jo infers types and interprets some value prefixes as file references; use this exercise with the literal arguments shown.</p>
+<p><a href="https://github.com/jpmens/jo/blob/master/jo.md">Upstream reference</a></p>
+</section>
+<footer class="footer">
+<a href="index.html">Structured data processing</a> <a href="xml-and-tables.html">Next: Inspect XML and CSV</a>
+</footer>
+</main>
+</div>
+</body>
+</html>

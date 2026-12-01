@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Use recursive text search for a phrase, structural search for syntax, and a chooser when you can recognize the answer but cannot name it precisely.">
+<meta name="theme-color" content="#f7f5ef">
+<title>Search content or choose a result — Linux fieldnotes</title>
+<script src="../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<script src="../../assets/lesson.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="../../01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout">
+<aside>
+<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
+<nav id="lesson-menu" aria-label="On this page"><ol>
+<li><a href="#rg"><span>01</span>rg</a></li>
+<li><a href="#fd"><span>02</span>fd</a></li>
+<li><a href="#fzf"><span>03</span>fzf</a></li>
+<li><a href="#locate"><span>04</span>locate</a></li>
+<li><a href="#ast-grep"><span>05</span>ast-grep</a></li>
+</ol></nav>
+</aside>
+<main id="main">
+<header class="hero">
+<p class="eyebrow">File search and navigation</p>
+<h1>Search content or choose a result</h1>
+<p class="lede">Use recursive text search for a phrase, structural search for syntax, and a chooser when you can recognize the answer but cannot name it precisely.</p>
+</header>
+<p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
+<section class="chapter" aria-labelledby="rg">
+<h2 id="rg"><code>rg</code></h2>
+<p><strong>Search file content recursively with ripgrep</strong> <span class="pill">Essential</span></p>
+<pre tabindex="0"><code class="language-bash">rg -n -F 'TODO:' project
+</code></pre>
+<p>Shows the matching line and its path and line number. <code>-F</code> treats the pattern as literal. If an expected match is absent, check ignore rules and hidden paths before broadening the search.</p>
+<p><a href="https://github.com/BurntSushi/ripgrep/blob/master/GUIDE.md">Upstream reference</a></p>
+</section>
+<section class="chapter" aria-labelledby="fd">
+<h2 id="fd"><code>fd</code></h2>
+<p><strong>Find paths with concise syntax</strong> <span class="pill">Useful</span></p>
+<pre tabindex="0"><code class="language-bash">fd --type f --extension txt . project
+</code></pre>
+<p>Finds <code>notes.txt</code>. <code>.</code> here is a regex that matches any single character in a name. fd skips hidden and ignored paths by default; some distributions provide the executable as <code>fdfind</code>.</p>
+<p><a href="https://github.com/sharkdp/fd">Upstream reference</a></p>
+</section>
+<section class="chapter" aria-labelledby="fzf">
+<h2 id="fzf"><code>fzf</code></h2>
+<p><strong>Choose a line with interactive fuzzy matching</strong> <span class="pill">Useful</span></p>
+<pre tabindex="0"><code class="language-bash">find project -type f | fzf
+</code></pre>
+<p>Type <code>nts</code> to narrow toward <code>notes.txt</code>, Enter to print the selection, or Esc to cancel. This sample uses newline-free names; for arbitrary filenames, use <code>find -print0</code> and fzf&#x27;s <code>--read0</code> and <code>--print0</code>.</p>
+</section>
+<section class="chapter" aria-labelledby="locate">
+<h2 id="locate"><code>locate</code></h2>
+<p><strong>Search a filesystem name index</strong> <span class="pill">Useful</span></p>
+<pre tabindex="0"><code class="language-bash">locate -l 5 -- '/bin/bash'
+</code></pre>
+<p>Prints up to five indexed paths containing that substring, if the machine has a populated index. Your scratch files will not appear until indexed. Use find to check the live filesystem.</p>
+</section>
+<section class="chapter" aria-labelledby="ast-grep">
+<h2 id="ast-grep"><code>ast-grep</code></h2>
+<p><strong>Match source code by syntax</strong> <span class="pill">Specialized</span></p>
+<pre tabindex="0"><code class="language-bash">ast-grep run --lang js --pattern 'console.log($ARG)' project/src
+</code></pre>
+<p>Matches the call even if whitespace changes, with <code>$ARG</code> standing for the argument node. Single quotes keep Bash from expanding it. This command searches without rewriting.</p>
+<p><a href="https://ast-grep.github.io/reference/cli">Upstream reference</a></p>
+</section>
+<footer class="footer">
+<a href="names-and-metadata.html">Previous: Walk paths and inspect files</a> <a href="index.html">File search and navigation</a>
+</footer>
+</main>
+</div>
+</body>
+</html>

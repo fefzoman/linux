@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Start with fast feedback: check the script, format it without overwriting it, and assert one result. Benchmark only commands that are safe to repeat.">
+<meta name="theme-color" content="#f7f5ef">
+<title>Check scripts and automate repeatable work — Linux fieldnotes</title>
+<script src="../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<script src="../../assets/lesson.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="../../01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout">
+<aside>
+<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
+<nav id="lesson-menu" aria-label="On this page"><ol>
+<li><a href="#make"><span>01</span>make</a></li>
+<li><a href="#shellcheck"><span>02</span>shellcheck</a></li>
+<li><a href="#shfmt"><span>03</span>shfmt</a></li>
+<li><a href="#bats"><span>04</span>bats</a></li>
+<li><a href="#parallel"><span>05</span>parallel</a></li>
+<li><a href="#hyperfine"><span>06</span>hyperfine</a></li>
+<li><a href="#expect"><span>07</span>expect</a></li>
+</ol></nav>
+</aside>
+<main id="main">
+<header class="hero">
+<p class="eyebrow">Shell scripting and automation</p>
+<h1>Check scripts and automate repeatable work</h1>
+<p class="lede">Start with fast feedback: check the script, format it without overwriting it, and assert one result. Benchmark only commands that are safe to repeat.</p>
+</header>
+<p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
+<section class="chapter" aria-labelledby="make">
+<h2 id="make"><code>make</code></h2>
+<p><strong>Run tasks and track dependencies</strong></p>
+<pre tabindex="0"><code class="language-bash">printf 'report.txt: greet.sh\n\tbash greet.sh Ada &gt; $@\n' &gt; Makefile
+make report.txt
+make report.txt
+</code></pre>
+<p>The first call builds <code>report.txt</code>; the second should say it is up to date. The recipe needs a tab, and <code>$@</code> in a Make recipe names the target, not Bash&#x27;s argument list.</p>
+</section>
+<section class="chapter" aria-labelledby="shellcheck">
+<h2 id="shellcheck"><code>shellcheck</code></h2>
+<p><strong>Analyze shell scripts for common errors</strong></p>
+<pre tabindex="0"><code class="language-bash">shellcheck greet.sh
+</code></pre>
+<p>The fixture should be silent on success. Remove the quotes around <code>$1</code> in a copy to see why ShellCheck warns about word splitting and pathname expansion.</p>
+<p><a href="https://www.shellcheck.net/">Upstream reference</a></p>
+</section>
+<section class="chapter" aria-labelledby="shfmt">
+<h2 id="shfmt"><code>shfmt</code></h2>
+<p><strong>Preview shell formatting</strong></p>
+<pre tabindex="0"><code class="language-bash">printf '%s\n' 'if true;then echo ok;fi' | shfmt -ln bash -i 2
+</code></pre>
+<p>Formats the snippet with two-space indentation and leaves files untouched. For an existing file, <code>-d</code> shows a diff; <code>-w</code> writes changes.</p>
+<p><a href="https://github.com/mvdan/sh">Upstream reference</a></p>
+</section>
+<section class="chapter" aria-labelledby="bats">
+<h2 id="bats"><code>bats</code></h2>
+<p><strong>Test shell commands and their output</strong></p>
+<pre tabindex="0"><code class="language-bash">cat &gt; greet.bats &lt;&lt;'EOF'
+@test "greeting keeps spaces in one argument" {
+  run bash "$BATS_TEST_DIRNAME/greet.sh" 'Ada Lovelace'
+  [ "$status" -eq 0 ]
+  [ "$output" = 'Hello, Ada Lovelace' ]
+}
+EOF
+bats greet.bats
+</code></pre>
+<p>Bats captures the script&#x27;s status and output for assertions. Make the expected output deliberately wrong in a scratch copy to confirm that the test can fail.</p>
+<p><a href="https://bats-core.readthedocs.io/en/stable/">Upstream reference</a></p>
+</section>
+<section class="chapter" aria-labelledby="parallel">
+<h2 id="parallel"><code>parallel</code></h2>
+<p><strong>Run independent jobs concurrently</strong></p>
+<pre tabindex="0"><code class="language-bash">parallel -j 2 -k echo ::: api worker
+</code></pre>
+<p>With GNU Parallel, <code>:::</code> introduces arguments and <code>-j 2</code> caps concurrency. <code>-k</code> displays results in input order; it does not serialize execution. Do not run jobs concurrently if they overwrite the same output.</p>
+<p><a href="https://www.gnu.org/software/parallel/parallel_tutorial.html">Upstream reference</a></p>
+</section>
+<section class="chapter" aria-labelledby="hyperfine">
+<h2 id="hyperfine"><code>hyperfine</code></h2>
+<p><strong>Benchmark repeated runs</strong></p>
+<pre tabindex="0"><code class="language-bash">hyperfine --warmup 1 --runs 5 'sleep 0.05' 'sleep 0.10'
+</code></pre>
+<p>Compares five measured runs for each command after a warm-up. These are controlled elapsed delays; real benchmarks need equivalent work and attention to cache state and background activity.</p>
+<p><a href="https://github.com/sharkdp/hyperfine">Upstream reference</a></p>
+</section>
+<section class="chapter" aria-labelledby="expect">
+<h2 id="expect"><code>expect</code></h2>
+<p><strong>Drive a predictable interactive prompt</strong></p>
+<pre tabindex="0"><code class="language-bash">expect &lt;&lt;'EOF'
+set timeout 3
+spawn sh -c {printf "Name? "; read -r name; printf "Hello %s\n" "$name"}
+expect {
+  -exact "Name? " { send -- "Ada\r" }
+  timeout { exit 1 }
+  eof { exit 1 }
+}
+expect {
+  -exact "Hello Ada" { expect eof }
+  timeout { exit 1 }
+  eof { exit 1 }
+}
+EOF
+</code></pre>
+<p>Waits for a known prompt, sends an answer, then checks for the greeting. Timeout and early exit fail the exercise instead of drifting through it. Prefer a program&#x27;s batch mode or API when available, and don&#x27;t embed live credentials in an Expect script.</p>
+</section>
+<footer class="footer">
+<a href="arguments-and-control-flow.html">Previous: Handle arguments, environment, and decisions</a> <a href="index.html">Shell scripting and automation</a>
+</footer>
+</main>
+</div>
+</body>
+</html>

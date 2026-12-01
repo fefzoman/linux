@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Capture several intervals so you can tell a burst from a sustained problem. Once a resource looks busy, identify which process or device accounts for the activity.">
+<meta name="theme-color" content="#f7f5ef">
+<title>Measure rates and investigate bottlenecks — Linux fieldnotes</title>
+<script src="../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<script src="../../assets/lesson.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="../../01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout">
+<aside>
+<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
+<nav id="lesson-menu" aria-label="On this page"><ol>
+<li><a href="#iostat"><span>01</span>iostat</a></li>
+<li><a href="#mpstat"><span>02</span>mpstat</a></li>
+<li><a href="#pidstat"><span>03</span>pidstat</a></li>
+<li><a href="#sar"><span>04</span>sar</a></li>
+<li><a href="#lsof"><span>05</span>lsof</a></li>
+<li><a href="#iotop"><span>06</span>iotop</a></li>
+<li><a href="#atop"><span>07</span>atop</a></li>
+<li><a href="#dstat"><span>08</span>dstat</a></li>
+<li><a href="#watch"><span>09</span>watch</a></li>
+<li><a href="#time"><span>10</span>time</a></li>
+</ol></nav>
+</aside>
+<main id="main">
+<header class="hero">
+<p class="eyebrow">System monitoring and performance</p>
+<h1>Measure rates and investigate bottlenecks</h1>
+<p class="lede">Capture several intervals so you can tell a burst from a sustained problem. Once a resource looks busy, identify which process or device accounts for the activity.</p>
+</header>
+<p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
+<section class="chapter" aria-labelledby="iostat">
+<h2 id="iostat"><code>iostat</code></h2>
+<p><strong>Sample CPU and block-device statistics</strong></p>
+<pre tabindex="0"><code class="language-bash">iostat -y -xz 1 3
+</code></pre>
+<p>With sysstat, <code>-y</code> skips the since-boot report, <code>-x</code> shows extended device metrics, and <code>-z</code> omits inactive devices. Compare throughput and latency; high utilization alone does not saturate every parallel device.</p>
+</section>
+<section class="chapter" aria-labelledby="mpstat">
+<h2 id="mpstat"><code>mpstat</code></h2>
+<p><strong>Report utilization per CPU</strong></p>
+<pre tabindex="0"><code class="language-bash">mpstat -P ALL 1 3
+</code></pre>
+<p>Shows an aggregate and individual CPUs. One busy CPU can hide in a quiet aggregate, especially with a workload that uses a single thread.</p>
+</section>
+<section class="chapter" aria-labelledby="pidstat">
+<h2 id="pidstat"><code>pidstat</code></h2>
+<p><strong>Sample a process&#x27;s resource use</strong></p>
+<pre tabindex="0"><code class="language-bash">pidstat -u -r -p "$$" 1 3
+</code></pre>
+<p>Shows interval CPU and memory figures for the shell. An idle shell often reports no CPU activity. Compare resident memory with fault rates rather than treating all page faults as disk reads.</p>
+</section>
+<section class="chapter" aria-labelledby="sar">
+<h2 id="sar"><code>sar</code></h2>
+<p><strong>Read live or recorded performance data</strong></p>
+<pre tabindex="0"><code class="language-bash">sar -u 1 3
+</code></pre>
+<p>Samples CPU live even without a historical collector. Plain <code>sar -u</code> reads the current day&#x27;s saved activity when sysstat collection is configured.</p>
+</section>
+<section class="chapter" aria-labelledby="lsof">
+<h2 id="lsof"><code>lsof</code></h2>
+<p><strong>List open files and sockets</strong></p>
+<pre tabindex="0"><code class="language-bash">lsof -nP -p "$$"
+</code></pre>
+<p>Shows the shell&#x27;s open descriptors and references such as its working directory. <code>-nP</code> avoids network name and service-port lookups when sockets are present.</p>
+</section>
+<section class="chapter" aria-labelledby="iotop">
+<h2 id="iotop"><code>iotop</code></h2>
+<p><strong>Attribute disk I/O to tasks</strong></p>
+<pre tabindex="0"><code class="language-bash">sudo iotop -b -n 2 -d 1
+</code></pre>
+<p>On an authorized Linux VM, collect two one-second batch samples. The output can be empty on an idle machine; a permission or task-accounting error is a different result. Do not change kernel settings just to run this example.</p>
+</section>
+<section class="chapter" aria-labelledby="atop">
+<h2 id="atop"><code>atop</code></h2>
+<p><strong>Inspect system and process accounting</strong></p>
+<pre tabindex="0"><code class="language-bash">atop 1 2
+</code></pre>
+<p>Shows two samples, with the first generally based on activity since boot or process start. Later samples reflect changes over the interval. Historical replay with <code>atop -r</code> needs recorded data.</p>
+</section>
+<section class="chapter" aria-labelledby="dstat">
+<h2 id="dstat"><code>dstat</code></h2>
+<p><strong>Display several resource rates together</strong></p>
+<pre tabindex="0"><code class="language-bash">dstat -cmd 1 3
+</code></pre>
+<p>Displays CPU, memory, and disk columns in one view. Some distributions ship a Performance Co-Pilot implementation, invoked as <code>pcp dstat</code> if no standalone dstat command is provided.</p>
+<p><a href="https://github.com/performancecopilot/pcp/blob/main/src/pcp/dstat/pcp-dstat.1">Upstream reference</a></p>
+</section>
+<section class="chapter" aria-labelledby="watch">
+<h2 id="watch"><code>watch</code></h2>
+<p><strong>Repeat a read-only command</strong></p>
+<pre tabindex="0"><code class="language-bash">watch -n 2 -d free -h
+</code></pre>
+<p>Refreshes memory figures every two seconds and highlights changes. Stop with Ctrl+C. Avoid using watch on a command with side effects.</p>
+</section>
+<section class="chapter" aria-labelledby="time">
+<h2 id="time"><code>time</code></h2>
+<p><strong>Measure command duration</strong></p>
+<pre tabindex="0"><code class="language-bash">time sleep 0.2
+</code></pre>
+<p>Expect about 0.2 seconds elapsed (<code>real</code>) but very little user or kernel CPU time. Bash&#x27;s <code>time</code> keyword can time an entire pipeline; <code>/usr/bin/time</code> is a separate program with its own options.</p>
+</section>
+<footer class="footer">
+<a href="process-and-memory.html">Previous: Get a live system overview</a> <a href="index.html">System monitoring and performance</a>
+</footer>
+</main>
+</div>
+</body>
+</html>

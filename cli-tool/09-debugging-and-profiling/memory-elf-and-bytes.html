@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Use a memory map for a live process and format-aware tools for a file. For the ELF examples, compile the scratch fixture on Linux with cc -g -O0 -o hello hello.c.">
+<meta name="theme-color" content="#f7f5ef">
+<title>Inspect memory maps, executables, and raw bytes — Linux fieldnotes</title>
+<script src="../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../assets/lesson.css">
+<script src="../../assets/lesson.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="../../01-linux-overview.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
+<div class="layout">
+<aside>
+<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
+<nav id="lesson-menu" aria-label="On this page"><ol>
+<li><a href="#pmap"><span>01</span>pmap</a></li>
+<li><a href="#vmmap"><span>02</span>vmmap</a></li>
+<li><a href="#readelf"><span>03</span>readelf</a></li>
+<li><a href="#objdump"><span>04</span>objdump</a></li>
+<li><a href="#nm"><span>05</span>nm</a></li>
+<li><a href="#ldd"><span>06</span>ldd</a></li>
+<li><a href="#hexdump"><span>07</span>hexdump</a></li>
+<li><a href="#xxd"><span>08</span>xxd</a></li>
+<li><a href="#strings"><span>09</span>strings</a></li>
+</ol></nav>
+</aside>
+<main id="main">
+<header class="hero">
+<p class="eyebrow">Low-level debugging and profiling</p>
+<h1>Inspect memory maps, executables, and raw bytes</h1>
+<p class="lede">Use a memory map for a live process and format-aware tools for a file. For the ELF examples, compile the scratch fixture on Linux with <code>cc -g -O0 -o hello hello.c</code>.</p>
+</header>
+<p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
+<section class="chapter" aria-labelledby="pmap">
+<h2 id="pmap"><code>pmap</code></h2>
+<p><strong>Inspect Linux process memory mappings</strong></p>
+<pre tabindex="0"><code class="language-bash">pmap -x "$$"
+</code></pre>
+<p>Shows address ranges, permissions, sizes, and mapped names for the current shell. RSS is the resident portion of a mapping, not its entire reserved virtual space.</p>
+</section>
+<section class="chapter" aria-labelledby="vmmap">
+<h2 id="vmmap"><code>vmmap</code></h2>
+<p><strong>Inspect macOS process memory regions</strong></p>
+<pre tabindex="0"><code class="language-bash">vmmap -summary "$$"
+</code></pre>
+<p>Run this on macOS, not Linux. Read the region summary and compare virtual and resident sizes. Permissions can limit inspection; the Linux equivalent for this exercise is pmap.</p>
+</section>
+<section class="chapter" aria-labelledby="readelf">
+<h2 id="readelf"><code>readelf</code></h2>
+<p><strong>Inspect ELF structures</strong></p>
+<pre tabindex="0"><code class="language-bash">readelf -h -l ./hello
+</code></pre>
+<p>Shows the ELF header and program headers. Find the machine type and the segments the loader maps; these are different from the sections used to organize code and data for linking.</p>
+</section>
+<section class="chapter" aria-labelledby="objdump">
+<h2 id="objdump"><code>objdump</code></h2>
+<p><strong>Disassemble machine code</strong></p>
+<pre tabindex="0"><code class="language-bash">objdump -d --disassemble=main ./hello
+</code></pre>
+<p>Restricts GNU objdump output to <code>main</code>. Locate the call leading to <code>puts</code>; exact instructions depend on architecture and how the binary was linked.</p>
+</section>
+<section class="chapter" aria-labelledby="nm">
+<h2 id="nm"><code>nm</code></h2>
+<p><strong>List binary symbols</strong></p>
+<pre tabindex="0"><code class="language-bash">nm ./hello | grep -E ' (main|puts(@[^ ]+)?)$'
+</code></pre>
+<p>Look for <code>T</code> next to the defined text symbol <code>main</code> and <code>U</code> for the external <code>puts</code> symbol in a typical dynamically linked build. Stripping symbols changes this view.</p>
+</section>
+<section class="chapter" aria-labelledby="ldd">
+<h2 id="ldd"><code>ldd</code></h2>
+<p><strong>Inspect runtime library dependencies</strong></p>
+<pre tabindex="0"><code class="language-bash">ldd ./hello
+</code></pre>
+<p>Shows where the locally built program&#x27;s dynamic dependencies resolve. Do not run ldd on an untrusted executable; for static inspection of declared dependencies use <code>readelf -d</code> and look for <code>NEEDED</code>.</p>
+</section>
+<section class="chapter" aria-labelledby="hexdump">
+<h2 id="hexdump"><code>hexdump</code></h2>
+<p><strong>Inspect raw bytes</strong></p>
+<pre tabindex="0"><code class="language-bash">hexdump -C -n 16 ./hello
+</code></pre>
+<p>Limits the canonical hex-and-ASCII view to the first 16 bytes. On Linux, look for the ELF magic <code>7f 45 4c 46</code>.</p>
+</section>
+<section class="chapter" aria-labelledby="xxd">
+<h2 id="xxd"><code>xxd</code></h2>
+<p><strong>Encode bytes as hex or decode them</strong></p>
+<pre tabindex="0"><code class="language-bash">printf 'Hi\n' | xxd -p
+printf '48690a\n' | xxd -r -p
+</code></pre>
+<p>The first prints <code>48690a</code>; the second reconstructs <code>Hi</code> and its newline. This plain hex representation is useful for small examples but is not encryption.</p>
+</section>
+<section class="chapter" aria-labelledby="strings">
+<h2 id="strings"><code>strings</code></h2>
+<p><strong>Find printable runs in binary data</strong></p>
+<pre tabindex="0"><code class="language-bash">strings -a -n 5 ./hello | grep -Fx 'hello'
+</code></pre>
+<p>Finds the literal from the source in the compiled binary. A match is a lead, not proof of how a program uses a string; encoded or compressed content might not show up at all.</p>
+</section>
+<footer class="footer">
+<a href="trace-and-profile.html">Previous: Trace calls, stop in a debugger, or measure execution</a> <a href="index.html">Low-level debugging and profiling</a> <a href="kernel-and-namespaces.html">Next: Read kernel state and namespace boundaries</a>
+</footer>
+</main>
+</div>
+</body>
+</html>

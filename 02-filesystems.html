@@ -1,118 +1,115 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="How does a pathname lead to bytes on a disk—or to information supplied by the kernel? Follow directory entries, inodes, links, and mounts to find out."><meta name="theme-color" content="#f7f5ef"><title>Lesson 03 — Filesystems, Inodes, Links, and Mount Points</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/lesson.css"><script src="assets/lesson.js" defer></script></head>
-<body><a class="skip" href="#main">Skip to lesson</a><header class="site-header"><a class="brand" href="index.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 03</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Lesson sections"><ol><li><a href="#1-the-big-picture-what-is-a-filesystem"><span>01</span>The big picture: what is a filesystem?</a></li><li><a href="#2-inodes-what-identifies-a-file"><span>02</span>Inodes: what identifies a file?</a></li><li><a href="#3-hard-links-and-symbolic-links"><span>03</span>Hard links and symbolic links</a></li><li><a href="#4-partitions-filesystems-and-mount-points"><span>04</span>Partitions, filesystems, and mount points</a></li><li><a href="#5-vfs-why-the-same-commands-work-everywhere"><span>05</span>VFS: why the same commands work everywhere</a></li><li><a href="#6-quick-mental-model-and-practice"><span>06</span>Quick mental model and practice</a></li></ol></nav></aside>
-<main id="main"><header class="hero"><div class="eyebrow">03 / Filesystems &amp; storage</div><h1>Filesystems.<br><em>Follow the names to the data.</em></h1><p class="lede">How does a pathname lead to bytes on a disk—or to information supplied by the kernel? Follow directory entries, inodes, links, and mounts to find out.</p>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="How does a pathname lead to bytes on a disk—or to information supplied by the kernel? Follow directory entries, inodes, links, and mounts to find out."><meta name="theme-color" content="#f7f5ef"><title>Lesson 03 — Filesystems, Inodes, Links, and Mount Points</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/design-system.css"><link rel="stylesheet" href="assets/objects.css"><script src="assets/design-system.js" defer></script><script src="assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="index.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 03</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#1-the-big-picture-what-is-a-filesystem"><span>01</span>The big picture: what is a filesystem?</a></li><li><a href="#2-inodes-what-identifies-a-file"><span>02</span>Inodes: what identifies a file?</a></li><li><a href="#3-hard-links-and-symbolic-links"><span>03</span>Hard links and symbolic links</a></li><li><a href="#4-partitions-filesystems-and-mount-points"><span>04</span>Partitions, filesystems, and mount points</a></li><li><a href="#5-vfs-why-the-same-commands-work-everywhere"><span>05</span>VFS: why the same commands work everywhere</a></li><li><a href="#6-quick-mental-model-and-practice"><span>06</span>Quick mental model and practice</a></li></ol></nav></aside><main id="main"><header class="hero"><div class="eyebrow">03 / Filesystems &amp; storage</div><h1>Filesystems.<br/><em>Follow the names to the data.</em></h1><p class="lede">How does a pathname lead to bytes on a disk—or to information supplied by the kernel? Follow directory entries, inodes, links, and mounts to find out.</p>
 </header>
-<section class="chapter" aria-labelledby="1-the-big-picture-what-is-a-filesystem"><div class="chapter-number">SECTION 01</div><h2 id="1-the-big-picture-what-is-a-filesystem">The big picture: what is a filesystem?</h2><p>A <strong>filesystem</strong> is the set of rules and data structures used to <strong>organize, store, locate, retrieve, and manage files</strong>. A disk/SSD exposes addressable storage blocks; those blocks have no inherent filenames, directories, ownership, permissions, or file sizes. The filesystem supplies those abstractions.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0201-caption">
-<strong class="diagram-title">How Linux reads a file</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0201-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 505" width="680" height="505" role="img" aria-labelledby="v-diagram-0201-title v-diagram-0201-desc">
+<section aria-labelledby="1-the-big-picture-what-is-a-filesystem" class="chapter"><h2 id="1-the-big-picture-what-is-a-filesystem">The big picture: what is a filesystem?</h2><p>A <strong>filesystem</strong> is the set of rules and data structures used to <strong>organize, store, locate, retrieve, and manage files</strong>. A disk/SSD exposes addressable storage blocks; those blocks have no inherent filenames, directories, ownership, permissions, or file sizes. The filesystem supplies those abstractions.</p>
+<figure aria-labelledby="diagram-0201-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-1">
+<strong class="diagram-title obj-label">How Linux reads a file</strong>
+<div aria-labelledby="diagram-0201-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0201-title v-diagram-0201-desc" class="vector-diagram obj-svg" height="505" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 505" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0201-title">How Linux reads a file</title><desc id="v-diagram-0201-desc">How Linux reads a file 1. Application cat / vim / Python / PostgreSQL → open() · read() · write() · close() 2. VFS — Virtual Filesystem Shared pathname and file API. Requests go to the appropriate backend. ext4 / XFS / Btrfs Local disk filesystems → block layer → SSD / HDD procfs / tmpfs Virtual or memory-backed → kernel data / memory NFS Network filesystem → network → NFS server The VFS gives applications one common interface across filesystem types. Linux storage and filesystem layers</desc>
-<defs><marker id="v-diagram-0201-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="180" y="20" width="320" height="85" rx="12" class="v-panel"/><text x="194" y="48" class="v-label" text-anchor="start">Application</text><text x="194" y="72" class="v-small" text-anchor="start">cat / vim / Python / PostgreSQL</text><path d="M340 107V158" class="v-wire " marker-end="url(#v-diagram-0201-arrow)"/><text x="350" y="139" class="v-mono" text-anchor="start">open · read · write · close</text><rect x="180" y="162" width="320" height="85" rx="12" class="v-core"/><text x="194" y="190" class="v-label" text-anchor="start">VFS</text><text x="194" y="214" class="v-small" text-anchor="start">Shared pathname and file API</text><path d="M340 249V276H120V310" class="v-wire " marker-end="url(#v-diagram-0201-arrow)"/><path d="M340 276V310" class="v-wire " marker-end="url(#v-diagram-0201-arrow)"/><path d="M340 276H560V310" class="v-wire " marker-end="url(#v-diagram-0201-arrow)"/><rect x="20" y="314" width="200" height="90" rx="12" class="v-panel"/><text x="34" y="342" class="v-label" text-anchor="start">ext4 / XFS / Btrfs</text><text x="34" y="366" class="v-small" text-anchor="start">Local disk filesystem</text><path d="M120 406V450" class="v-wire " marker-end="url(#v-diagram-0201-arrow)"/><text x="120" y="479" class="v-mono" text-anchor="middle">Block layer → SSD / HDD</text><rect x="240" y="314" width="200" height="90" rx="12" class="v-panel"/><text x="254" y="342" class="v-label" text-anchor="start">procfs / tmpfs</text><text x="254" y="366" class="v-small" text-anchor="start">Virtual / memory-backed</text><path d="M340 406V450" class="v-wire " marker-end="url(#v-diagram-0201-arrow)"/><text x="340" y="479" class="v-mono" text-anchor="middle">Kernel data / memory</text><rect x="460" y="314" width="200" height="90" rx="12" class="v-panel"/><text x="474" y="342" class="v-label" text-anchor="start">NFS</text><text x="474" y="366" class="v-small" text-anchor="start">Network filesystem</text><path d="M560 406V450" class="v-wire " marker-end="url(#v-diagram-0201-arrow)"/><text x="560" y="479" class="v-mono" text-anchor="middle">Network → NFS server</text>
+<defs><marker id="v-diagram-0201-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-panel" height="85" rx="12" width="320" x="180" y="20"></rect><text class="v-label" text-anchor="start" x="194" y="48">Application</text><text class="v-small" text-anchor="start" x="194" y="72">cat / vim / Python / PostgreSQL</text><path class="v-wire edge" d="M340 107V158" marker-end="url(#v-diagram-0201-arrow)"></path><text class="v-mono" text-anchor="start" x="350" y="139">open · read · write · close</text><rect class="v-core" height="85" rx="12" width="320" x="180" y="162"></rect><text class="v-label" text-anchor="start" x="194" y="190">VFS</text><text class="v-small" text-anchor="start" x="194" y="214">Shared pathname and file API</text><path class="v-wire edge" d="M340 249V276H120V310" marker-end="url(#v-diagram-0201-arrow)"></path><path class="v-wire edge" d="M340 276V310" marker-end="url(#v-diagram-0201-arrow)"></path><path class="v-wire edge" d="M340 276H560V310" marker-end="url(#v-diagram-0201-arrow)"></path><rect class="v-panel" height="90" rx="12" width="200" x="20" y="314"></rect><text class="v-label" text-anchor="start" x="34" y="342">ext4 / XFS / Btrfs</text><text class="v-small" text-anchor="start" x="34" y="366">Local disk filesystem</text><path class="v-wire edge" d="M120 406V450" marker-end="url(#v-diagram-0201-arrow)"></path><text class="v-mono" text-anchor="middle" x="120" y="479">Block layer → SSD / HDD</text><rect class="v-panel" height="90" rx="12" width="200" x="240" y="314"></rect><text class="v-label" text-anchor="start" x="254" y="342">procfs / tmpfs</text><text class="v-small" text-anchor="start" x="254" y="366">Virtual / memory-backed</text><path class="v-wire edge" d="M340 406V450" marker-end="url(#v-diagram-0201-arrow)"></path><text class="v-mono" text-anchor="middle" x="340" y="479">Kernel data / memory</text><rect class="v-panel" height="90" rx="12" width="200" x="460" y="314"></rect><text class="v-label" text-anchor="start" x="474" y="342">NFS</text><text class="v-small" text-anchor="start" x="474" y="366">Network filesystem</text><path class="v-wire edge" d="M560 406V450" marker-end="url(#v-diagram-0201-arrow)"></path><text class="v-mono" text-anchor="middle" x="560" y="479">Network → NFS server</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">The VFS gives applications one common interface across filesystem types.</p>
 <figcaption id="diagram-0201-caption">Linux storage and filesystem layers</figcaption></figure>
 <p><em>Figure 1 — Applications use VFS; local, virtual, and network filesystems follow different backends.</em></p>
 <p>A directory tree such as <code>/home/user/documents/report.pdf</code> is represented internally by structures including:</p>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="The big picture: what is a filesystem? — Structure / Role" class="table-scroll obj-table" data-object="comparison" data-source="table-1" role="region" tabindex="0"><table><caption>The big picture: what is a filesystem? — Structure / Role</caption>
 <thead>
 <tr>
-<th>Structure</th>
-<th>Role</th>
+<th scope="col">Structure</th>
+<th scope="col">Role</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>Superblock</strong></td>
+<th scope="row"><strong>Superblock</strong></th>
 <td>Filesystem identity, geometry, and state.</td>
 </tr>
 <tr>
-<td><strong>Directory entries</strong></td>
+<th scope="row"><strong>Directory entries</strong></th>
 <td>Map names such as <code>hello.txt</code> to inode numbers.</td>
 </tr>
 <tr>
-<td><strong>Inodes</strong></td>
+<th scope="row"><strong>Inodes</strong></th>
 <td>Metadata and references/mappings to file data.</td>
 </tr>
 <tr>
-<td><strong>Data blocks</strong></td>
+<th scope="row"><strong>Data blocks</strong></th>
 <td>File contents (and some filesystem structures).</td>
 </tr>
 <tr>
-<td><strong>Allocation metadata</strong></td>
+<th scope="row"><strong>Allocation metadata</strong></th>
 <td>Tracks free/used inodes and/or storage space.</td>
 </tr>
 </tbody>
 </table></div>
-<p><strong>Example — creating then reading a file:</strong></p>
-<pre><code class="language-bash">echo &quot;Hello Linux&quot; &gt; /home/user/hello.txt
+
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label"><strong>Example — creating then reading a file:</strong></p><pre aria-label="Example — creating then reading a file:" tabindex="0"><code class="language-bash">echo "Hello Linux" &gt; /home/user/hello.txt
 cat /home/user/hello.txt
-</code></pre>
+</code></pre></div>
 <p>Conceptually, Linux resolves <code>/home/user</code>, allocates an inode if the file is new, adds a directory entry, allocates/writes data blocks as necessary, and updates inode/allocation metadata. On reading, it resolves the pathname to an inode and obtains the data; it may use the <strong>page cache</strong> instead of rereading the physical device.</p>
 <h3 id="common-filesystem-types">Common filesystem types</h3>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="The big picture: what is a filesystem? — Type / Typical use / distinguishing feature" class="table-scroll obj-table" data-object="comparison" data-source="table-2" role="region" tabindex="0"><table><caption>The big picture: what is a filesystem? — Type / Typical use / distinguishing feature</caption>
 <thead>
 <tr>
-<th>Type</th>
-<th>Typical use / distinguishing feature</th>
+<th scope="col">Type</th>
+<th scope="col">Typical use / distinguishing feature</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>ext4</strong></td>
+<th scope="row"><strong>ext4</strong></th>
 <td>General-purpose Linux; mature, journaling.</td>
 </tr>
 <tr>
-<td><strong>XFS</strong></td>
+<th scope="row"><strong>XFS</strong></th>
 <td>Scalable server and large-file workloads.</td>
 </tr>
 <tr>
-<td><strong>Btrfs</strong></td>
+<th scope="row"><strong>Btrfs</strong></th>
 <td>Snapshots, checksums.</td>
 </tr>
 <tr>
-<td><strong>ZFS</strong></td>
+<th scope="row"><strong>ZFS</strong></th>
 <td>Storage pools, integrity, snapshots.</td>
 </tr>
 <tr>
-<td><strong>FAT32</strong></td>
+<th scope="row"><strong>FAT32</strong></th>
 <td>USB media, broad compatibility.</td>
 </tr>
 <tr>
-<td><strong>exFAT</strong></td>
+<th scope="row"><strong>exFAT</strong></th>
 <td>Large files on cross-platform removable drives.</td>
 </tr>
 <tr>
-<td><strong>tmpfs</strong></td>
+<th scope="row"><strong>tmpfs</strong></th>
 <td>Memory-backed temporary/runtime storage.</td>
 </tr>
 <tr>
-<td><strong>procfs</strong> (<code>/proc</code>)</td>
+<th scope="row"><strong>procfs</strong> (<code>/proc</code>)</th>
 <td>Virtual kernel/process information, not ordinary disk files.</td>
 </tr>
 <tr>
-<td><strong>sysfs</strong> (<code>/sys</code>)</td>
+<th scope="row"><strong>sysfs</strong> (<code>/sys</code>)</th>
 <td>Virtual kernel device/subsystem information.</td>
 </tr>
 <tr>
-<td><strong>NFS</strong></td>
+<th scope="row"><strong>NFS</strong></th>
 <td>Files located on a remote network system.</td>
 </tr>
 </tbody>
 </table></div>
-</section><section class="chapter" aria-labelledby="2-inodes-what-identifies-a-file"><div class="chapter-number">SECTION 02</div><h2 id="2-inodes-what-identifies-a-file">Inodes: what identifies a file?</h2><p>An <strong>inode (index node)</strong> is a filesystem data structure describing a file or directory. A <strong>filename is not stored in the inode</strong>: it lives in a directory entry that maps the name to an inode number.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0202-caption">
-<strong class="diagram-title">A filename is not a file</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0202-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 353" width="680" height="353" role="img" aria-labelledby="v-diagram-0202-title v-diagram-0202-desc">
+</section><section aria-labelledby="2-inodes-what-identifies-a-file" class="chapter"><h2 id="2-inodes-what-identifies-a-file">Inodes: what identifies a file?</h2><p>An <strong>inode (index node)</strong> is a filesystem data structure describing a file or directory. A <strong>filename is not stored in the inode</strong>: it lives in a directory entry that maps the name to an inode number.</p>
+<figure aria-labelledby="diagram-0202-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-2">
+<strong class="diagram-title obj-label">A filename is not a file</strong>
+<div aria-labelledby="diagram-0202-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0202-title v-diagram-0202-desc" class="vector-diagram obj-svg" height="353" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 353" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0202-title">A filename is not a file</title><desc id="v-diagram-0202-desc">A filename is not a file 1. Directory entry hello.txt → inode 12345 2. Inode #12345 Size · UID · mode · links. Metadata and block mapping: type · permissions · timestamps · extents. 3. Data block(s) File bytes: “Hello Linux” Inode numbers are only unique within their own filesystem. Directory entry points to inode which maps data blocks</desc>
-<defs><marker id="v-diagram-0202-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="20" y="45" width="190" height="100" rx="12" class="v-panel"/><text x="34" y="73" class="v-label" text-anchor="start">Directory entry</text><text x="34" y="97" class="v-small" text-anchor="start">hello.txt → 12345</text><path d="M212 95H245" class="v-wire " marker-end="url(#v-diagram-0202-arrow)"/><rect x="249" y="45" width="190" height="100" rx="12" class="v-panel"/><text x="263" y="73" class="v-label" text-anchor="start">Inode #12345</text><text x="263" y="97" class="v-small" text-anchor="start">Size · UID · mode</text><text x="263" y="118" class="v-small" text-anchor="start">Links · type</text><path d="M441 95H474" class="v-wire " marker-end="url(#v-diagram-0202-arrow)"/><path d="M478 25H635L660 50V165H478Z" class="v-file"/><path d="M635 25V50H660" class="v-bracket"/><text x="492" y="75" class="v-label" text-anchor="start">Data blocks</text><text x="492" y="105" class="v-small" text-anchor="start">“Hello Linux”</text><path d="M344 147V230" class="v-wire " marker-end="url(#v-diagram-0202-arrow)"/><rect x="184" y="234" width="320" height="95" rx="12" class="v-core"/><text x="198" y="262" class="v-label" text-anchor="start">Metadata + block mapping</text><text x="198" y="286" class="v-small" text-anchor="start">Permissions · timestamps · extents</text>
+<defs><marker id="v-diagram-0202-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-panel" height="100" rx="12" width="190" x="20" y="45"></rect><text class="v-label" text-anchor="start" x="34" y="73">Directory entry</text><text class="v-small" text-anchor="start" x="34" y="97">hello.txt → 12345</text><path class="v-wire edge" d="M212 95H245" marker-end="url(#v-diagram-0202-arrow)"></path><rect class="v-panel" height="100" rx="12" width="190" x="249" y="45"></rect><text class="v-label" text-anchor="start" x="263" y="73">Inode #12345</text><text class="v-small" text-anchor="start" x="263" y="97">Size · UID · mode</text><text class="v-small" text-anchor="start" x="263" y="118">Links · type</text><path class="v-wire edge" d="M441 95H474" marker-end="url(#v-diagram-0202-arrow)"></path><path class="v-file" d="M478 25H635L660 50V165H478Z"></path><path class="v-bracket" d="M635 25V50H660"></path><text class="v-label" text-anchor="start" x="492" y="75">Data blocks</text><text class="v-small" text-anchor="start" x="492" y="105">“Hello Linux”</text><path class="v-wire edge" d="M344 147V230" marker-end="url(#v-diagram-0202-arrow)"></path><rect class="v-core" height="95" rx="12" width="320" x="184" y="234"></rect><text class="v-label" text-anchor="start" x="198" y="262">Metadata + block mapping</text><text class="v-small" text-anchor="start" x="198" y="286">Permissions · timestamps · extents</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">Inode numbers are only unique within their own filesystem.</p>
@@ -121,71 +118,71 @@ cat /home/user/hello.txt
 <p>An inode normally records the <strong>file type</strong> (regular file/directory/symlink), <strong>size</strong>, <strong>UID/GID owner and group</strong>, <strong>permissions</strong>, <strong>timestamps</strong> (access, modification, inode change), <strong>hard-link count</strong>, and <strong>references to data</strong> (e.g., extents/block mappings). Its exact on-disk layout varies by filesystem. The data itself is ordinarily elsewhere.</p>
 <p><strong>Inode numbers are unique within a filesystem, not globally.</strong> Two unrelated files on two filesystems can both have inode <code>12345</code>.</p>
 <p>Inspect an inode:</p>
-<pre><code class="language-bash">ls -i hello.txt           # inode number
+<div class="obj-code" data-object="code" data-source="code-2"><p class="obj-label">Inodes: what identifies a file? — example 2</p><pre aria-label="Inodes: what identifies a file? — example 2" tabindex="0"><code class="language-bash">ls -i hello.txt           # inode number
 stat hello.txt            # inode, links, size, UID/GID, permissions, times, etc.
 df -i                     # inode capacity/usage where applicable
-</code></pre>
+</code></pre></div>
 <p>For example, <code>ls -i</code> could show <code>12345 hello.txt</code>; <code>stat</code> might show <code>Inode: 12345</code>, <code>Links: 1</code>, <code>Size: 12</code>, <code>Access: (0644/-rw-r--r--)</code>, <code>Uid: 1000</code>, <code>Gid: 1000</code>. On filesystems with fixed inode pools, it is possible to run out of inodes even when free disk space remains.</p>
 <h3 id="inode-vs-file-descriptor">Inode vs file descriptor</h3>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Inodes: what identifies a file? —  / Inode / File descriptor (FD)" class="table-scroll obj-table" data-object="comparison" data-source="table-3" role="region" tabindex="0"><table><caption>Inodes: what identifies a file? —  / Inode / File descriptor (FD)</caption>
 <thead>
 <tr>
-<th></th>
-<th>Inode</th>
-<th>File descriptor (FD)</th>
+<th scope="col"></th>
+<th scope="col">Inode</th>
+<th scope="col">File descriptor (FD)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>What?</td>
+<th scope="row">What?</th>
 <td>Filesystem object's metadata/identity within one filesystem</td>
 <td>Number referring to an open file in one process</td>
 </tr>
 <tr>
-<td>Scope</td>
+<th scope="row">Scope</th>
 <td>Filesystem</td>
 <td>Process</td>
 </tr>
 <tr>
-<td>Example</td>
+<th scope="row">Example</th>
 <td><code>12345</code></td>
 <td><code>3</code></td>
 </tr>
 <tr>
-<td>Lifetime</td>
+<th scope="row">Lifetime</th>
 <td>Until the filesystem object is reclaimed</td>
 <td>Until the process closes it (or exits)</td>
 </tr>
 </tbody>
 </table></div>
-<pre><code class="language-c">int fd = open(&quot;hello.txt&quot;, O_RDONLY); // e.g. fd == 3
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-3"><p class="obj-label">Inode vs file descriptor — example 3</p><pre aria-label="Inode vs file descriptor — example 3" tabindex="0"><code class="language-c">int fd = open("hello.txt", O_RDONLY); // e.g. fd == 3
+</code></pre></div>
 <p>The process's FD refers through kernel open-file structures to the underlying file/inode. The FD is <strong>not</strong> the inode number.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0203-caption">
-<strong class="diagram-title">An open file can outlive its filename</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0203-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 360" width="680" height="360" role="img" aria-labelledby="v-diagram-0203-title v-diagram-0203-desc">
+<figure aria-labelledby="diagram-0203-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-3">
+<strong class="diagram-title obj-label">An open file can outlive its filename</strong>
+<div aria-labelledby="diagram-0203-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0203-title v-diagram-0203-desc" class="vector-diagram obj-svg" height="360" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 360" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0203-title">An open file can outlive its filename</title><desc id="v-diagram-0203-desc">An open file can outlive its filename 1. Process: fd = 3 Per-process descriptor refers to an open-file description. 2. Open-file description Kernel tracks open state and refers to the inode. 3. Inode and data Still reachable while open, even after rm original.txt removes the directory entry. A file descriptor and a directory entry are different ways to reach the same inode. When the final hard link is gone, storage is reclaimed after the last open reference closes. Process file descriptor, kernel file object and inode</desc>
-<defs><marker id="v-diagram-0203-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="20" y="35" width="190" height="100" rx="12" class="v-panel"/><text x="34" y="63" class="v-label" text-anchor="start">Process: fd = 3</text><text x="34" y="87" class="v-small" text-anchor="start">Per-process</text><text x="34" y="108" class="v-small" text-anchor="start">descriptor</text><path d="M212 85H245" class="v-wire " marker-end="url(#v-diagram-0203-arrow)"/><rect x="249" y="35" width="190" height="100" rx="12" class="v-panel"/><text x="263" y="63" class="v-small v-label" text-anchor="start">Open-file description</text><text x="263" y="87" class="v-small" text-anchor="start">Kernel tracks</text><text x="263" y="108" class="v-small" text-anchor="start">open state</text><path d="M441 85H474" class="v-wire " marker-end="url(#v-diagram-0203-arrow)"/><rect x="478" y="35" width="182" height="100" rx="12" class="v-core"/><text x="492" y="63" class="v-label" text-anchor="start">Inode + data</text><text x="492" y="87" class="v-small" text-anchor="start">Still reachable</text><text x="492" y="108" class="v-small" text-anchor="start">while open</text><rect x="20" y="240" width="260" height="95" rx="12" class="v-focus"/><text x="34" y="268" class="v-label" text-anchor="start">Directory entry removed</text><text x="34" y="292" class="v-small" text-anchor="start">rm original.txt</text><path d="M282 286H568V139" class="v-boundary"/><text x="338" y="277" class="v-small" text-anchor="start">name removed</text><text x="478" y="181" class="v-mono" text-anchor="end">open reference survives</text>
+<defs><marker id="v-diagram-0203-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-panel" height="100" rx="12" width="190" x="20" y="35"></rect><text class="v-label" text-anchor="start" x="34" y="63">Process: fd = 3</text><text class="v-small" text-anchor="start" x="34" y="87">Per-process</text><text class="v-small" text-anchor="start" x="34" y="108">descriptor</text><path class="v-wire edge" d="M212 85H245" marker-end="url(#v-diagram-0203-arrow)"></path><rect class="v-panel" height="100" rx="12" width="190" x="249" y="35"></rect><text class="v-small v-label" text-anchor="start" x="263" y="63">Open-file description</text><text class="v-small" text-anchor="start" x="263" y="87">Kernel tracks</text><text class="v-small" text-anchor="start" x="263" y="108">open state</text><path class="v-wire edge" d="M441 85H474" marker-end="url(#v-diagram-0203-arrow)"></path><rect class="v-core" height="100" rx="12" width="182" x="478" y="35"></rect><text class="v-label" text-anchor="start" x="492" y="63">Inode + data</text><text class="v-small" text-anchor="start" x="492" y="87">Still reachable</text><text class="v-small" text-anchor="start" x="492" y="108">while open</text><rect class="v-focus" height="95" rx="12" width="260" x="20" y="240"></rect><text class="v-label" text-anchor="start" x="34" y="268">Directory entry removed</text><text class="v-small" text-anchor="start" x="34" y="292">rm original.txt</text><path class="v-boundary" d="M282 286H568V139"></path><text class="v-small" text-anchor="start" x="338" y="277">name removed</text><text class="v-mono" text-anchor="end" x="478" y="181">open reference survives</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">A file descriptor and a directory entry are different ways to reach the same inode. When the final hard link is gone, storage is reclaimed after the last open reference closes.</p>
 <figcaption id="diagram-0203-caption">Process file descriptor, kernel file object and inode</figcaption></figure>
 <p><em>Figure 6 — Unlinking removes a name, not necessarily an open file.</em></p>
-</section><section class="chapter" aria-labelledby="3-hard-links-and-symbolic-links"><div class="chapter-number">SECTION 03</div><h2 id="3-hard-links-and-symbolic-links">Hard links and symbolic links</h2><h3 id="hard-link-a-second-name-for-the-same-inode">Hard link: a second name for the <em>same inode</em></h3>
-<pre><code class="language-bash">echo &quot;Hello&quot; &gt; original.txt
+</section><section aria-labelledby="3-hard-links-and-symbolic-links" class="chapter"><h2 id="3-hard-links-and-symbolic-links">Hard links and symbolic links</h2><h3 id="hard-link-a-second-name-for-the-same-inode">Hard link: a second name for the <em>same inode</em></h3>
+<div class="obj-code" data-object="code" data-source="code-4"><p class="obj-label">Hard link: a second name for the same inode — example 4</p><pre aria-label="Hard link: a second name for the same inode — example 4" tabindex="0"><code class="language-bash">echo "Hello" &gt; original.txt
 ln original.txt copy.txt
 ls -i original.txt copy.txt
 # Both names may show inode 12345
-</code></pre>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0204-caption">
-<strong class="diagram-title">Hard links: two names, one inode</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0204-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 390" width="680" height="390" role="img" aria-labelledby="v-diagram-0204-title v-diagram-0204-desc">
+</code></pre></div>
+<figure aria-labelledby="diagram-0204-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-4">
+<strong class="diagram-title obj-label">Hard links: two names, one inode</strong>
+<div aria-labelledby="diagram-0204-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0204-title v-diagram-0204-desc" class="vector-diagram obj-svg" height="390" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 390" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0204-title">Hard links: two names, one inode</title><desc id="v-diagram-0204-desc">Hard links: two names, one inode original.txt Directory entry → inode #12345 hard.txt Directory entry → the same inode #12345 Inode #12345 → data blocks Hard-link count = 2. Shared contents: “Hello”. Deleting one filename does not remove the other name or the shared data. Two hard links share one inode</desc>
-<defs><marker id="v-diagram-0204-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<path d="M20 20H185L210 45V135H20Z" class="v-file"/><path d="M185 20V45H210" class="v-bracket"/><text x="34" y="70" class="v-label" text-anchor="start">original.txt</text><path d="M20 220H185L210 245V335H20Z" class="v-file"/><path d="M185 220V245H210" class="v-bracket"/><text x="34" y="270" class="v-label" text-anchor="start">hard.txt</text><path d="M212 77H260V177H305" class="v-wire " marker-end="url(#v-diagram-0204-arrow)"/><path d="M212 277H260V177H305" class="v-wire " marker-end="url(#v-diagram-0204-arrow)"/><rect x="309" y="127" width="172" height="100" rx="12" class="v-core"/><text x="323" y="155" class="v-label" text-anchor="start">Inode #12345</text><text x="323" y="179" class="v-small" text-anchor="start">Link count = 2</text><path d="M483 177H516" class="v-wire " marker-end="url(#v-diagram-0204-arrow)"/><path d="M520 116H635L660 141V238H520Z" class="v-file"/><path d="M635 116V141H660" class="v-bracket"/><text x="534" y="166" class="v-label" text-anchor="start">Data</text><text x="534" y="196" class="v-small" text-anchor="start">“Hello”</text><text x="260" y="365" class="v-small" text-anchor="middle">Two names → exactly the same filesystem object.</text>
+<defs><marker id="v-diagram-0204-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<path class="v-file" d="M20 20H185L210 45V135H20Z"></path><path class="v-bracket" d="M185 20V45H210"></path><text class="v-label" text-anchor="start" x="34" y="70">original.txt</text><path class="v-file" d="M20 220H185L210 245V335H20Z"></path><path class="v-bracket" d="M185 220V245H210"></path><text class="v-label" text-anchor="start" x="34" y="270">hard.txt</text><path class="v-wire edge" d="M212 77H260V177H305" marker-end="url(#v-diagram-0204-arrow)"></path><path class="v-wire edge" d="M212 277H260V177H305" marker-end="url(#v-diagram-0204-arrow)"></path><rect class="v-core" height="100" rx="12" width="172" x="309" y="127"></rect><text class="v-label" text-anchor="start" x="323" y="155">Inode #12345</text><text class="v-small" text-anchor="start" x="323" y="179">Link count = 2</text><path class="v-wire edge" d="M483 177H516" marker-end="url(#v-diagram-0204-arrow)"></path><path class="v-file" d="M520 116H635L660 141V238H520Z"></path><path class="v-bracket" d="M635 116V141H660"></path><text class="v-label" text-anchor="start" x="534" y="166">Data</text><text class="v-small" text-anchor="start" x="534" y="196">“Hello”</text><text class="v-small" text-anchor="middle" x="260" y="365">Two names → exactly the same filesystem object.</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">Deleting one filename does not remove the other name or the shared data.</p>
@@ -194,20 +191,20 @@ ls -i original.txt copy.txt
 <p>Both names access the same data. Editing through either name affects what the other reads. Removing one name does not remove the content while another hard link remains. <code>cp original.txt copy2.txt</code>, by contrast, normally creates a <strong>different</strong> inode.</p>
 <p>When <code>rm original.txt</code> is run, Linux <strong>unlinks</strong> that directory entry and decrements the inode's hard-link count. The inode/data are reclaimable when the <strong>last hard link is gone and no process still holds the file open</strong>. Thus a deleted log can still occupy space until a process closes its FD.</p>
 <h3 id="symbolic-link-symlink-a-separate-inode-storing-a-path">Symbolic link (symlink): a separate inode storing a <em>path</em></h3>
-<pre><code class="language-bash">echo &quot;Hello Linux&quot; &gt; original.txt
+<div class="obj-code" data-object="code" data-source="code-5"><p class="obj-label">Symbolic link (symlink): a separate inode storing a path — example 5</p><pre aria-label="Symbolic link (symlink): a separate inode storing a path — example 5" tabindex="0"><code class="language-bash">echo "Hello Linux" &gt; original.txt
 ln -s original.txt shortcut.txt
 cat shortcut.txt             # Hello Linux
 ls -l shortcut.txt          # lrwxrwxrwx ... shortcut.txt -&gt; original.txt
 readlink shortcut.txt       # original.txt (stored target)
 readlink -f shortcut.txt    # resolved/normalized absolute path
-</code></pre>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0205-caption">
-<strong class="diagram-title">Symbolic links: one file stores the path to another</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0205-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 386" width="680" height="386" role="img" aria-labelledby="v-diagram-0205-title v-diagram-0205-desc">
+</code></pre></div>
+<figure aria-labelledby="diagram-0205-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-5">
+<strong class="diagram-title obj-label">Symbolic links: one file stores the path to another</strong>
+<div aria-labelledby="diagram-0205-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0205-title v-diagram-0205-desc" class="vector-diagram obj-svg" height="386" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 386" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0205-title">Symbolic links: one file stores the path to another</title><desc id="v-diagram-0205-desc">Symbolic links: one file stores the path to another 1. shortcut.txt Directory entry → symlink inode #200 2. Symlink inode #200 Stores path: original.txt. Resolve this pathname to reach the target. 3. Target: original.txt Regular inode #100 → data blocks: “Hello Linux” The symlink and target have distinct inodes. If original.txt is removed, shortcut.txt becomes a dangling link. Symbolic link stores a target path and has its own inode</desc>
-<defs><marker id="v-diagram-0205-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<path d="M20 40H185L210 65V170H20Z" class="v-file"/><path d="M185 40V65H210" class="v-bracket"/><text x="34" y="90" class="v-label" text-anchor="start">shortcut.txt</text><text x="34" y="120" class="v-small" text-anchor="start">Directory entry</text><path d="M212 105H246" class="v-wire " marker-end="url(#v-diagram-0205-arrow)"/><rect x="250" y="40" width="190" height="130" rx="12" class="v-panel"/><text x="264" y="68" class="v-small v-label" text-anchor="start">Symlink inode #200</text><text x="264" y="92" class="v-small" text-anchor="start">Stores the path:</text><text x="264" y="113" class="v-small" text-anchor="start">original.txt</text><path d="M442 105H476" class="v-wire " marker-end="url(#v-diagram-0205-arrow)"/><rect x="480" y="40" width="180" height="130" rx="12" class="v-core"/><text x="494" y="68" class="v-small v-label" text-anchor="start">Target inode #100</text><text x="494" y="92" class="v-small" text-anchor="start">original.txt</text><path d="M570 172V236" class="v-wire " marker-end="url(#v-diagram-0205-arrow)"/><path d="M480 240H635L660 265V360H480Z" class="v-file"/><path d="M635 240V265H660" class="v-bracket"/><text x="494" y="290" class="v-label" text-anchor="start">Data</text><text x="494" y="320" class="v-small" text-anchor="start">“Hello Linux”</text><path d="M345 172V292H272" class="v-boundary"/><rect x="20" y="240" width="250" height="95" rx="12" class="v-focus"/><text x="34" y="268" class="v-label" text-anchor="start">Target removed?</text><text x="34" y="292" class="v-small" text-anchor="start">The link becomes dangling.</text><text x="365" y="215" class="v-mono" text-anchor="start">resolve pathname</text>
+<defs><marker id="v-diagram-0205-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<path class="v-file" d="M20 40H185L210 65V170H20Z"></path><path class="v-bracket" d="M185 40V65H210"></path><text class="v-label" text-anchor="start" x="34" y="90">shortcut.txt</text><text class="v-small" text-anchor="start" x="34" y="120">Directory entry</text><path class="v-wire edge" d="M212 105H246" marker-end="url(#v-diagram-0205-arrow)"></path><rect class="v-panel" height="130" rx="12" width="190" x="250" y="40"></rect><text class="v-small v-label" text-anchor="start" x="264" y="68">Symlink inode #200</text><text class="v-small" text-anchor="start" x="264" y="92">Stores the path:</text><text class="v-small" text-anchor="start" x="264" y="113">original.txt</text><path class="v-wire edge" d="M442 105H476" marker-end="url(#v-diagram-0205-arrow)"></path><rect class="v-core" height="130" rx="12" width="180" x="480" y="40"></rect><text class="v-small v-label" text-anchor="start" x="494" y="68">Target inode #100</text><text class="v-small" text-anchor="start" x="494" y="92">original.txt</text><path class="v-wire edge" d="M570 172V236" marker-end="url(#v-diagram-0205-arrow)"></path><path class="v-file" d="M480 240H635L660 265V360H480Z"></path><path class="v-bracket" d="M635 240V265H660"></path><text class="v-label" text-anchor="start" x="494" y="290">Data</text><text class="v-small" text-anchor="start" x="494" y="320">“Hello Linux”</text><path class="v-boundary" d="M345 172V292H272"></path><rect class="v-focus" height="95" rx="12" width="250" x="20" y="240"></rect><text class="v-label" text-anchor="start" x="34" y="268">Target removed?</text><text class="v-small" text-anchor="start" x="34" y="292">The link becomes dangling.</text><text class="v-mono" text-anchor="start" x="365" y="215">resolve pathname</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">The symlink and target have distinct inodes. If original.txt is removed, shortcut.txt becomes a dangling link.</p>
@@ -215,56 +212,56 @@ readlink -f shortcut.txt    # resolved/normalized absolute path
 <p><em>Figure 4 — Symlink path resolution and the broken-link case.</em></p>
 <p>The initial <code>l</code> in <code>ls -l</code> means <strong>symbolic link</strong>; <code>-&gt;</code> displays its target. In this example, a reported symlink size of <strong>12</strong> means its pathname <code>original.txt</code> is 12 bytes long. <code>readlink -f</code> resolves links and path components; missing-target behavior differs from plain <code>readlink</code>.</p>
 <p>If you run <code>rm original.txt</code>, <code>shortcut.txt</code> remains but becomes a <strong>dangling/broken link</strong>; <code>cat shortcut.txt</code> fails with <em>No such file or directory</em>. Recreating a file at <code>original.txt</code> makes it work again. Removing <code>shortcut.txt</code> alone does not delete <code>original.txt</code>.</p>
-<p><strong>Relative vs absolute target:</strong></p>
-<pre><code class="language-bash">ln -s /home/user/data.txt absolute-link
+
+<div class="obj-code" data-object="code" data-source="code-6"><p class="obj-label"><strong>Relative vs absolute target:</strong></p><pre aria-label="Relative vs absolute target:" tabindex="0"><code class="language-bash">ln -s /home/user/data.txt absolute-link
 ln -s ../data.txt relative-link
-</code></pre>
+</code></pre></div>
 <p>Relative targets are resolved <strong>relative to the directory containing the symlink</strong>, not the working directory of the process accessing it. They are useful when relocating an entire project tree; absolute paths are tied to a fixed location.</p>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Hard links and symbolic links — Property / Hard link (ln) / Symlink (ln -s)" class="table-scroll obj-table" data-object="comparison" data-source="table-4" role="region" tabindex="0"><table><caption>Hard links and symbolic links — Property / Hard link (ln) / Symlink (ln -s)</caption>
 <thead>
 <tr>
-<th>Property</th>
-<th>Hard link (<code>ln</code>)</th>
-<th>Symlink (<code>ln -s</code>)</th>
+<th scope="col">Property</th>
+<th scope="col">Hard link (<code>ln</code>)</th>
+<th scope="col">Symlink (<code>ln -s</code>)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Inode</td>
+<th scope="row">Inode</th>
 <td>Same inode as target</td>
 <td>Its own inode</td>
 </tr>
 <tr>
-<td>Points to</td>
+<th scope="row">Points to</th>
 <td>The same filesystem object</td>
 <td>A pathname</td>
 </tr>
 <tr>
-<td>Can cross filesystems</td>
+<th scope="row">Can cross filesystems</th>
 <td>No</td>
 <td>Yes</td>
 </tr>
 <tr>
-<td>Can point to directories</td>
+<th scope="row">Can point to directories</th>
 <td>Normally restricted</td>
 <td>Yes</td>
 </tr>
 <tr>
-<td>Original name removed/renamed</td>
+<th scope="row">Original name removed/renamed</th>
 <td>Continues to work</td>
 <td>May become broken</td>
 </tr>
 </tbody>
 </table></div>
 <p><strong>Typical symlink uses:</strong> executable aliases, shared-library names, configuration references, and deployments. For example, <code>/opt/myapp/current -&gt; releases/v2.0/</code> allows switching the active release by changing a link.</p>
-</section><section class="chapter" aria-labelledby="4-partitions-filesystems-and-mount-points"><div class="chapter-number">SECTION 04</div><h2 id="4-partitions-filesystems-and-mount-points">Partitions, filesystems, and mount points</h2><p>Linux has <strong>one pathname tree rooted at <code>/</code></strong> rather than separate Windows-style drive letters. A <strong>mount point</strong> is the directory where a filesystem is attached to that tree. Mounting does <strong>not</strong> move or copy files; it exposes an existing filesystem under a path.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0206-caption">
-<strong class="diagram-title">Partitions, filesystems, and mount points</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0206-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 438" width="680" height="438" role="img" aria-labelledby="v-diagram-0206-title v-diagram-0206-desc">
+</section><section aria-labelledby="4-partitions-filesystems-and-mount-points" class="chapter"><h2 id="4-partitions-filesystems-and-mount-points">Partitions, filesystems, and mount points</h2><p>Linux has <strong>one pathname tree rooted at <code>/</code></strong> rather than separate Windows-style drive letters. A <strong>mount point</strong> is the directory where a filesystem is attached to that tree. Mounting does <strong>not</strong> move or copy files; it exposes an existing filesystem under a path.</p>
+<figure aria-labelledby="diagram-0206-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-6">
+<strong class="diagram-title obj-label">Partitions, filesystems, and mount points</strong>
+<div aria-labelledby="diagram-0206-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0206-title v-diagram-0206-desc" class="vector-diagram obj-svg" height="438" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 438" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0206-title">Partitions, filesystems, and mount points</title><desc id="v-diagram-0206-desc">Partitions, filesystems, and mount points Disk: /dev/sdb Physical / logical device with two partitions. /dev/sdb1 ext4 filesystem → /mnt/data (mounted ext4 root) /dev/sdb2 XFS filesystem → /mnt/backup (mounted XFS root) Unified pathname tree: / /home · /etc · /mnt/data · /mnt/backup · /proc · /sys Different filesystems appear in one Linux directory tree rooted at /. Mounting exposes another filesystem; it does not copy or move its files. Partitions and filesystems mounted into one Linux tree</desc>
-<defs><marker id="v-diagram-0206-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="20" y="135" width="170" height="100" rx="12" class="v-panel"/><text x="34" y="163" class="v-label" text-anchor="start">Disk: /dev/sdb</text><text x="34" y="187" class="v-small" text-anchor="start">Physical / logical</text><text x="34" y="208" class="v-small" text-anchor="start">device</text><path d="M192 185H232V75H277" class="v-wire " marker-end="url(#v-diagram-0206-arrow)"/><path d="M232 185V295H277" class="v-wire " marker-end="url(#v-diagram-0206-arrow)"/><rect x="281" y="25" width="170" height="100" rx="12" class="v-panel"/><text x="295" y="53" class="v-label" text-anchor="start">/dev/sdb1</text><text x="295" y="77" class="v-small" text-anchor="start">ext4 filesystem</text><path d="M453 75H486" class="v-wire " marker-end="url(#v-diagram-0206-arrow)"/><path d="M490 37V25H540L554 37H660V125H490Z" class="v-file"/><text x="504" y="68" class="v-label" text-anchor="start">/mnt/data</text><text x="504" y="92" class="v-small" text-anchor="start">ext4 root</text><rect x="281" y="245" width="170" height="100" rx="12" class="v-panel"/><text x="295" y="273" class="v-label" text-anchor="start">/dev/sdb2</text><text x="295" y="297" class="v-small" text-anchor="start">XFS filesystem</text><path d="M453 295H486" class="v-wire " marker-end="url(#v-diagram-0206-arrow)"/><path d="M490 257V245H540L554 257H660V345H490Z" class="v-file"/><text x="504" y="288" class="v-label" text-anchor="start">/mnt/backup</text><text x="504" y="312" class="v-small" text-anchor="start">XFS root</text><path d="M575 348V385H105V239" class="v-boundary"/><text x="330" y="412" class="v-small" text-anchor="middle">Both mounts belong to one pathname tree rooted at /.</text>
+<defs><marker id="v-diagram-0206-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-panel" height="100" rx="12" width="170" x="20" y="135"></rect><text class="v-label" text-anchor="start" x="34" y="163">Disk: /dev/sdb</text><text class="v-small" text-anchor="start" x="34" y="187">Physical / logical</text><text class="v-small" text-anchor="start" x="34" y="208">device</text><path class="v-wire edge" d="M192 185H232V75H277" marker-end="url(#v-diagram-0206-arrow)"></path><path class="v-wire edge" d="M232 185V295H277" marker-end="url(#v-diagram-0206-arrow)"></path><rect class="v-panel" height="100" rx="12" width="170" x="281" y="25"></rect><text class="v-label" text-anchor="start" x="295" y="53">/dev/sdb1</text><text class="v-small" text-anchor="start" x="295" y="77">ext4 filesystem</text><path class="v-wire edge" d="M453 75H486" marker-end="url(#v-diagram-0206-arrow)"></path><path class="v-file" d="M490 37V25H540L554 37H660V125H490Z"></path><text class="v-label" text-anchor="start" x="504" y="68">/mnt/data</text><text class="v-small" text-anchor="start" x="504" y="92">ext4 root</text><rect class="v-panel" height="100" rx="12" width="170" x="281" y="245"></rect><text class="v-label" text-anchor="start" x="295" y="273">/dev/sdb2</text><text class="v-small" text-anchor="start" x="295" y="297">XFS filesystem</text><path class="v-wire edge" d="M453 295H486" marker-end="url(#v-diagram-0206-arrow)"></path><path class="v-file" d="M490 257V245H540L554 257H660V345H490Z"></path><text class="v-label" text-anchor="start" x="504" y="288">/mnt/backup</text><text class="v-small" text-anchor="start" x="504" y="312">XFS root</text><path class="v-boundary" d="M575 348V385H105V239"></path><text class="v-small" text-anchor="middle" x="330" y="412">Both mounts belong to one pathname tree rooted at /.</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">Different filesystems appear in one Linux directory tree rooted at /. Mounting exposes another filesystem; it does not copy or move its files.</p>
@@ -278,68 +275,68 @@ ln -s ../data.txt relative-link
 </ul>
 <p>A filesystem need not live on a partition: whole devices, logical volumes, image files, network mounts, and memory-backed/virtual filesystems also exist.</p>
 <h3 id="mount-and-unmount">Mount and unmount</h3>
-<pre><code class="language-bash">lsblk -f                         # block devices, filesystem types, UUIDs, mounts
+<div class="obj-code" data-object="code" data-source="code-7"><p class="obj-label">Mount and unmount — example 7</p><pre aria-label="Mount and unmount — example 7" tabindex="0"><code class="language-bash">lsblk -f                         # block devices, filesystem types, UUIDs, mounts
 sudo mkdir -p /mnt/data          # create a mount directory
 sudo mount /dev/sdb1 /mnt/data   # attach filesystem
 ls /mnt/data                     # view the second filesystem's files
 sudo umount /mnt/data            # detach it (umount, not unmount)
-</code></pre>
+</code></pre></div>
 <p>If <code>/mnt/data/old.txt</code> existed <strong>before</strong> the mount, mounting a filesystem there <strong>temporarily hides</strong> that underlying file. It reappears after unmounting; mounting did not delete it.</p>
 <p>Typical mounts include <code>/</code> (main filesystem), <code>/boot/efi</code> (EFI files), <code>/home</code> (user data), <code>/mnt/backup</code> (backup storage), <code>/proc</code> (procfs), <code>/sys</code> (sysfs), and <code>/run</code> (often tmpfs).</p>
 <h3 id="inspect-mounts-and-capacity">Inspect mounts and capacity</h3>
-<pre><code class="language-bash">findmnt                     # filesystem/mount hierarchy
+<div class="obj-code" data-object="code" data-source="code-8"><p class="obj-label">Inspect mounts and capacity — example 8</p><pre aria-label="Inspect mounts and capacity — example 8" tabindex="0"><code class="language-bash">findmnt                     # filesystem/mount hierarchy
 findmnt -T /home/user/file  # find filesystem containing a path
 findmnt -T .                # filesystem containing current directory
 df -Th                      # disk capacity and filesystem type
 df -i                       # inode usage
-</code></pre>
+</code></pre></div>
 <p><strong>Persistent configuration:</strong> <code>/etc/fstab</code> describes filesystems to mount automatically or with <code>mount</code>:</p>
-<pre><code class="language-fstab">UUID=bbbb  /mnt/data  ext4  defaults,nofail  0  2
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-9"><p class="obj-label">Inspect mounts and capacity — example 9</p><pre aria-label="Inspect mounts and capacity — example 9" tabindex="0"><code class="language-fstab">UUID=bbbb  /mnt/data  ext4  defaults,nofail  0  2
+</code></pre></div>
 <p>UUID identifies the filesystem independently of changeable device names.</p>
 <p>When provisioning a new disk, don’t infer the correct partition from the device name. Follow the separate <a href="08-storage-and-devices.html">storage and devices lesson</a> to identify it, practice formatting on a scratch image, and distinguish a capacity problem from filesystem damage.</p>
 <h3 id="mount-point-vs-symlink">Mount point vs symlink</h3>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Partitions, filesystems, and mount points — Mount point / Symbolic link" class="table-scroll obj-table" data-object="comparison" data-source="table-5" role="region" tabindex="0"><table><caption>Partitions, filesystems, and mount points — Mount point / Symbolic link</caption>
 <thead>
 <tr>
-<th>Mount point</th>
-<th>Symbolic link</th>
+<th scope="col">Mount point</th>
+<th scope="col">Symbolic link</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Attaches a filesystem into the directory hierarchy</td>
+<th scope="row">Attaches a filesystem into the directory hierarchy</th>
 <td>Redirects pathname resolution to another path</td>
 </tr>
 <tr>
-<td>Established with <code>mount</code></td>
+<th scope="row">Established with <code>mount</code></th>
 <td>Created with <code>ln -s</code></td>
 </tr>
 <tr>
-<td>Directory used as attachment point; mounted root has its own inode</td>
+<th scope="row">Directory used as attachment point; mounted root has its own inode</th>
 <td>Symlink is itself a file with its own inode</td>
 </tr>
 </tbody>
 </table></div>
 <p>For example, <code>ln -s /mnt/data /home/user/data-link</code> creates an alias for the path but <strong>does not</strong> create another mount.</p>
-</section><section class="chapter" aria-labelledby="5-vfs-why-the-same-commands-work-everywhere"><div class="chapter-number">SECTION 05</div><h2 id="5-vfs-why-the-same-commands-work-everywhere">VFS: why the same commands work everywhere</h2><p>The <strong>Virtual Filesystem (VFS)</strong> layer gives Linux programs a common API regardless of the underlying implementation: ext4, XFS, NFS, procfs, etc.</p>
-<pre><code class="language-c">int fd = open(&quot;/home/user/file.txt&quot;, O_RDONLY);
+</section><section aria-labelledby="5-vfs-why-the-same-commands-work-everywhere" class="chapter"><h2 id="5-vfs-why-the-same-commands-work-everywhere">VFS: why the same commands work everywhere</h2><p>The <strong>Virtual Filesystem (VFS)</strong> layer gives Linux programs a common API regardless of the underlying implementation: ext4, XFS, NFS, procfs, etc.</p>
+<div class="obj-code" data-object="code" data-source="code-10"><p class="obj-label">VFS: why the same commands work everywhere — example 10</p><pre aria-label="VFS: why the same commands work everywhere — example 10" tabindex="0"><code class="language-c">int fd = open("/home/user/file.txt", O_RDONLY);
 read(fd, buffer, 100);
 close(fd);
-</code></pre>
+</code></pre></div>
 <p>The same calls work across supported filesystem types because VFS handles pathname resolution and dispatches operations to the appropriate filesystem. Virtual files such as <code>/proc/cpuinfo</code> report kernel information rather than ordinary stored bytes:</p>
-<pre><code class="language-bash">cat /proc/cpuinfo
-</code></pre>
-</section><section class="chapter" aria-labelledby="6-quick-mental-model-and-practice"><div class="chapter-number">SECTION 06</div><h2 id="6-quick-mental-model-and-practice">Quick mental model and practice</h2><pre><code class="language-text">SSD/device → [partition or other backing store] → filesystem
+<div class="obj-code" data-object="code" data-source="code-11"><p class="obj-label">VFS: why the same commands work everywhere — example 11</p><pre aria-label="VFS: why the same commands work everywhere — example 11" tabindex="0"><code class="language-bash">cat /proc/cpuinfo
+</code></pre></div>
+</section><section aria-labelledby="6-quick-mental-model-and-practice" class="chapter"><h2 id="6-quick-mental-model-and-practice">Quick mental model and practice</h2><div class="obj-code" data-object="code" data-source="code-12"><p class="obj-label">Quick mental model and practice — example 12</p><pre aria-label="Quick mental model and practice — example 12" tabindex="0"><code class="language-text">SSD/device → [partition or other backing store] → filesystem
 filesystem → directory entry (name → inode) → metadata + data
 hard link → another name for that same inode
 symlink → separate inode containing a pathname
 mount → makes a filesystem accessible at a directory
 VFS → common Linux interface across filesystem types
 FD → process-local handle for an opened file
-</code></pre>
+</code></pre></div>
 <p>Try the following in a disposable directory:</p>
-<pre><code class="language-bash">mkdir -p /tmp/linux-fs-lesson &amp;&amp; cd /tmp/linux-fs-lesson
+<div class="obj-code" data-object="code" data-source="code-13"><p class="obj-label">Quick mental model and practice — example 13</p><pre aria-label="Quick mental model and practice — example 13" tabindex="0"><code class="language-bash">mkdir -p /tmp/linux-fs-lesson &amp;&amp; cd /tmp/linux-fs-lesson
 echo 'Hello' &gt; original.txt
 ln original.txt hard.txt
 ln -s original.txt soft.txt
@@ -350,6 +347,6 @@ rm original.txt
 cat hard.txt         # works: shared inode is still linked
 cat soft.txt         # fails: target pathname is missing
 findmnt -T .         # identify filesystem hosting this directory
-</code></pre>
+</code></pre></div>
 <p><strong>Remember:</strong> <em>Storage supplies blocks; a filesystem creates file semantics; directory entries provide names; inodes describe objects; hard links share inodes; symlinks store paths; mounts join filesystem trees; VFS provides one API.</em></p>
 </section><footer class="footer"><span>Linux fieldnotes</span><a href="07-shell-and-text-tools.html">← Lesson 02</a><a href="03-root-directory-tree.html">Lesson 04 →</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>

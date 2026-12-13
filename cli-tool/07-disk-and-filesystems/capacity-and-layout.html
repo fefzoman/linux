@@ -1,134 +1,106 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Start from a path and determine what filesystem backs it. A path, a filesystem, and its underlying block device are not interchangeable.">
-<meta name="theme-color" content="#f7f5ef">
-<title>Read capacity and map devices — Linux fieldnotes</title>
-<script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/lesson.css">
-<script src="../../assets/lesson.js" defer></script>
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout">
-<aside>
-<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
-<nav id="lesson-menu" aria-label="On this page"><ol>
-<li><a href="#df"><span>01</span>df</a></li>
-<li><a href="#du"><span>02</span>du</a></li>
-<li><a href="#ncdu"><span>03</span>ncdu</a></li>
-<li><a href="#lsblk"><span>04</span>lsblk</a></li>
-<li><a href="#blkid"><span>05</span>blkid</a></li>
-<li><a href="#findmnt"><span>06</span>findmnt</a></li>
-</ol></nav>
-</aside>
-<main id="main">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Start from a path and determine what filesystem backs it. A path, a filesystem, and its underlying block device are not interchangeable."><meta name="theme-color" content="#f7f5ef"><title>Read capacity and map devices — Linux fieldnotes</title><script src="../../assets/theme.js"></script><link rel="stylesheet" href="../../assets/design-system.css"><link rel="stylesheet" href="../../assets/objects.css"><script src="../../assets/design-system.js" defer></script><script src="../../assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#df"><span>01</span>df</a></li><li><a href="#du"><span>02</span>du</a></li><li><a href="#ncdu"><span>03</span>ncdu</a></li><li><a href="#lsblk"><span>04</span>lsblk</a></li><li><a href="#blkid"><span>05</span>blkid</a></li><li><a href="#findmnt"><span>06</span>findmnt</a></li></ol></nav></aside><main id="main">
 <header class="hero">
 <p class="eyebrow">Disk and filesystem management</p>
 <h1>Read capacity and map devices</h1>
 <p class="lede">Start from a path and determine what filesystem backs it. A path, a filesystem, and its underlying block device are not interchangeable.</p>
 </header>
 <p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
-<section class="chapter" aria-labelledby="df">
+<section aria-labelledby="df" class="chapter">
 <h2 id="df"><code>df</code></h2>
-<p><strong>Check filesystem capacity</strong></p>
-<pre tabindex="0"><code class="language-bash">df -hT .
+
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label"><strong>Check filesystem capacity</strong></p><pre aria-label="Check filesystem capacity" tabindex="0"><code class="language-bash">df -hT .
 df -i .
-</code></pre>
+</code></pre></div>
 <p>Shows block usage and filesystem type for the mount containing the working directory, then inode usage. You can run out of inodes even while byte capacity remains.</p>
-<h3>More examples</h3>
-<ol>
-<li>Show capacity for the filesystem backing the scratch directory<br><code>df -h .</code></li>
-<li>Compare byte counts for the filesystem backing a path<br><code>df -B1 data/sample.bin</code></li>
-<li>Check free inodes when writes fail despite free space<br><code>df -i data</code></li>
-<li>Limit the listing to local filesystems<br><code>df -hl</code></li>
-<li>Print only fields needed for a small report<br><code>df -h --output=source,fstype,avail,pcent,target .</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-1"><summary>More examples — df</summary><ol>
+<li>Show capacity for the filesystem backing the scratch directory<br/><code>df -h .</code></li>
+<li>Compare byte counts for the filesystem backing a path<br/><code>df -B1 data/sample.bin</code></li>
+<li>Check free inodes when writes fail despite free space<br/><code>df -i data</code></li>
+<li>Limit the listing to local filesystems<br/><code>df -hl</code></li>
+<li>Print only fields needed for a small report<br/><code>df -h --output=source,fstype,avail,pcent,target .</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="du">
+<section aria-labelledby="du" class="chapter">
 <h2 id="du"><code>du</code></h2>
-<p><strong>Measure file and directory disk usage</strong></p>
-<pre tabindex="0"><code class="language-bash">du -h --max-depth=1 data
+
+<div class="obj-code" data-object="code" data-source="code-2"><p class="obj-label"><strong>Measure file and directory disk usage</strong></p><pre aria-label="Measure file and directory disk usage" tabindex="0"><code class="language-bash">du -h --max-depth=1 data
 du -h --apparent-size data/sample.bin
-</code></pre>
+</code></pre></div>
 <p>The first command reports allocated disk usage; the second reports logical size. For sparse and compressed files those can be quite different.</p>
-<h3>More examples</h3>
-<ol>
-<li>Summarize allocated space for the scratch tree<br><code>du -sh data</code></li>
-<li>Count logical bytes instead of allocated blocks<br><code>du -sb data</code></li>
-<li>Include the file itself in per-path output<br><code>du -ah data</code></li>
-<li>Keep the walk on one filesystem<br><code>du -shx data</code></li>
-<li>Print a grand total after reporting two trees<br><code>du -ch --max-depth=0 data mountpoint</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-2"><summary>More examples — du</summary><ol>
+<li>Summarize allocated space for the scratch tree<br/><code>du -sh data</code></li>
+<li>Count logical bytes instead of allocated blocks<br/><code>du -sb data</code></li>
+<li>Include the file itself in per-path output<br/><code>du -ah data</code></li>
+<li>Keep the walk on one filesystem<br/><code>du -shx data</code></li>
+<li>Print a grand total after reporting two trees<br/><code>du -ch --max-depth=0 data mountpoint</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="ncdu">
+<section aria-labelledby="ncdu" class="chapter">
 <h2 id="ncdu"><code>ncdu</code></h2>
-<p><strong>Explore disk use interactively</strong></p>
-<pre tabindex="0"><code class="language-bash">ncdu -r data
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-3"><p class="obj-label"><strong>Explore disk use interactively</strong></p><pre aria-label="Explore disk use interactively" tabindex="0"><code class="language-bash">ncdu -r data
+</code></pre></div>
 <p>Scans the fixture directory and sorts entries by usage. <code>-r</code> disables deletion; press <code>q</code> to exit. On a real mount, scan only the path you intend to investigate.</p>
-<h3>More examples</h3>
-<ol>
-<li>Compare logical file sizes rather than allocated disk blocks<br><code>ncdu -r --apparent-size data</code></li>
-<li>Stay on the current filesystem if there are nested mounts<br><code>ncdu -rx .</code></li>
-<li>Ignore binary fixtures while scanning the tree<br><code>ncdu -r --exclude '*.bin' data</code></li>
-<li>Export a snapshot instead of opening the browser<br><code>ncdu -r -o usage.json data</code></li>
-<li>Read the saved snapshot in read-only mode<br><code>ncdu -r -f usage.json</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-3"><summary>More examples — ncdu</summary><ol>
+<li>Compare logical file sizes rather than allocated disk blocks<br/><code>ncdu -r --apparent-size data</code></li>
+<li>Stay on the current filesystem if there are nested mounts<br/><code>ncdu -rx .</code></li>
+<li>Ignore binary fixtures while scanning the tree<br/><code>ncdu -r --exclude '*.bin' data</code></li>
+<li>Export a snapshot instead of opening the browser<br/><code>ncdu -r -o usage.json data</code></li>
+<li>Read the saved snapshot in read-only mode<br/><code>ncdu -r -f usage.json</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="lsblk">
+<section aria-labelledby="lsblk" class="chapter">
 <h2 id="lsblk"><code>lsblk</code></h2>
-<p><strong>Show the block-device hierarchy</strong></p>
-<pre tabindex="0"><code class="language-bash">lsblk -o NAME,TYPE,SIZE,FSTYPE,MOUNTPOINTS
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-4"><p class="obj-label"><strong>Show the block-device hierarchy</strong></p><pre aria-label="Show the block-device hierarchy" tabindex="0"><code class="language-bash">lsblk -o NAME,TYPE,SIZE,FSTYPE,MOUNTPOINTS
+</code></pre></div>
 <p>Follow parent devices, partitions, and mapped volumes, then compare the mountpoints. Device visibility changes in containers and VMs, and some rows legitimately have no filesystem.</p>
-<h3>More examples</h3>
-<ol>
-<li>Inspect disk transport and model information<br><code>lsblk -d -o NAME,SIZE,MODEL,TRAN</code></li>
-<li>List filesystem types, labels, and UUIDs<br><code>lsblk -f</code></li>
-<li>Show absolute device paths in a compact list<br><code>lsblk -lp -o NAME,TYPE,SIZE</code></li>
-<li>Read unscaled sizes as bytes in JSON<br><code>lsblk -b -J -o NAME,TYPE,SIZE</code></li>
-<li>Invert the tree to examine which devices back higher layers<br><code>lsblk -s -o NAME,TYPE,SIZE</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-4"><summary>More examples — lsblk</summary><ol>
+<li>Inspect disk transport and model information<br/><code>lsblk -d -o NAME,SIZE,MODEL,TRAN</code></li>
+<li>List filesystem types, labels, and UUIDs<br/><code>lsblk -f</code></li>
+<li>Show absolute device paths in a compact list<br/><code>lsblk -lp -o NAME,TYPE,SIZE</code></li>
+<li>Read unscaled sizes as bytes in JSON<br/><code>lsblk -b -J -o NAME,TYPE,SIZE</code></li>
+<li>Invert the tree to examine which devices back higher layers<br/><code>lsblk -s -o NAME,TYPE,SIZE</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="blkid">
+<section aria-labelledby="blkid" class="chapter">
 <h2 id="blkid"><code>blkid</code></h2>
-<p><strong>Inspect filesystem identifiers</strong></p>
-<pre tabindex="0"><code class="language-bash">blkid
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-5"><p class="obj-label"><strong>Inspect filesystem identifiers</strong></p><pre aria-label="Inspect filesystem identifiers" tabindex="0"><code class="language-bash">blkid
+</code></pre></div>
 <p>Look for UUID, label, or filesystem type. As an unprivileged user blkid can return cached data or nothing; inside an authorized VM, privileged access allows probing. Do not confuse a filesystem UUID with a partition identifier.</p>
 <p>For the image probes, first create <code>check-demo.img</code> with the <a href="partition-mount-and-check.html#fsck">read-only filesystem check exercise</a>. A regular image is not necessarily in the usual device cache.</p>
-<h3>More examples</h3>
-<ol>
-<li>Print only the filesystem type for the prepared ext4 lab image<br><code>blkid -p -s TYPE -o value check-demo.img</code></li>
-<li>Print device names without metadata fields<br><code>blkid -o device</code></li>
-<li>Print one record at a time as key/value assignments<br><code>blkid -o export</code></li>
-<li>Find devices whose filesystem metadata reports ext4<br><code>blkid -t TYPE=ext4 -o device</code></li>
-<li>Read a freshly formatted regular lab file without using the device cache<br><code>blkid -p check-demo.img</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-5"><summary>More examples — blkid</summary><ol>
+<li>Print only the filesystem type for the prepared ext4 lab image<br/><code>blkid -p -s TYPE -o value check-demo.img</code></li>
+<li>Print device names without metadata fields<br/><code>blkid -o device</code></li>
+<li>Print one record at a time as key/value assignments<br/><code>blkid -o export</code></li>
+<li>Find devices whose filesystem metadata reports ext4<br/><code>blkid -t TYPE=ext4 -o device</code></li>
+<li>Read a freshly formatted regular lab file without using the device cache<br/><code>blkid -p check-demo.img</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="findmnt">
+<section aria-labelledby="findmnt" class="chapter">
 <h2 id="findmnt"><code>findmnt</code></h2>
-<p><strong>Resolve a path to its active mount</strong></p>
-<pre tabindex="0"><code class="language-bash">findmnt -T .
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-6"><p class="obj-label"><strong>Resolve a path to its active mount</strong></p><pre aria-label="Resolve a path to its active mount" tabindex="0"><code class="language-bash">findmnt -T .
+</code></pre></div>
 <p>Shows the mount that actually contains the current directory. This differs from reading configuration: an entry in <code>/etc/fstab</code> is not proof it is mounted.</p>
-<h3>More examples</h3>
-<ol>
-<li>List just the root filesystem with selected columns<br><code>findmnt -T / -o SOURCE,FSTYPE,TARGET,OPTIONS</code></li>
-<li>Check whether the scratch path itself is a mountpoint; expect no match before mounting the image<br><code>findmnt --mountpoint "$PWD/mountpoint"</code></li>
-<li>Read configured mounts from fstab; a container may have no declarations<br><code>findmnt --fstab</code></li>
-<li>Export the scratch filesystem record as JSON<br><code>findmnt -J -T .</code></li>
-<li>Show mounted tmpfs filesystems separately<br><code>findmnt -t tmpfs</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-6"><summary>More examples — findmnt</summary><ol>
+<li>List just the root filesystem with selected columns<br/><code>findmnt -T / -o SOURCE,FSTYPE,TARGET,OPTIONS</code></li>
+<li>Check whether the scratch path itself is a mountpoint; expect no match before mounting the image<br/><code>findmnt --mountpoint "$PWD/mountpoint"</code></li>
+<li>Read configured mounts from fstab; a container may have no declarations<br/><code>findmnt --fstab</code></li>
+<li>Export the scratch filesystem record as JSON<br/><code>findmnt -J -T .</code></li>
+<li>Show mounted tmpfs filesystems separately<br/><code>findmnt -t tmpfs</code></li>
+</ol></details>
+
 </section>
 <footer class="footer">
 <a href="index.html">Disk and filesystem management</a> <a href="partition-mount-and-check.html">Next: Inspect partitions, mounts, and filesystem consistency</a>
 </footer>
-</main>
-</div>
-</body>
-</html>
+</main></div></body></html>

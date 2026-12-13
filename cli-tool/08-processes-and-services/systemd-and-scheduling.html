@@ -1,99 +1,73 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="The service examples are for a systemd-based Linux host. Inspect first; the only transient task shown runs a short command under your own user manager.">
-<meta name="theme-color" content="#f7f5ef">
-<title>Read service state and schedule work — Linux fieldnotes</title>
-<script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/lesson.css">
-<script src="../../assets/lesson.js" defer></script>
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout">
-<aside>
-<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
-<nav id="lesson-menu" aria-label="On this page"><ol>
-<li><a href="#systemctl"><span>01</span>systemctl</a></li>
-<li><a href="#journalctl"><span>02</span>journalctl</a></li>
-<li><a href="#systemd-run"><span>03</span>systemd-run</a></li>
-<li><a href="#crontab"><span>04</span>crontab</a></li>
-</ol></nav>
-</aside>
-<main id="main">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="The service examples are for a systemd-based Linux host. Inspect first; the only transient task shown runs a short command under your own user manager."><meta name="theme-color" content="#f7f5ef"><title>Read service state and schedule work — Linux fieldnotes</title><script src="../../assets/theme.js"></script><link rel="stylesheet" href="../../assets/design-system.css"><link rel="stylesheet" href="../../assets/objects.css"><script src="../../assets/design-system.js" defer></script><script src="../../assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#systemctl"><span>01</span>systemctl</a></li><li><a href="#journalctl"><span>02</span>journalctl</a></li><li><a href="#systemd-run"><span>03</span>systemd-run</a></li><li><a href="#crontab"><span>04</span>crontab</a></li></ol></nav></aside><main id="main">
 <header class="hero">
 <p class="eyebrow">Process management and system services</p>
 <h1>Read service state and schedule work</h1>
 <p class="lede">The service examples are for a systemd-based Linux host. Inspect first; the only transient task shown runs a short command under your own user manager.</p>
 </header>
 <p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
-<section class="chapter" aria-labelledby="systemctl">
+<section aria-labelledby="systemctl" class="chapter">
 <h2 id="systemctl"><code>systemctl</code></h2>
-<p><strong>Inspect systemd units and service state</strong></p>
-<pre tabindex="0"><code class="language-bash">systemctl --no-pager list-units --type=service --state=failed
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label"><strong>Inspect systemd units and service state</strong></p><pre aria-label="Inspect systemd units and service state" tabindex="0"><code class="language-bash">systemctl --no-pager list-units --type=service --state=failed
+</code></pre></div>
 <p>An empty list means there are no loaded service units in that state. On a working systemd host, use <code>systemctl status UNIT</code> with a unit from your machine for more context; a bus error in a container is not the same as an empty list.</p>
-<h3>More examples</h3>
-<ol>
-<li>List installed service unit files rather than loaded units<br><code>systemctl --no-pager list-unit-files --type=service</code></li>
-<li>List loaded timer units and when they next fire<br><code>systemctl --no-pager list-timers --all</code></li>
-<li>Check whether the journal service is active using the exit status<br><code>systemctl is-active systemd-journald.service</code></li>
-<li>Display selected machine-readable service properties<br><code>systemctl show -p ActiveState -p SubState -p MainPID systemd-journald.service</code></li>
-<li>Read the unit and its drop-ins without editing them<br><code>systemctl --no-pager cat systemd-journald.service</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-1"><summary>More examples — systemctl</summary><ol>
+<li>List installed service unit files rather than loaded units<br/><code>systemctl --no-pager list-unit-files --type=service</code></li>
+<li>List loaded timer units and when they next fire<br/><code>systemctl --no-pager list-timers --all</code></li>
+<li>Check whether the journal service is active using the exit status<br/><code>systemctl is-active systemd-journald.service</code></li>
+<li>Display selected machine-readable service properties<br/><code>systemctl show -p ActiveState -p SubState -p MainPID systemd-journald.service</code></li>
+<li>Read the unit and its drop-ins without editing them<br/><code>systemctl --no-pager cat systemd-journald.service</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="journalctl">
+<section aria-labelledby="journalctl" class="chapter">
 <h2 id="journalctl"><code>journalctl</code></h2>
-<p><strong>Query the systemd journal</strong></p>
-<pre tabindex="0"><code class="language-bash">journalctl -b -p warning -n 15 --no-pager
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-2"><p class="obj-label"><strong>Query the systemd journal</strong></p><pre aria-label="Query the systemd journal" tabindex="0"><code class="language-bash">journalctl -b -p warning -n 15 --no-pager
+</code></pre></div>
 <p>Shows up to 15 warning-or-higher entries from this boot, subject to your journal permissions. Add <code>-u UNIT</code> to scope the search to a known service.</p>
-<h3>More examples</h3>
-<ol>
-<li>List recorded boots before choosing a boot offset<br><code>journalctl --no-pager --list-boots</code></li>
-<li>Read just the kernel messages from the current boot<br><code>journalctl -k -b -n 10 --no-pager</code></li>
-<li>Filter the current boot by service and time window<br><code>journalctl -b -u systemd-journald.service --since '10 minutes ago' --no-pager</code></li>
-<li>Output a few events as JSON records<br><code>journalctl -b -n 5 -o json --no-pager</code></li>
-<li>Check journal storage usage without vacuuming data<br><code>journalctl --disk-usage</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-2"><summary>More examples — journalctl</summary><ol>
+<li>List recorded boots before choosing a boot offset<br/><code>journalctl --no-pager --list-boots</code></li>
+<li>Read just the kernel messages from the current boot<br/><code>journalctl -k -b -n 10 --no-pager</code></li>
+<li>Filter the current boot by service and time window<br/><code>journalctl -b -u systemd-journald.service --since '10 minutes ago' --no-pager</code></li>
+<li>Output a few events as JSON records<br/><code>journalctl -b -n 5 -o json --no-pager</code></li>
+<li>Check journal storage usage without vacuuming data<br/><code>journalctl --disk-usage</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="systemd-run">
+<section aria-labelledby="systemd-run" class="chapter">
 <h2 id="systemd-run"><code>systemd-run</code></h2>
-<p><strong>Run a command in a transient systemd unit</strong></p>
-<pre tabindex="0"><code class="language-bash">systemd-run --user --wait --pipe --collect /usr/bin/printf '%s\n' 'transient task'
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-3"><p class="obj-label"><strong>Run a command in a transient systemd unit</strong></p><pre aria-label="Run a command in a transient systemd unit" tabindex="0"><code class="language-bash">systemd-run --user --wait --pipe --collect /usr/bin/printf '%s\n' 'transient task'
+</code></pre></div>
 <p>Requires a running user manager. The command prints once, and <code>--wait</code> returns the task status; <code>--collect</code> allows the unit to be unloaded even if it fails. It does not install a service file.</p>
-<h3>More examples</h3>
-<ol>
-<li>Run a harmless command as a transient user scope<br><code>systemd-run --user --scope /usr/bin/true</code></li>
-<li>Collect a short-lived service automatically after it exits<br><code>systemd-run --user --unit=cli-collect --wait --collect /usr/bin/true</code></li>
-<li>Run a command with a lab-only environment assignment<br><code>systemd-run --user --wait --pipe --collect --setenv=MODE=lab /usr/bin/env</code></li>
-<li>Run with the scratch directory as the working directory<br><code>systemd-run --user --wait --pipe --collect --working-directory="$PWD" /usr/bin/pwd</code></li>
-<li>Set a runtime ceiling on an otherwise longer transient job<br><code>systemd-run --user --wait --collect -p RuntimeMaxSec=2s /usr/bin/sleep 5</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-3"><summary>More examples — systemd-run</summary><ol>
+<li>Run a harmless command as a transient user scope<br/><code>systemd-run --user --scope /usr/bin/true</code></li>
+<li>Collect a short-lived service automatically after it exits<br/><code>systemd-run --user --unit=cli-collect --wait --collect /usr/bin/true</code></li>
+<li>Run a command with a lab-only environment assignment<br/><code>systemd-run --user --wait --pipe --collect --setenv=MODE=lab /usr/bin/env</code></li>
+<li>Run with the scratch directory as the working directory<br/><code>systemd-run --user --wait --pipe --collect --working-directory="$PWD" /usr/bin/pwd</code></li>
+<li>Set a runtime ceiling on an otherwise longer transient job<br/><code>systemd-run --user --wait --collect -p RuntimeMaxSec=2s /usr/bin/sleep 5</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="crontab">
+<section aria-labelledby="crontab" class="chapter">
 <h2 id="crontab"><code>crontab</code></h2>
-<p><strong>Inspect or schedule user cron jobs</strong></p>
-<pre tabindex="0"><code class="language-bash">crontab -l
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-4"><p class="obj-label"><strong>Inspect or schedule user cron jobs</strong></p><pre aria-label="Inspect or schedule user cron jobs" tabindex="0"><code class="language-bash">crontab -l
+</code></pre></div>
 <p>Displays your current entries or reports that none are installed. A five-field expression such as <code>15 7 * * 1-5</code> means 07:15 on weekdays. Cron is not your interactive shell: use absolute paths and arrange for output or error reporting before installing a job.</p>
-<h3>More examples</h3>
-<ol>
-<li>Confirm the installed Cronie version before using its syntax checker<br><code>crontab -V</code></li>
-<li>Save existing jobs only on successful listing; keep the backup in the lab<br><code>(umask 077; tmp=$(mktemp ./cron.XXXXXX) &amp;&amp; crontab -l &gt; "$tmp" &amp;&amp; printf 'Saved to %s\n' "$tmp")</code></li>
-<li>Select your own account explicitly in a disposable VM using Cronie<br><code>sudo crontab -u "$(id -un)" -l</code></li>
-<li>Validate a five-minute schedule in a scratch file without installing it (Cronie)<br><code>printf '*/5 * * * * /usr/bin/true\n' &gt; schedule.txt &amp;&amp; crontab -T schedule.txt</code></li>
-<li>See a syntax error without replacing any scheduled jobs (Cronie)<br><code>printf '90 * * * * /usr/bin/true\n' &gt; invalid-schedule.txt &amp;&amp; crontab -T invalid-schedule.txt</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-4"><summary>More examples — crontab</summary><ol>
+<li>Confirm the installed Cronie version before using its syntax checker<br/><code>crontab -V</code></li>
+<li>Save existing jobs only on successful listing; keep the backup in the lab<br/><code>(umask 077; tmp=$(mktemp ./cron.XXXXXX) &amp;&amp; crontab -l &gt; "$tmp" &amp;&amp; printf 'Saved to %s\n' "$tmp")</code></li>
+<li>Select your own account explicitly in a disposable VM using Cronie<br/><code>sudo crontab -u "$(id -un)" -l</code></li>
+<li>Validate a five-minute schedule in a scratch file without installing it (Cronie)<br/><code>printf '*/5 * * * * /usr/bin/true\n' &gt; schedule.txt &amp;&amp; crontab -T schedule.txt</code></li>
+<li>See a syntax error without replacing any scheduled jobs (Cronie)<br/><code>printf '90 * * * * /usr/bin/true\n' &gt; invalid-schedule.txt &amp;&amp; crontab -T invalid-schedule.txt</code></li>
+</ol></details>
+
 </section>
 <footer class="footer">
 <a href="index.html">Process management and system services</a> <a href="select-and-signal.html">Next: Select processes and send signals</a>
 </footer>
-</main>
-</div>
-</body>
-</html>
+</main></div></body></html>

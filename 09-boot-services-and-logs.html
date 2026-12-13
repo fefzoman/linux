@@ -1,60 +1,57 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Trace startup into a running system, separate service state from configuration, and use focused log queries to investigate what happened."><meta name="theme-color" content="#f7f5ef"><title>Lesson 09 — Linux Boot, Services, and Logs</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/lesson.css"><script src="assets/lesson.js" defer></script></head>
-<body><a class="skip" href="#main">Skip to lesson</a><header class="site-header"><a class="brand" href="index.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 09</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Lesson sections"><ol><li><a href="#1-mental-model-three-connected-systems"><span>01</span>Mental model: three connected systems</a></li><li><a href="#2-complete-boot-sequence-power-button-to-login"><span>02</span>Complete boot sequence: power button to login</a></li><li><a href="#3-pid-1-and-the-process-tree"><span>03</span>PID 1 and the process tree</a></li><li><a href="#4-service-daemon-unit-and-target"><span>04</span>Service, daemon, unit, and target</a></li><li><a href="#5-how-systemd-decides-what-starts-dependencies-vs-ordering"><span>05</span>How systemd decides what starts: dependencies vs ordering</a></li><li><a href="#6-understand-a-real-service-file"><span>06</span>Understand a real <code>.service</code> file</a></li><li><a href="#7-active-enabled-failed-static-masked-different-dimensions"><span>07</span>Active, enabled, failed, static, masked: different dimensions</a></li><li><a href="#8-start-enable-reload-restart-daemon-reload"><span>08</span><code>start</code>, <code>enable</code>, <code>reload</code>, <code>restart</code>, <code>daemon-reload</code></a></li><li><a href="#9-socket-activation-timers-and-how-they-differ-from-cron"><span>09</span>Socket activation, timers, and how they differ from <code>cron</code></a></li><li><a href="#10-linux-logging-architecture"><span>10</span>Linux logging architecture</a></li><li><a href="#11-journalctl-ask-narrow-reproducible-questions"><span>11</span><code>journalctl</code>: ask narrow, reproducible questions</a></li><li><a href="#12-journal-persistence-access-rotation-and-security"><span>12</span>Journal persistence, access, rotation, and security</a></li><li><a href="#13-diagnosing-boot-delays-and-failed-services"><span>13</span>Diagnosing boot delays and failed services</a></li><li><a href="#14-practical-labs--read-only-by-default"><span>14</span>Practical labs — read-only by default</a></li><li><a href="#15-self-check-and-answers"><span>15</span>Self-check and answers</a></li><li><a href="#16-quick-command-reference"><span>16</span>Quick command reference</a></li><li><a href="#17-further-reading-and-connection-to-other-lessons"><span>17</span>Further reading and connection to other lessons</a></li></ol></nav></aside>
-<main id="main"><header class="hero"><div class="eyebrow">09 / Boot, services &amp; logs</div><h1>From power to prompt.<br><em>Then follow the logs.</em></h1><p class="lede">Trace startup into a running system, separate service state from configuration, and use focused log queries to investigate what happened.</p>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Trace startup into a running system, separate service state from configuration, and use focused log queries to investigate what happened."><meta name="theme-color" content="#f7f5ef"><title>Lesson 09 — Linux Boot, Services, and Logs</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/design-system.css"><link rel="stylesheet" href="assets/objects.css"><script src="assets/design-system.js" defer></script><script src="assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="index.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 09</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#1-mental-model-three-connected-systems"><span>01</span>Mental model: three connected systems</a></li><li><a href="#2-complete-boot-sequence-power-button-to-login"><span>02</span>Complete boot sequence: power button to login</a></li><li><a href="#3-pid-1-and-the-process-tree"><span>03</span>PID 1 and the process tree</a></li><li><a href="#4-service-daemon-unit-and-target"><span>04</span>Service, daemon, unit, and target</a></li><li><a href="#5-how-systemd-decides-what-starts-dependencies-vs-ordering"><span>05</span>How systemd decides what starts: dependencies vs ordering</a></li><li><a href="#6-understand-a-real-service-file"><span>06</span>Understand a real .service file</a></li><li><a href="#7-active-enabled-failed-static-masked-different-dimensions"><span>07</span>Active, enabled, failed, static, masked: different dimensions</a></li><li><a href="#8-start-enable-reload-restart-daemon-reload"><span>08</span>start, enable, reload, restart, daemon-reload</a></li><li><a href="#9-socket-activation-timers-and-how-they-differ-from-cron"><span>09</span>Socket activation, timers, and how they differ from cron</a></li><li><a href="#10-linux-logging-architecture"><span>10</span>Linux logging architecture</a></li><li><a href="#11-journalctl-ask-narrow-reproducible-questions"><span>11</span>journalctl: ask narrow, reproducible questions</a></li><li><a href="#12-journal-persistence-access-rotation-and-security"><span>12</span>Journal persistence, access, rotation, and security</a></li><li><a href="#13-diagnosing-boot-delays-and-failed-services"><span>13</span>Diagnosing boot delays and failed services</a></li><li><a href="#14-practical-labs--read-only-by-default"><span>14</span>Practical labs — read-only by default</a></li><li><a href="#15-self-check-and-answers"><span>15</span>Self-check and answers</a></li><li><a href="#16-quick-command-reference"><span>16</span>Quick command reference</a></li><li><a href="#17-further-reading-and-connection-to-other-lessons"><span>17</span>Further reading and connection to other lessons</a></li></ol></nav></aside><main id="main"><header class="hero"><div class="eyebrow">09 / Boot, services &amp; logs</div><h1>From power to prompt.<br/><em>Then follow the logs.</em></h1><p class="lede">Trace startup into a running system, separate service state from configuration, and use focused log queries to investigate what happened.</p>
 </header>
-<section class="chapter" aria-labelledby="1-mental-model-three-connected-systems"><div class="chapter-number">SECTION 01</div><h2 id="1-mental-model-three-connected-systems">Mental model: three connected systems</h2><p>A Linux server is not simply “on” or “off.” Its <strong>boot path</strong> brings up the operating system, its <strong>service manager</strong> activates and supervises workloads, and its <strong>logging system</strong> provides evidence about what happened. These components are connected but not identical:</p>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<section aria-labelledby="1-mental-model-three-connected-systems" class="chapter"><h2 id="1-mental-model-three-connected-systems">Mental model: three connected systems</h2><p>A Linux server is not simply “on” or “off.” Its <strong>boot path</strong> brings up the operating system, its <strong>service manager</strong> activates and supervises workloads, and its <strong>logging system</strong> provides evidence about what happened. These components are connected but not identical:</p>
+<div aria-label="Mental model: three connected systems — Question / Main component / Example" class="table-scroll obj-table" data-object="comparison" data-source="table-1" role="region" tabindex="0"><table><caption>Mental model: three connected systems — Question / Main component / Example</caption>
 <thead>
 <tr>
-<th>Question</th>
-<th>Main component</th>
-<th>Example</th>
+<th scope="col">Question</th>
+<th scope="col">Main component</th>
+<th scope="col">Example</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>How did the kernel start?</td>
+<th scope="row">How did the kernel start?</th>
 <td>Firmware, bootloader, kernel, initramfs</td>
 <td>Bootloader loads a kernel image</td>
 </tr>
 <tr>
-<td>Who starts the SSH daemon?</td>
+<th scope="row">Who starts the SSH daemon?</th>
 <td>Init/service manager (often systemd, PID 1)</td>
 <td><code>ssh.service</code> or <code>sshd.service</code></td>
 </tr>
 <tr>
-<td>Will the daemon start on a future boot?</td>
+<th scope="row">Will the daemon start on a future boot?</th>
 <td>Unit enablement and dependencies</td>
 <td><code>systemctl is-enabled …</code></td>
 </tr>
 <tr>
-<td>Why did it fail at 08:15?</td>
+<th scope="row">Why did it fail at 08:15?</th>
 <td>Unit state, process exit status, journal</td>
 <td><code>journalctl -u … --since …</code></td>
 </tr>
 <tr>
-<td>Does the application actually work?</td>
+<th scope="row">Does the application actually work?</th>
 <td>Application-level check</td>
 <td>HTTP health endpoint, connection test</td>
 </tr>
 </tbody>
 </table></div>
 <p><strong>Fundamental distinction:</strong> a service can be <strong>enabled but stopped</strong>, <strong>running but disabled</strong>, or <strong>running but unhealthy</strong>. These describe different properties.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0901-caption">
-<strong class="diagram-title">One system, three perspectives</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0901-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 665" width="680" height="665" role="img" aria-labelledby="v-diagram-0901-title v-diagram-0901-desc">
+<figure aria-labelledby="diagram-0901-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-1">
+<strong class="diagram-title obj-label">One system, three perspectives</strong>
+<div aria-labelledby="diagram-0901-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0901-title v-diagram-0901-desc" class="vector-diagram obj-svg" height="665" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 665" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0901-title">One system, three perspectives</title><desc id="v-diagram-0901-desc">One system, three perspectives 1. Boot path Firmware → kernel → PID 1 initializes the service manager. 2. Service manager Start · supervise · stop. Activates a usable system with logins and applications. 3. Log evidence Journal · kernel · application logs. Kernel messages, service-manager events / failures, and application output provide different evidence about the same system. End-to-end boot, services and logging overview</desc>
-<defs><marker id="v-diagram-0901-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="220" y="20" width="260" height="100" rx="12" class="v-panel"/><text x="234" y="48" class="v-label" text-anchor="start">BOOT PATH</text><text x="234" y="72" class="v-small" text-anchor="start">firmware → kernel → PID 1</text><path d="M350 122V191" class="v-wire " marker-end="url(#v-diagram-0901-arrow)"/><text x="365" y="159" class="v-mono" text-anchor="start">initializes</text><rect x="220" y="195" width="260" height="100" rx="12" class="v-core"/><text x="234" y="223" class="v-label" text-anchor="start">SERVICE MANAGER</text><text x="234" y="247" class="v-small" text-anchor="start">start · supervise · stop</text><path d="M350 297V366" class="v-wire " marker-end="url(#v-diagram-0901-arrow)"/><text x="365" y="334" class="v-mono" text-anchor="start">activates</text><rect x="220" y="370" width="260" height="100" rx="12" class="v-panel"/><text x="234" y="398" class="v-label" text-anchor="start">USABLE SYSTEM</text><text x="234" y="422" class="v-small" text-anchor="start">Logins + applications.</text><rect x="20" y="550" width="640" height="90" rx="12" class="v-focus"/><text x="34" y="578" class="v-label" text-anchor="start">LOG EVIDENCE</text><text x="34" y="602" class="v-small" text-anchor="start">journal · kernel · application logs</text><path d="M218 70H70V546" class="v-wire " marker-end="url(#v-diagram-0901-arrow)"/><text x="84" y="334" class="v-mono" text-anchor="start">kernel</text><text x="84" y="356" class="v-mono" text-anchor="start">messages</text><path d="M482 245H610V546" class="v-wire " marker-end="url(#v-diagram-0901-arrow)"/><text x="595" y="340" class="v-mono" text-anchor="end">events / failures</text><path d="M350 472V546" class="v-wire " marker-end="url(#v-diagram-0901-arrow)"/><text x="365" y="515" class="v-mono" text-anchor="start">app output</text>
+<defs><marker id="v-diagram-0901-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-panel" height="100" rx="12" width="260" x="220" y="20"></rect><text class="v-label" text-anchor="start" x="234" y="48">BOOT PATH</text><text class="v-small" text-anchor="start" x="234" y="72">firmware → kernel → PID 1</text><path class="v-wire edge" d="M350 122V191" marker-end="url(#v-diagram-0901-arrow)"></path><text class="v-mono" text-anchor="start" x="365" y="159">initializes</text><rect class="v-core" height="100" rx="12" width="260" x="220" y="195"></rect><text class="v-label" text-anchor="start" x="234" y="223">SERVICE MANAGER</text><text class="v-small" text-anchor="start" x="234" y="247">start · supervise · stop</text><path class="v-wire edge" d="M350 297V366" marker-end="url(#v-diagram-0901-arrow)"></path><text class="v-mono" text-anchor="start" x="365" y="334">activates</text><rect class="v-panel" height="100" rx="12" width="260" x="220" y="370"></rect><text class="v-label" text-anchor="start" x="234" y="398">USABLE SYSTEM</text><text class="v-small" text-anchor="start" x="234" y="422">Logins + applications.</text><rect class="v-focus" height="90" rx="12" width="640" x="20" y="550"></rect><text class="v-label" text-anchor="start" x="34" y="578">LOG EVIDENCE</text><text class="v-small" text-anchor="start" x="34" y="602">journal · kernel · application logs</text><path class="v-wire edge" d="M218 70H70V546" marker-end="url(#v-diagram-0901-arrow)"></path><text class="v-mono" text-anchor="start" x="84" y="334">kernel</text><text class="v-mono" text-anchor="start" x="84" y="356">messages</text><path class="v-wire edge" d="M482 245H610V546" marker-end="url(#v-diagram-0901-arrow)"></path><text class="v-mono" text-anchor="end" x="595" y="340">events / failures</text><path class="v-wire edge" d="M350 472V546" marker-end="url(#v-diagram-0901-arrow)"></path><text class="v-mono" text-anchor="start" x="365" y="515">app output</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">Kernel messages, service-manager events / failures, and application output provide different evidence about the same system.</p>
 <figcaption id="diagram-0901-caption">End-to-end boot, services and logging overview</figcaption></figure>
-</section><section class="chapter" aria-labelledby="2-complete-boot-sequence-power-button-to-login"><div class="chapter-number">SECTION 02</div><h2 id="2-complete-boot-sequence-power-button-to-login">Complete boot sequence: power button to login</h2><p>The common sequence on a conventional machine is:</p>
+</section><section aria-labelledby="2-complete-boot-sequence-power-button-to-login" class="chapter"><h2 id="2-complete-boot-sequence-power-button-to-login">Complete boot sequence: power button to login</h2><p>The common sequence on a conventional machine is:</p>
 <ol>
 <li><strong>Firmware (UEFI or legacy BIOS)</strong> initializes enough hardware to locate and launch the next boot component. UEFI can load an EFI executable from the EFI System Partition (ESP); legacy BIOS uses a different path.</li>
 <li><strong>Boot manager/bootloader</strong>, often GRUB or systemd-boot, selects a boot entry and loads the <strong>kernel</strong> and commonly an <strong>initramfs</strong>. Some UEFI systems boot a kernel or unified kernel image directly without a separate conventional bootloader.</li>
@@ -64,229 +61,227 @@
 <li><strong>Init process (PID 1)</strong> starts (commonly systemd). It activates units according to dependencies and configured targets, initializes system facilities, and starts login services and applications.</li>
 <li><strong>Usable system:</strong> console/network login becomes available; services may continue initializing after the first prompt appears.</li>
 </ol>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0902-caption">
-<strong class="diagram-title">The Linux boot path (typical host)</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0902-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 762" width="680" height="762" role="img" aria-labelledby="v-diagram-0902-title v-diagram-0902-desc">
+<figure aria-labelledby="diagram-0902-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-2">
+<strong class="diagram-title obj-label">The Linux boot path (typical host)</strong>
+<div aria-labelledby="diagram-0902-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0902-title v-diagram-0902-desc" class="vector-diagram obj-svg" height="762" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 762" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0902-title">The Linux boot path (typical host)</title><desc id="v-diagram-0902-desc">The Linux boot path (typical host) 1. UEFI / BIOS Find boot target. 2. Bootloader / EFI image Load kernel + optional initramfs. 3. Linux kernel Initialize core subsystems. 4. initramfs (when used) Prepare storage / root in early user space. 5. Root handoff Switch to real /. 6. PID 1 (often systemd) Continue as the installed init and start service units. 7. Login / services available Usable system. With an initramfs, PID 1 already runs in early user space and retains its identity across the root handoff; the kernel is not restarted. Linux boot sequence</desc>
-<defs><marker id="v-diagram-0902-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<circle cx="48" cy="60" r="22" class="v-core"/><text x="48" y="66" class="v-label" text-anchor="middle">1</text><rect x="105" y="20" width="555" height="80" rx="12" class="v-panel"/><text x="119" y="48" class="v-label" text-anchor="start">UEFI / BIOS</text><text x="119" y="72" class="v-small" text-anchor="start">Find boot target.</text><path d="M48 84V140" class="v-wire " marker-end="url(#v-diagram-0902-arrow)"/><circle cx="48" cy="166" r="22" class="v-core"/><text x="48" y="172" class="v-label" text-anchor="middle">2</text><rect x="105" y="126" width="555" height="80" rx="12" class="v-panel"/><text x="119" y="154" class="v-label" text-anchor="start">Bootloader / EFI image</text><text x="119" y="178" class="v-small" text-anchor="start">Load kernel + optional initramfs.</text><path d="M48 190V246" class="v-wire " marker-end="url(#v-diagram-0902-arrow)"/><circle cx="48" cy="272" r="22" class="v-core"/><text x="48" y="278" class="v-label" text-anchor="middle">3</text><rect x="105" y="232" width="555" height="80" rx="12" class="v-core"/><text x="119" y="260" class="v-label" text-anchor="start">Linux kernel</text><text x="119" y="284" class="v-small" text-anchor="start">Initialize core subsystems.</text><path d="M48 296V352" class="v-wire " marker-end="url(#v-diagram-0902-arrow)"/><circle cx="48" cy="378" r="22" class="v-core"/><text x="48" y="384" class="v-label" text-anchor="middle">4</text><rect x="105" y="338" width="555" height="80" rx="12" class="v-panel"/><text x="119" y="366" class="v-label" text-anchor="start">initramfs, when used</text><text x="119" y="390" class="v-small" text-anchor="start">Prepare storage / root in early user space.</text><path d="M48 402V458" class="v-wire " marker-end="url(#v-diagram-0902-arrow)"/><circle cx="48" cy="484" r="22" class="v-core"/><text x="48" y="490" class="v-label" text-anchor="middle">5</text><rect x="105" y="444" width="555" height="80" rx="12" class="v-panel"/><text x="119" y="472" class="v-label" text-anchor="start">Root handoff</text><text x="119" y="496" class="v-small" text-anchor="start">Switch to the real /.</text><path d="M48 508V564" class="v-wire " marker-end="url(#v-diagram-0902-arrow)"/><circle cx="48" cy="590" r="22" class="v-core"/><text x="48" y="596" class="v-label" text-anchor="middle">6</text><rect x="105" y="550" width="555" height="80" rx="12" class="v-core"/><text x="119" y="578" class="v-label" text-anchor="start">PID 1 (often systemd)</text><text x="119" y="602" class="v-small" text-anchor="start">Installed init starts service units.</text><path d="M48 614V670" class="v-wire " marker-end="url(#v-diagram-0902-arrow)"/><circle cx="48" cy="696" r="22" class="v-core"/><text x="48" y="702" class="v-label" text-anchor="middle">7</text><rect x="105" y="656" width="555" height="80" rx="12" class="v-panel"/><text x="119" y="684" class="v-label" text-anchor="start">Login / services</text><text x="119" y="708" class="v-small" text-anchor="start">Usable system.</text>
+<defs><marker id="v-diagram-0902-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<circle class="v-core" cx="48" cy="60" r="22"></circle><text class="v-label" text-anchor="middle" x="48" y="66">1</text><rect class="v-panel" height="80" rx="12" width="555" x="105" y="20"></rect><text class="v-label" text-anchor="start" x="119" y="48">UEFI / BIOS</text><text class="v-small" text-anchor="start" x="119" y="72">Find boot target.</text><path class="v-wire edge" d="M48 84V140" marker-end="url(#v-diagram-0902-arrow)"></path><circle class="v-core" cx="48" cy="166" r="22"></circle><text class="v-label" text-anchor="middle" x="48" y="172">2</text><rect class="v-panel" height="80" rx="12" width="555" x="105" y="126"></rect><text class="v-label" text-anchor="start" x="119" y="154">Bootloader / EFI image</text><text class="v-small" text-anchor="start" x="119" y="178">Load kernel + optional initramfs.</text><path class="v-wire edge" d="M48 190V246" marker-end="url(#v-diagram-0902-arrow)"></path><circle class="v-core" cx="48" cy="272" r="22"></circle><text class="v-label" text-anchor="middle" x="48" y="278">3</text><rect class="v-core" height="80" rx="12" width="555" x="105" y="232"></rect><text class="v-label" text-anchor="start" x="119" y="260">Linux kernel</text><text class="v-small" text-anchor="start" x="119" y="284">Initialize core subsystems.</text><path class="v-wire edge" d="M48 296V352" marker-end="url(#v-diagram-0902-arrow)"></path><circle class="v-core" cx="48" cy="378" r="22"></circle><text class="v-label" text-anchor="middle" x="48" y="384">4</text><rect class="v-panel" height="80" rx="12" width="555" x="105" y="338"></rect><text class="v-label" text-anchor="start" x="119" y="366">initramfs, when used</text><text class="v-small" text-anchor="start" x="119" y="390">Prepare storage / root in early user space.</text><path class="v-wire edge" d="M48 402V458" marker-end="url(#v-diagram-0902-arrow)"></path><circle class="v-core" cx="48" cy="484" r="22"></circle><text class="v-label" text-anchor="middle" x="48" y="490">5</text><rect class="v-panel" height="80" rx="12" width="555" x="105" y="444"></rect><text class="v-label" text-anchor="start" x="119" y="472">Root handoff</text><text class="v-small" text-anchor="start" x="119" y="496">Switch to the real /.</text><path class="v-wire edge" d="M48 508V564" marker-end="url(#v-diagram-0902-arrow)"></path><circle class="v-core" cx="48" cy="590" r="22"></circle><text class="v-label" text-anchor="middle" x="48" y="596">6</text><rect class="v-core" height="80" rx="12" width="555" x="105" y="550"></rect><text class="v-label" text-anchor="start" x="119" y="578">PID 1 (often systemd)</text><text class="v-small" text-anchor="start" x="119" y="602">Installed init starts service units.</text><path class="v-wire edge" d="M48 614V670" marker-end="url(#v-diagram-0902-arrow)"></path><circle class="v-core" cx="48" cy="696" r="22"></circle><text class="v-label" text-anchor="middle" x="48" y="702">7</text><rect class="v-panel" height="80" rx="12" width="555" x="105" y="656"></rect><text class="v-label" text-anchor="start" x="119" y="684">Login / services</text><text class="v-small" text-anchor="start" x="119" y="708">Usable system.</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">With an initramfs, PID 1 already runs in early user space and retains its identity across the root handoff; the kernel is not restarted.</p>
 <figcaption id="diagram-0902-caption">Linux boot sequence</figcaption></figure>
 <h3 id="what-is-loaded-from-where">What is loaded from where?</h3>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Complete boot sequence: power button to login — Object / Typical location / nature / Purpose" class="table-scroll obj-table" data-object="comparison" data-source="table-2" role="region" tabindex="0"><table><caption>Complete boot sequence: power button to login — Object / Typical location / nature / Purpose</caption>
 <thead>
 <tr>
-<th>Object</th>
-<th>Typical location / nature</th>
-<th>Purpose</th>
+<th scope="col">Object</th>
+<th scope="col">Typical location / nature</th>
+<th scope="col">Purpose</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>UEFI firmware</td>
+<th scope="row">UEFI firmware</th>
 <td>Motherboard firmware</td>
 <td>Starts a bootable EFI image</td>
 </tr>
 <tr>
-<td>ESP</td>
+<th scope="row">ESP</th>
 <td>FAT-formatted system partition, often mounted at <code>/boot/efi</code> or <code>/efi</code></td>
 <td>Holds EFI boot applications</td>
 </tr>
 <tr>
-<td>Kernel image</td>
+<th scope="row">Kernel image</th>
 <td>Often under <code>/boot</code>; may be inside a unified kernel image</td>
 <td>OS core</td>
 </tr>
 <tr>
-<td>initramfs image</td>
+<th scope="row">initramfs image</th>
 <td>Often under <code>/boot</code>; sometimes embedded</td>
 <td>Temporary early userspace</td>
 </tr>
 <tr>
-<td>Root filesystem</td>
+<th scope="row">Root filesystem</th>
 <td>Local partition, LVM, encrypted volume, network, etc.</td>
 <td>Actual <code>/</code> directory tree</td>
 </tr>
 <tr>
-<td>PID 1</td>
+<th scope="row">PID 1</th>
 <td>Started by the kernel / initramfs handoff</td>
 <td>Initializes and manages userspace</td>
 </tr>
 </tbody>
 </table></div>
 <p><strong>Why initramfs exists:</strong> the root filesystem may require drivers, keys, or storage setup that cannot be assumed ready at the earliest boot stage. A small temporary userspace solves those prerequisites before the final root is mounted. Not every setup needs a separate initramfs.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0903-caption">
-<strong class="diagram-title">Why initramfs comes before the real root</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0903-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 590" width="680" height="590" role="img" aria-labelledby="v-diagram-0903-title v-diagram-0903-desc">
+<figure aria-labelledby="diagram-0903-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-3">
+<strong class="diagram-title obj-label">Why initramfs comes before the real root</strong>
+<div aria-labelledby="diagram-0903-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0903-title v-diagram-0903-desc" class="vector-diagram obj-svg" height="590" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 590" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0903-title">Why initramfs comes before the real root</title><desc id="v-diagram-0903-desc">Why initramfs comes before the real root 1. Early boot: temporary user space initramfs / — minimal tools and drivers. 2. Prepare storage Unlock volume · assemble disks · mount target root. 3. switch_root / handoff Transition to the real root filesystem: /etc · /usr · /var · /home. 4. Normal runtime PID 1 + services use the real root filesystem. From initramfs to the real root filesystem</desc>
-<defs><marker id="v-diagram-0903-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="20" y="20" width="640" height="240" rx="12" class="v-panel"/><text x="40" y="53" class="v-tag" text-anchor="start">EARLY BOOT · TEMPORARY USER SPACE</text><rect x="80" y="80" width="220" height="130" rx="12" class="v-panel"/><text x="94" y="108" class="v-label" text-anchor="start">initramfs /</text><text x="94" y="132" class="v-small" text-anchor="start">Minimal tools</text><text x="94" y="153" class="v-small" text-anchor="start">and drivers.</text><path d="M302 145H376" class="v-wire " marker-end="url(#v-diagram-0903-arrow)"/><rect x="380" y="80" width="220" height="130" rx="12" class="v-focus"/><text x="394" y="108" class="v-label" text-anchor="start">Prepare real root</text><text x="394" y="132" class="v-small" text-anchor="start">Unlock volume</text><text x="394" y="153" class="v-small" text-anchor="start">Assemble disks</text><text x="394" y="174" class="v-small" text-anchor="start">Mount target root.</text><path d="M490 212V330" class="v-wire " marker-end="url(#v-diagram-0903-arrow)"/><text x="505" y="296" class="v-mono" text-anchor="start">switch_root / handoff</text><rect x="20" y="334" width="640" height="230" rx="12" class="v-core"/><text x="40" y="367" class="v-tag" text-anchor="start">NORMAL RUNTIME · REAL ROOT FILESYSTEM</text><path d="M70 414V402H120L134 414H330V512H70Z" class="v-file"/><text x="84" y="445" class="v-label" text-anchor="start">/</text><text x="84" y="469" class="v-small" text-anchor="start">/etc · /usr · /var · /home</text><path d="M332 457H396" class="v-wire " marker-end="url(#v-diagram-0903-arrow)"/><rect x="400" y="402" width="210" height="110" rx="12" class="v-panel"/><text x="414" y="430" class="v-label" text-anchor="start">PID 1 + services</text><text x="414" y="454" class="v-small" text-anchor="start">Installed user space.</text>
+<defs><marker id="v-diagram-0903-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-panel" height="240" rx="12" width="640" x="20" y="20"></rect><text class="v-tag" text-anchor="start" x="40" y="53">EARLY BOOT · TEMPORARY USER SPACE</text><rect class="v-panel" height="130" rx="12" width="220" x="80" y="80"></rect><text class="v-label" text-anchor="start" x="94" y="108">initramfs /</text><text class="v-small" text-anchor="start" x="94" y="132">Minimal tools</text><text class="v-small" text-anchor="start" x="94" y="153">and drivers.</text><path class="v-wire edge" d="M302 145H376" marker-end="url(#v-diagram-0903-arrow)"></path><rect class="v-focus" height="130" rx="12" width="220" x="380" y="80"></rect><text class="v-label" text-anchor="start" x="394" y="108">Prepare real root</text><text class="v-small" text-anchor="start" x="394" y="132">Unlock volume</text><text class="v-small" text-anchor="start" x="394" y="153">Assemble disks</text><text class="v-small" text-anchor="start" x="394" y="174">Mount target root.</text><path class="v-wire edge" d="M490 212V330" marker-end="url(#v-diagram-0903-arrow)"></path><text class="v-mono" text-anchor="start" x="505" y="296">switch_root / handoff</text><rect class="v-core" height="230" rx="12" width="640" x="20" y="334"></rect><text class="v-tag" text-anchor="start" x="40" y="367">NORMAL RUNTIME · REAL ROOT FILESYSTEM</text><path class="v-file" d="M70 414V402H120L134 414H330V512H70Z"></path><text class="v-label" text-anchor="start" x="84" y="445">/</text><text class="v-small" text-anchor="start" x="84" y="469">/etc · /usr · /var · /home</text><path class="v-wire edge" d="M332 457H396" marker-end="url(#v-diagram-0903-arrow)"></path><rect class="v-panel" height="110" rx="12" width="210" x="400" y="402"></rect><text class="v-label" text-anchor="start" x="414" y="430">PID 1 + services</text><text class="v-small" text-anchor="start" x="414" y="454">Installed user space.</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
-
 <figcaption id="diagram-0903-caption">From initramfs to the real root filesystem</figcaption></figure>
-<p><strong>Safe observations:</strong></p>
-<pre><code class="language-bash">uname -r                     # Kernel release currently running
+
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label"><strong>Safe observations:</strong></p><pre aria-label="Safe observations:" tabindex="0"><code class="language-bash">uname -r                     # Kernel release currently running
 cat /proc/cmdline            # Boot parameters passed to kernel
 ps -p 1 -o pid,ppid,comm,args
 findmnt -T /                # Filesystem backing the root path
 ls -la /boot                # Inspect if present and readable
-</code></pre>
+</code></pre></div>
 <p>Do not assume <code>/boot</code> and the ESP are identical, or that the filenames/layout are the same on every distro.</p>
-</section><section class="chapter" aria-labelledby="3-pid-1-and-the-process-tree"><div class="chapter-number">SECTION 03</div><h2 id="3-pid-1-and-the-process-tree">PID 1 and the process tree</h2><p>The <strong>init</strong> process is special because it is the ancestor or adoptive parent of many userspace processes; it also has responsibilities for reaping terminated children and coordinating system shutdown. On many modern distributions PID 1 is <strong>systemd</strong>, but there are alternatives (OpenRC, runit, SysV-style init). In a container, PID 1 might be an application, wrapper, or minimal init. The container normally <strong>shares the host kernel</strong> and does not run firmware/bootloader initialization.</p>
-<pre><code class="language-bash">ps -p 1 -o pid,ppid,stat,comm,args
+</section><section aria-labelledby="3-pid-1-and-the-process-tree" class="chapter"><h2 id="3-pid-1-and-the-process-tree">PID 1 and the process tree</h2><p>The <strong>init</strong> process is special because it is the ancestor or adoptive parent of many userspace processes; it also has responsibilities for reaping terminated children and coordinating system shutdown. On many modern distributions PID 1 is <strong>systemd</strong>, but there are alternatives (OpenRC, runit, SysV-style init). In a container, PID 1 might be an application, wrapper, or minimal init. The container normally <strong>shares the host kernel</strong> and does not run firmware/bootloader initialization.</p>
+<div class="obj-code" data-object="code" data-source="code-2"><p class="obj-label">PID 1 and the process tree — example 2</p><pre aria-label="PID 1 and the process tree — example 2" tabindex="0"><code class="language-bash">ps -p 1 -o pid,ppid,stat,comm,args
 cat /proc/1/comm
 pstree -p 1                 # If pstree is installed
-</code></pre>
+</code></pre></div>
 <p>Be careful: <code>systemctl</code> being present on disk does <strong>not</strong> prove that the current environment has a working systemd system manager. If PID 1 is not systemd, the system-level exercises below may not apply. A <code>systemctl</code> connection error in a container is frequently an <strong>environment mismatch</strong>, not evidence that systemd itself is broken.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0904-caption">
-<strong class="diagram-title">PID 1 and managed system services</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0904-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 480" width="680" height="480" role="img" aria-labelledby="v-diagram-0904-title v-diagram-0904-desc">
+<figure aria-labelledby="diagram-0904-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-4">
+<strong class="diagram-title obj-label">PID 1 and managed system services</strong>
+<div aria-labelledby="diagram-0904-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0904-title v-diagram-0904-desc" class="vector-diagram obj-svg" height="480" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 480" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0904-title">PID 1 and managed system services</title><desc id="v-diagram-0904-desc">PID 1 and managed system services PID 1: systemd — system manager sshd.service — SSH daemon web.service — web server systemd-journald.service — log collector getty@tty1.service — terminal login Unit / cgroup supervision tracks resources and exits. PID 1 supervises the system</desc>
-<defs><marker id="v-diagram-0904-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="220" y="20" width="260" height="100" rx="12" class="v-core"/><text x="234" y="48" class="v-label" text-anchor="start">PID 1: systemd</text><text x="234" y="72" class="v-small" text-anchor="start">System manager.</text><path d="M350 122V164H95M350 164H590" class="v-bracket"/><path d="M85 164V216" class="v-wire " marker-end="url(#v-diagram-0904-arrow)"/><rect x="20" y="220" width="130" height="110" rx="12" class="v-panel"/><text x="34" y="248" class="v-small v-label" text-anchor="start">sshd.service</text><text x="34" y="272" class="v-small" text-anchor="start">SSH daemon</text><path d="M255 164V216" class="v-wire " marker-end="url(#v-diagram-0904-arrow)"/><rect x="190" y="220" width="130" height="110" rx="12" class="v-panel"/><text x="204" y="248" class="v-label" text-anchor="start">web.service</text><text x="204" y="272" class="v-small" text-anchor="start">Web server</text><path d="M425 164V216" class="v-wire " marker-end="url(#v-diagram-0904-arrow)"/><rect x="360" y="220" width="130" height="110" rx="12" class="v-panel"/><text x="374" y="248" class="v-label" text-anchor="start">journald</text><text x="374" y="272" class="v-small" text-anchor="start">Log collector</text><path d="M595 164V216" class="v-wire " marker-end="url(#v-diagram-0904-arrow)"/><rect x="530" y="220" width="130" height="110" rx="12" class="v-panel"/><text x="544" y="248" class="v-label" text-anchor="start">getty@tty1</text><text x="544" y="272" class="v-small" text-anchor="start">Terminal login</text><rect x="20" y="390" width="640" height="65" rx="8" class="v-soft"/><text x="340" y="429" class="v-mono" text-anchor="middle">Unit / cgroup supervision: resource and exit tracking.</text>
+<defs><marker id="v-diagram-0904-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-core" height="100" rx="12" width="260" x="220" y="20"></rect><text class="v-label" text-anchor="start" x="234" y="48">PID 1: systemd</text><text class="v-small" text-anchor="start" x="234" y="72">System manager.</text><path class="v-bracket" d="M350 122V164H95M350 164H590"></path><path class="v-wire edge" d="M85 164V216" marker-end="url(#v-diagram-0904-arrow)"></path><rect class="v-panel" height="110" rx="12" width="130" x="20" y="220"></rect><text class="v-small v-label" text-anchor="start" x="34" y="248">sshd.service</text><text class="v-small" text-anchor="start" x="34" y="272">SSH daemon</text><path class="v-wire edge" d="M255 164V216" marker-end="url(#v-diagram-0904-arrow)"></path><rect class="v-panel" height="110" rx="12" width="130" x="190" y="220"></rect><text class="v-label" text-anchor="start" x="204" y="248">web.service</text><text class="v-small" text-anchor="start" x="204" y="272">Web server</text><path class="v-wire edge" d="M425 164V216" marker-end="url(#v-diagram-0904-arrow)"></path><rect class="v-panel" height="110" rx="12" width="130" x="360" y="220"></rect><text class="v-label" text-anchor="start" x="374" y="248">journald</text><text class="v-small" text-anchor="start" x="374" y="272">Log collector</text><path class="v-wire edge" d="M595 164V216" marker-end="url(#v-diagram-0904-arrow)"></path><rect class="v-panel" height="110" rx="12" width="130" x="530" y="220"></rect><text class="v-label" text-anchor="start" x="544" y="248">getty@tty1</text><text class="v-small" text-anchor="start" x="544" y="272">Terminal login</text><rect class="v-soft" height="65" rx="8" width="640" x="20" y="390"></rect><text class="v-mono" text-anchor="middle" x="340" y="429">Unit / cgroup supervision: resource and exit tracking.</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">Unit / cgroup supervision tracks resources and exits.</p>
 <figcaption id="diagram-0904-caption">PID 1 supervises the system</figcaption></figure>
-</section><section class="chapter" aria-labelledby="4-service-daemon-unit-and-target"><div class="chapter-number">SECTION 04</div><h2 id="4-service-daemon-unit-and-target">Service, daemon, unit, and target</h2><p>A <strong>daemon</strong> is usually a background process offering a function (such as SSH, DNS, or HTTP). A <strong>service</strong> is a managed function that can be backed by one process, multiple processes, or even a short-lived action. A <strong>systemd unit</strong> is systemd's configuration/management object; not all units are services.</p>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+</section><section aria-labelledby="4-service-daemon-unit-and-target" class="chapter"><h2 id="4-service-daemon-unit-and-target">Service, daemon, unit, and target</h2><p>A <strong>daemon</strong> is usually a background process offering a function (such as SSH, DNS, or HTTP). A <strong>service</strong> is a managed function that can be backed by one process, multiple processes, or even a short-lived action. A <strong>systemd unit</strong> is systemd's configuration/management object; not all units are services.</p>
+<div aria-label="Service, daemon, unit, and target — Unit suffix / Role / Example (names vary)" class="table-scroll obj-table" data-object="comparison" data-source="table-3" role="region" tabindex="0"><table><caption>Service, daemon, unit, and target — Unit suffix / Role / Example (names vary)</caption>
 <thead>
 <tr>
-<th>Unit suffix</th>
-<th>Role</th>
-<th>Example (names vary)</th>
+<th scope="col">Unit suffix</th>
+<th scope="col">Role</th>
+<th scope="col">Example (names vary)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>.service</code></td>
+<th scope="row"><code>.service</code></th>
 <td>Manage a process or one-time task</td>
 <td><code>sshd.service</code></td>
 </tr>
 <tr>
-<td><code>.socket</code></td>
+<th scope="row"><code>.socket</code></th>
 <td>Listen for connections; optionally activate a service</td>
 <td><code>systemd-journald.socket</code></td>
 </tr>
 <tr>
-<td><code>.timer</code></td>
+<th scope="row"><code>.timer</code></th>
 <td>Schedule activation of a unit</td>
 <td><code>logrotate.timer</code></td>
 </tr>
 <tr>
-<td><code>.target</code></td>
+<th scope="row"><code>.target</code></th>
 <td>Group/synchronize other units</td>
 <td><code>multi-user.target</code></td>
 </tr>
 <tr>
-<td><code>.mount</code></td>
+<th scope="row"><code>.mount</code></th>
 <td>Manage a mount point</td>
 <td><code>home.mount</code></td>
 </tr>
 <tr>
-<td><code>.automount</code></td>
+<th scope="row"><code>.automount</code></th>
 <td>Mount on first access</td>
 <td><code>home.automount</code></td>
 </tr>
 <tr>
-<td><code>.path</code></td>
+<th scope="row"><code>.path</code></th>
 <td>Trigger on filesystem events</td>
 <td><code>example.path</code></td>
 </tr>
 <tr>
-<td><code>.slice</code></td>
+<th scope="row"><code>.slice</code></th>
 <td>Group processes for resource management</td>
 <td><code>system.slice</code></td>
 </tr>
 <tr>
-<td><code>.scope</code></td>
+<th scope="row"><code>.scope</code></th>
 <td>Manage a set of externally created processes</td>
 <td><code>session-2.scope</code></td>
 </tr>
 </tbody>
 </table></div>
 <p>A <strong>target</strong> is not a single application. Think of it as an activation/synchronization point with dependencies. Typical default targets are <code>multi-user.target</code> (server/console) or <code>graphical.target</code> (graphical environment). Target activation does not guarantee that every application is responding correctly.</p>
-<pre><code class="language-bash">systemctl get-default
+<div class="obj-code" data-object="code" data-source="code-3"><p class="obj-label">Service, daemon, unit, and target — example 3</p><pre aria-label="Service, daemon, unit, and target — example 3" tabindex="0"><code class="language-bash">systemctl get-default
 systemctl list-units --type=target --state=active --no-pager
 systemctl list-unit-files --type=service --no-pager
 systemctl list-units --type=service --state=running --no-pager
-</code></pre>
+</code></pre></div>
 <p>The first service listing describes <strong>unit files and enablement</strong>; the second describes <strong>loaded, running units right now</strong>. They are not interchangeable.</p>
-</section><section class="chapter" aria-labelledby="5-how-systemd-decides-what-starts-dependencies-vs-ordering"><div class="chapter-number">SECTION 05</div><h2 id="5-how-systemd-decides-what-starts-dependencies-vs-ordering">How systemd decides what starts: dependencies vs ordering</h2><p>systemd uses a dependency graph rather than simply executing a flat startup script from top to bottom. Independent units can often start in parallel.</p>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+</section><section aria-labelledby="5-how-systemd-decides-what-starts-dependencies-vs-ordering" class="chapter"><h2 id="5-how-systemd-decides-what-starts-dependencies-vs-ordering">How systemd decides what starts: dependencies vs ordering</h2><p>systemd uses a dependency graph rather than simply executing a flat startup script from top to bottom. Independent units can often start in parallel.</p>
+<div aria-label="How systemd decides what starts: dependencies vs ordering — Directive / Effect / Important detail" class="table-scroll obj-table" data-object="comparison" data-source="table-4" role="region" tabindex="0"><table><caption>How systemd decides what starts: dependencies vs ordering — Directive / Effect / Important detail</caption>
 <thead>
 <tr>
-<th>Directive</th>
-<th>Effect</th>
-<th>Important detail</th>
+<th scope="col">Directive</th>
+<th scope="col">Effect</th>
+<th scope="col">Important detail</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>Wants=other.service</code></td>
+<th scope="row"><code>Wants=other.service</code></th>
 <td>Pulls in the other unit (weak dependency)</td>
 <td>A failure of <code>other</code> does not automatically fail this unit's start transaction</td>
 </tr>
 <tr>
-<td><code>Requires=other.service</code></td>
+<th scope="row"><code>Requires=other.service</code></th>
 <td>Stronger requirement dependency</td>
 <td>Combine with ordering where you need its successful startup before yours</td>
 </tr>
 <tr>
-<td><code>After=other.service</code></td>
+<th scope="row"><code>After=other.service</code></th>
 <td>Defines startup ordering if both are started</td>
 <td><strong>Does not</strong> itself start <code>other</code></td>
 </tr>
 <tr>
-<td><code>Before=other.service</code></td>
+<th scope="row"><code>Before=other.service</code></th>
 <td>Opposite ordering direction</td>
 <td><strong>Does not</strong> itself pull in <code>other</code></td>
 </tr>
 <tr>
-<td><code>Conflicts=other.service</code></td>
+<th scope="row"><code>Conflicts=other.service</code></th>
 <td>Units should not run together</td>
 <td>Stop/start ordering may also be needed</td>
 </tr>
 <tr>
-<td><code>WantedBy=multi-user.target</code></td>
+<th scope="row"><code>WantedBy=multi-user.target</code></th>
 <td>Installation metadata for <code>enable</code></td>
 <td>Not a runtime instruction in itself</td>
 </tr>
 </tbody>
 </table></div>
-<p><strong>Example:</strong></p>
-<pre><code class="language-ini">[Unit]
+
+<div class="obj-code" data-object="code" data-source="code-4"><p class="obj-label"><strong>Example:</strong></p><pre aria-label="Example:" tabindex="0"><code class="language-ini">[Unit]
 Description=Example API
 Wants=network-online.target
 After=network-online.target
-</code></pre>
+</code></pre></div>
 <p>This requests the online-network synchronization unit and orders the API after it. Whether you should use <code>network-online.target</code> depends on the application's needs and whether the distribution has a working “wait online” implementation. Most network-aware services should tolerate connectivity changes rather than assuming the network can never disappear.</p>
 <p><strong>Key distinction:</strong> <em>activation</em> (<code>Wants=</code>/<code>Requires=</code>) and <em>ordering</em> (<code>After=</code>/<code>Before=</code>) are separate. A startup order alone is not a dependency request.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0905-caption">
-<strong class="diagram-title">Ordering is not activation</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0905-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 466" width="680" height="466" role="img" aria-labelledby="v-diagram-0905-title v-diagram-0905-desc">
+<figure aria-labelledby="diagram-0905-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-5">
+<strong class="diagram-title obj-label">Ordering is not activation</strong>
+<div aria-labelledby="diagram-0905-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0905-title v-diagram-0905-desc" class="vector-diagram obj-svg" height="466" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 466" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0905-title">Ordering is not activation</title><desc id="v-diagram-0905-desc">Ordering is not activation Dependency + ordering api.service: Wants=network-online.target pulls in the target. After=network-online.target orders api after it. Ordering only report.service: After=db.service orders it after db.service only if both start; this does not pull in db.service. Ordering and dependency relationships</desc>
-<defs><marker id="v-diagram-0905-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<text x="20" y="24" class="v-tag" text-anchor="start">DEPENDENCY + ORDERING</text><text x="380" y="24" class="v-tag" text-anchor="start">ORDERING ONLY</text><rect x="20" y="55" width="290" height="120" rx="12" class="v-core"/><text x="34" y="83" class="v-label" text-anchor="start">api.service</text><text x="34" y="107" class="v-small" text-anchor="start">Wants=network-online.target</text><text x="34" y="128" class="v-small" text-anchor="start">After=network-online.target</text><rect x="20" y="350" width="290" height="90" rx="12" class="v-panel"/><text x="34" y="378" class="v-label" text-anchor="start">network-online.target</text><path d="M90 177V346" class="v-wire " marker-end="url(#v-diagram-0905-arrow)"/><text x="104" y="248" class="v-mono" text-anchor="start">Wants: pull in</text><path d="M250 348V179" class="v-wire v-output" marker-end="url(#v-diagram-0905-arrow)"/><text x="104" y="281" class="v-mono" text-anchor="start">After: start first</text><rect x="380" y="55" width="280" height="90" rx="12" class="v-panel"/><text x="394" y="83" class="v-label" text-anchor="start">db.service</text><path d="M520 147V346" class="v-wire " marker-end="url(#v-diagram-0905-arrow)"/><text x="500" y="244" class="v-mono" text-anchor="end">order if both start</text><rect x="380" y="350" width="280" height="90" rx="12" class="v-focus"/><text x="394" y="378" class="v-label" text-anchor="start">report.service</text><text x="394" y="402" class="v-small" text-anchor="start">After=db.service</text><path d="M345 20V440" class="v-boundary"/>
+<defs><marker id="v-diagram-0905-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<text class="v-tag" text-anchor="start" x="20" y="24">DEPENDENCY + ORDERING</text><text class="v-tag" text-anchor="start" x="380" y="24">ORDERING ONLY</text><rect class="v-core" height="120" rx="12" width="290" x="20" y="55"></rect><text class="v-label" text-anchor="start" x="34" y="83">api.service</text><text class="v-small" text-anchor="start" x="34" y="107">Wants=network-online.target</text><text class="v-small" text-anchor="start" x="34" y="128">After=network-online.target</text><rect class="v-panel" height="90" rx="12" width="290" x="20" y="350"></rect><text class="v-label" text-anchor="start" x="34" y="378">network-online.target</text><path class="v-wire edge" d="M90 177V346" marker-end="url(#v-diagram-0905-arrow)"></path><text class="v-mono" text-anchor="start" x="104" y="248">Wants: pull in</text><path class="v-wire v-output edge" d="M250 348V179" marker-end="url(#v-diagram-0905-arrow)"></path><text class="v-mono" text-anchor="start" x="104" y="281">After: start first</text><rect class="v-panel" height="90" rx="12" width="280" x="380" y="55"></rect><text class="v-label" text-anchor="start" x="394" y="83">db.service</text><path class="v-wire edge" d="M520 147V346" marker-end="url(#v-diagram-0905-arrow)"></path><text class="v-mono" text-anchor="end" x="500" y="244">order if both start</text><rect class="v-focus" height="90" rx="12" width="280" x="380" y="350"></rect><text class="v-label" text-anchor="start" x="394" y="378">report.service</text><text class="v-small" text-anchor="start" x="394" y="402">After=db.service</text><path class="v-boundary" d="M345 20V440"></path>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
-
 <figcaption id="diagram-0905-caption">Ordering and dependency relationships</figcaption></figure>
 <p>Use these inspection commands:</p>
-<pre><code class="language-bash">systemctl list-dependencies --reverse some-unit.service --no-pager
+<div class="obj-code" data-object="code" data-source="code-5"><p class="obj-label">How systemd decides what starts: dependencies vs ordering — example 5</p><pre aria-label="How systemd decides what starts: dependencies vs ordering — example 5" tabindex="0"><code class="language-bash">systemctl list-dependencies --reverse some-unit.service --no-pager
 systemctl show some-unit.service -p Wants -p Requires -p After
 systemctl list-dependencies multi-user.target --no-pager
-</code></pre>
+</code></pre></div>
 <p>Some relationships are generated or implicit. A dependency display is a useful view, not necessarily every nuance of the full graph.</p>
-</section><section class="chapter" aria-labelledby="6-understand-a-real-service-file"><div class="chapter-number">SECTION 06</div><h2 id="6-understand-a-real-service-file">Understand a real <code>.service</code> file</h2><p>systemd unit files use INI-style sections. Here is an <strong>illustrative</strong> unit (do not copy it to a running host without creating its user, code, and directories):</p>
-<pre><code class="language-ini"># /etc/systemd/system/example-worker.service
+</section><section aria-labelledby="6-understand-a-real-service-file" class="chapter"><h2 id="6-understand-a-real-service-file">Understand a real <code>.service</code> file</h2><p>systemd unit files use INI-style sections. Here is an <strong>illustrative</strong> unit (do not copy it to a running host without creating its user, code, and directories):</p>
+<div class="obj-code" data-object="code" data-source="code-6"><p class="obj-label">Understand a real .service file — example 6</p><pre aria-label="Understand a real .service file — example 6" tabindex="0"><code class="language-ini"># /etc/systemd/system/example-worker.service
 [Unit]
 Description=Example background worker
 After=network.target
@@ -303,7 +298,7 @@ StandardError=journal
 
 [Install]
 WantedBy=multi-user.target
-</code></pre>
+</code></pre></div>
 <ul>
 <li><code>[Unit]</code> describes the unit and relationships.</li>
 <li><code>[Service]</code> defines how systemd starts the process, its credentials, and restart behavior.</li>
@@ -313,212 +308,211 @@ WantedBy=multi-user.target
 <li><code>Restart=on-failure</code> restarts after qualifying failures, but <strong>rate limiting</strong> can stop repeated attempts.</li>
 </ul>
 <h3 id="service-types-and-readiness">Service types and readiness</h3>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Understand a real .service file — Type= / What systemd treats as startup completion / Typical usage" class="table-scroll obj-table" data-object="comparison" data-source="table-5" role="region" tabindex="0"><table><caption>Understand a real .service file — Type= / What systemd treats as startup completion / Typical usage</caption>
 <thead>
 <tr>
-<th><code>Type=</code></th>
-<th>What systemd treats as startup completion</th>
-<th>Typical usage</th>
+<th scope="col"><code>Type=</code></th>
+<th scope="col">What systemd treats as startup completion</th>
+<th scope="col">Typical usage</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>simple</code></td>
+<th scope="row"><code>simple</code></th>
 <td>Starts process without waiting for application initialization</td>
 <td>Basic long-lived program</td>
 </tr>
 <tr>
-<td><code>exec</code></td>
+<th scope="row"><code>exec</code></th>
 <td>Waits until the executable was successfully invoked</td>
 <td>Useful for catching setup/exec errors</td>
 </tr>
 <tr>
-<td><code>notify</code></td>
+<th scope="row"><code>notify</code></th>
 <td>Waits for a readiness notification from the service</td>
 <td>App explicitly supports <code>sd_notify</code>/equivalent</td>
 </tr>
 <tr>
-<td><code>forking</code></td>
+<th scope="row"><code>forking</code></th>
 <td>Expects traditional process-backgrounding</td>
 <td>Legacy daemons</td>
 </tr>
 <tr>
-<td><code>oneshot</code></td>
+<th scope="row"><code>oneshot</code></th>
 <td>Waits for the command(s) to finish</td>
 <td>One-time initialization</td>
 </tr>
 </tbody>
 </table></div>
 <p><strong>Not the same as application health:</strong> <code>active (running)</code> only means the service manager believes the process/service is active. An HTTP server may still be failing requests. A <code>Type=oneshot</code> service can finish successfully and become <code>inactive (dead)</code>; with <code>RemainAfterExit=yes</code>, it can instead remain <code>active (exited)</code>.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0906-caption">
-<strong class="diagram-title">Simplified systemd service lifecycle</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0906-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 466" width="680" height="466" role="img" aria-labelledby="v-diagram-0906-title v-diagram-0906-desc">
+<figure aria-labelledby="diagram-0906-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-6">
+<strong class="diagram-title obj-label">Simplified systemd service lifecycle</strong>
+<div aria-labelledby="diagram-0906-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0906-title v-diagram-0906-desc" class="vector-diagram obj-svg" height="466" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 466" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0906-title">Simplified systemd service lifecycle</title><desc id="v-diagram-0906-desc">Simplified systemd service lifecycle From Event To inactive / dead Start / activation activating: ExecStart activating Startup success active / running activating Startup error failed active / running Crash failed active / running Stop / shutdown deactivating: stop request deactivating Stop completes inactive / dead failed Restart=on-failure (rate-limited) activating Restart behavior depends on configuration; automatic restart is rate-limited. Service states and restart policy</desc>
-<defs><marker id="v-diagram-0906-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="20" y="30" width="180" height="100" rx="12" class="v-panel"/><text x="34" y="58" class="v-label" text-anchor="start">inactive / dead</text><path d="M202 80H246" class="v-wire " marker-end="url(#v-diagram-0906-arrow)"/><rect x="250" y="30" width="180" height="100" rx="12" class="v-panel"/><text x="264" y="58" class="v-label" text-anchor="start">activating</text><text x="264" y="82" class="v-small" text-anchor="start">ExecStart</text><path d="M432 80H476" class="v-wire " marker-end="url(#v-diagram-0906-arrow)"/><rect x="480" y="30" width="180" height="100" rx="12" class="v-core"/><text x="494" y="58" class="v-label" text-anchor="start">active / running</text><text x="215" y="24" class="v-mono" text-anchor="start">start</text><text x="445" y="24" class="v-mono" text-anchor="start">success</text><path d="M570 132V246" class="v-wire " marker-end="url(#v-diagram-0906-arrow)"/><text x="582" y="191" class="v-mono" text-anchor="start">stop</text><rect x="480" y="250" width="180" height="100" rx="12" class="v-panel"/><text x="494" y="278" class="v-label" text-anchor="start">deactivating</text><text x="494" y="302" class="v-small" text-anchor="start">Stop request.</text><path d="M340 132V246" class="v-wire v-output" marker-end="url(#v-diagram-0906-arrow)"/><text x="354" y="191" class="v-mono" text-anchor="start">startup error</text><rect x="250" y="250" width="180" height="100" rx="12" class="v-focus"/><text x="264" y="278" class="v-label" text-anchor="start">failed</text><path d="M620 132V218H340V246" class="v-wire v-output" marker-end="url(#v-diagram-0906-arrow)"/><text x="500" y="205" class="v-mono" text-anchor="start">crash</text><path d="M248 300H222V80H246" class="v-wire v-output" marker-end="url(#v-diagram-0906-arrow)"/><text x="20" y="251" class="v-mono" text-anchor="start">Restart=</text><text x="20" y="275" class="v-mono" text-anchor="start">on-failure</text><text x="20" y="304" class="v-mono" text-anchor="start">(rate-limited)</text><path d="M570 352V405H5V80H16" class="v-wire " marker-end="url(#v-diagram-0906-arrow)"/><text x="260" y="438" class="v-mono" text-anchor="start">stop completes → inactive</text>
+<defs><marker id="v-diagram-0906-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-panel" height="100" rx="12" width="180" x="20" y="30"></rect><text class="v-label" text-anchor="start" x="34" y="58">inactive / dead</text><path class="v-wire edge" d="M202 80H246" marker-end="url(#v-diagram-0906-arrow)"></path><rect class="v-panel" height="100" rx="12" width="180" x="250" y="30"></rect><text class="v-label" text-anchor="start" x="264" y="58">activating</text><text class="v-small" text-anchor="start" x="264" y="82">ExecStart</text><path class="v-wire edge" d="M432 80H476" marker-end="url(#v-diagram-0906-arrow)"></path><rect class="v-core" height="100" rx="12" width="180" x="480" y="30"></rect><text class="v-label" text-anchor="start" x="494" y="58">active / running</text><text class="v-mono" text-anchor="start" x="215" y="24">start</text><text class="v-mono" text-anchor="start" x="445" y="24">success</text><path class="v-wire edge" d="M570 132V246" marker-end="url(#v-diagram-0906-arrow)"></path><text class="v-mono" text-anchor="start" x="582" y="191">stop</text><rect class="v-panel" height="100" rx="12" width="180" x="480" y="250"></rect><text class="v-label" text-anchor="start" x="494" y="278">deactivating</text><text class="v-small" text-anchor="start" x="494" y="302">Stop request.</text><path class="v-wire v-output edge" d="M340 132V246" marker-end="url(#v-diagram-0906-arrow)"></path><text class="v-mono" text-anchor="start" x="354" y="191">startup error</text><rect class="v-focus" height="100" rx="12" width="180" x="250" y="250"></rect><text class="v-label" text-anchor="start" x="264" y="278">failed</text><path class="v-wire v-output edge" d="M620 132V218H340V246" marker-end="url(#v-diagram-0906-arrow)"></path><text class="v-mono" text-anchor="start" x="500" y="205">crash</text><path class="v-wire v-output edge" d="M248 300H222V80H246" marker-end="url(#v-diagram-0906-arrow)"></path><text class="v-mono" text-anchor="start" x="20" y="251">Restart=</text><text class="v-mono" text-anchor="start" x="20" y="275">on-failure</text><text class="v-mono" text-anchor="start" x="20" y="304">(rate-limited)</text><path class="v-wire edge" d="M570 352V405H5V80H16" marker-end="url(#v-diagram-0906-arrow)"></path><text class="v-mono" text-anchor="start" x="260" y="438">stop completes → inactive</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">Restart behavior depends on configuration; automatic restart is rate-limited.</p>
 <figcaption id="diagram-0906-caption">Service states and restart policy</figcaption></figure>
 <h3 id="where-unit-files-come-from">Where unit files come from</h3>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Understand a real .service file — Location / Typical role" class="table-scroll obj-table" data-object="comparison" data-source="table-6" role="region" tabindex="0"><table><caption>Understand a real .service file — Location / Typical role</caption>
 <thead>
 <tr>
-<th>Location</th>
-<th>Typical role</th>
+<th scope="col">Location</th>
+<th scope="col">Typical role</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>/usr/lib/systemd/system/</code> (or <code>/lib/systemd/system/</code>)</td>
+<th scope="row"><code>/usr/lib/systemd/system/</code> (or <code>/lib/systemd/system/</code>)</th>
 <td>Distribution/vendor-provided definitions</td>
 </tr>
 <tr>
-<td><code>/etc/systemd/system/</code></td>
+<th scope="row"><code>/etc/systemd/system/</code></th>
 <td>Administrator overrides/custom system units</td>
 </tr>
 <tr>
-<td><code>/run/systemd/system/</code></td>
+<th scope="row"><code>/run/systemd/system/</code></th>
 <td>Runtime definitions/overrides</td>
 </tr>
 <tr>
-<td><code>~/.config/systemd/user/</code></td>
+<th scope="row"><code>~/.config/systemd/user/</code></th>
 <td>Per-user units</td>
 </tr>
 </tbody>
 </table></div>
 <p>Effective configuration may combine a base unit and <strong>drop-in</strong> files. Inspect what is really loaded:</p>
-<pre><code class="language-bash">systemctl cat some-unit.service
+<div class="obj-code" data-object="code" data-source="code-7"><p class="obj-label">Where unit files come from — example 7</p><pre aria-label="Where unit files come from — example 7" tabindex="0"><code class="language-bash">systemctl cat some-unit.service
 systemctl show some-unit.service -p FragmentPath -p DropInPaths -p ExecStart
-</code></pre>
+</code></pre></div>
 <p>For managed changes, a common admin approach is <code>sudo systemctl edit UNIT</code>, producing a drop-in rather than modifying vendor files. After changing unit definitions, run <code>systemctl daemon-reload</code>; this <strong>reloads systemd's configuration</strong>, not the application's internal config.</p>
-</section><section class="chapter" aria-labelledby="7-active-enabled-failed-static-masked-different-dimensions"><div class="chapter-number">SECTION 07</div><h2 id="7-active-enabled-failed-static-masked-different-dimensions">Active, enabled, failed, static, masked: different dimensions</h2><p>Three questions must be kept separate:</p>
+</section><section aria-labelledby="7-active-enabled-failed-static-masked-different-dimensions" class="chapter"><h2 id="7-active-enabled-failed-static-masked-different-dimensions">Active, enabled, failed, static, masked: different dimensions</h2><p>Three questions must be kept separate:</p>
 <ol>
 <li><strong>Loaded</strong> — can systemd load configuration for this unit?</li>
 <li><strong>Active state</strong> — what is happening <em>now</em> (<code>active</code>, <code>inactive</code>, <code>failed</code>, <code>activating</code>, <code>deactivating</code>)?</li>
 <li><strong>Enablement</strong> — is the unit linked into an activation scheme (<code>enabled</code>, <code>disabled</code>, <code>static</code>, <code>masked</code>, etc.)?</li>
 </ol>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Active, enabled, failed, static, masked: different dimensions — Situation / Meaning" class="table-scroll obj-table" data-object="comparison" data-source="table-7" role="region" tabindex="0"><table><caption>Active, enabled, failed, static, masked: different dimensions — Situation / Meaning</caption>
 <thead>
 <tr>
-<th>Situation</th>
-<th>Meaning</th>
+<th scope="col">Situation</th>
+<th scope="col">Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Enabled + inactive</td>
+<th scope="row">Enabled + inactive</th>
 <td>Configured for activation, not currently active</td>
 </tr>
 <tr>
-<td>Disabled + active</td>
+<th scope="row">Disabled + active</th>
 <td>Started manually, by dependency, socket, or another mechanism</td>
 </tr>
 <tr>
-<td>Static + active</td>
+<th scope="row">Static + active</th>
 <td>No direct <code>[Install]</code> enablement; can still be activated</td>
 </tr>
 <tr>
-<td>Masked</td>
+<th scope="row">Masked</th>
 <td>Unit activation is deliberately blocked</td>
 </tr>
 <tr>
-<td>Failed</td>
+<th scope="row">Failed</th>
 <td>Last operation or process failure placed unit in failure state</td>
 </tr>
 <tr>
-<td>Active (exited)</td>
+<th scope="row">Active (exited)</th>
 <td>A completed one-time action remains considered active, depending on unit configuration</td>
 </tr>
 </tbody>
 </table></div>
-<pre><code class="language-bash">unit='some-unit.service'      # Replace with real unit name
-systemctl status &quot;$unit&quot; --no-pager
-systemctl is-active &quot;$unit&quot;  # Printed state matters; nonzero can be normal
-systemctl is-enabled &quot;$unit&quot; # 'static' and other values need interpretation
-systemctl show &quot;$unit&quot; -p LoadState -p ActiveState -p SubState -p UnitFileState -p MainPID -p Result
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-8"><p class="obj-label">Active, enabled, failed, static, masked: different dimensions — example 8</p><pre aria-label="Active, enabled, failed, static, masked: different dimensions — example 8" tabindex="0"><code class="language-bash">unit='some-unit.service'      # Replace with real unit name
+systemctl status "$unit" --no-pager
+systemctl is-active "$unit"  # Printed state matters; nonzero can be normal
+systemctl is-enabled "$unit" # 'static' and other values need interpretation
+systemctl show "$unit" -p LoadState -p ActiveState -p SubState -p UnitFileState -p MainPID -p Result
+</code></pre></div>
 <p>Be careful when relying only on exit codes: <code>is-enabled</code> can return success for certain non-<code>enabled</code> states (including <code>static</code>) depending on state/version. Examine the text.</p>
-</section><section class="chapter" aria-labelledby="8-start-enable-reload-restart-daemon-reload"><div class="chapter-number">SECTION 08</div><h2 id="8-start-enable-reload-restart-daemon-reload"><code>start</code>, <code>enable</code>, <code>reload</code>, <code>restart</code>, <code>daemon-reload</code></h2><div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+</section><section aria-labelledby="8-start-enable-reload-restart-daemon-reload" class="chapter"><h2 id="8-start-enable-reload-restart-daemon-reload"><code>start</code>, <code>enable</code>, <code>reload</code>, <code>restart</code>, <code>daemon-reload</code></h2><div aria-label="start, enable, reload, restart, daemon-reload — Command / Immediate effect / Persists as boot configuration?" class="table-scroll obj-table" data-object="comparison" data-source="table-8" role="region" tabindex="0"><table><caption>start, enable, reload, restart, daemon-reload — Command / Immediate effect / Persists as boot configuration?</caption>
 <thead>
 <tr>
-<th>Command</th>
-<th>Immediate effect</th>
-<th>Persists as boot configuration?</th>
+<th scope="col">Command</th>
+<th scope="col">Immediate effect</th>
+<th scope="col">Persists as boot configuration?</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>systemctl start UNIT</code></td>
+<th scope="row"><code>systemctl start UNIT</code></th>
 <td>Attempts to activate now</td>
 <td>No</td>
 </tr>
 <tr>
-<td><code>systemctl stop UNIT</code></td>
+<th scope="row"><code>systemctl stop UNIT</code></th>
 <td>Attempts to stop now</td>
 <td>No</td>
 </tr>
 <tr>
-<td><code>systemctl restart UNIT</code></td>
+<th scope="row"><code>systemctl restart UNIT</code></th>
 <td>Stops and starts again</td>
 <td>No</td>
 </tr>
 <tr>
-<td><code>systemctl reload UNIT</code></td>
+<th scope="row"><code>systemctl reload UNIT</code></th>
 <td>Requests application config reload if supported</td>
 <td>No</td>
 </tr>
 <tr>
-<td><code>systemctl enable UNIT</code></td>
+<th scope="row"><code>systemctl enable UNIT</code></th>
 <td>Installs activation symlinks</td>
 <td>Yes, as configured</td>
 </tr>
 <tr>
-<td><code>systemctl disable UNIT</code></td>
+<th scope="row"><code>systemctl disable UNIT</code></th>
 <td>Removes those enablement symlinks</td>
 <td>Yes</td>
 </tr>
 <tr>
-<td><code>systemctl enable --now UNIT</code></td>
+<th scope="row"><code>systemctl enable --now UNIT</code></th>
 <td>Enable <strong>and</strong> start now</td>
 <td>Yes</td>
 </tr>
 <tr>
-<td><code>systemctl mask UNIT</code></td>
+<th scope="row"><code>systemctl mask UNIT</code></th>
 <td>Blocks unit activation</td>
 <td>Yes until unmasked (runtime masking also exists)</td>
 </tr>
 <tr>
-<td><code>systemctl daemon-reload</code></td>
+<th scope="row"><code>systemctl daemon-reload</code></th>
 <td>Reparse unit definitions and rebuild dependencies</td>
 <td>Not an application restart</td>
 </tr>
 </tbody>
 </table></div>
 <p>All these <strong>mutating</strong> commands can affect workloads; most system-wide invocations require administrative rights. <strong>Do not run them as part of the read-only labs.</strong> <code>reload</code> is application-specific and may not be supported; <code>restart</code> generally introduces a service interruption.</p>
-</section><section class="chapter" aria-labelledby="9-socket-activation-timers-and-how-they-differ-from-cron"><div class="chapter-number">SECTION 09</div><h2 id="9-socket-activation-timers-and-how-they-differ-from-cron">Socket activation, timers, and how they differ from <code>cron</code></h2><p>A <code>.socket</code> unit can open/listen on a Unix or network socket and activate its matching service on demand. This can delay service startup until actually needed and can let the service inherit an already-open listening socket. Applications must support the activation method.</p>
+</section><section aria-labelledby="9-socket-activation-timers-and-how-they-differ-from-cron" class="chapter"><h2 id="9-socket-activation-timers-and-how-they-differ-from-cron">Socket activation, timers, and how they differ from <code>cron</code></h2><p>A <code>.socket</code> unit can open/listen on a Unix or network socket and activate its matching service on demand. This can delay service startup until actually needed and can let the service inherit an already-open listening socket. Applications must support the activation method.</p>
 <p>A <code>.timer</code> schedules another unit, often a <code>.service</code>. It supports calendar expressions and monotonic intervals. Its trigger timing is not identical to a service actually finishing. <code>cron</code> is another scheduler, with different configuration and supervision behavior.</p>
-<pre><code class="language-bash">systemctl list-timers --all --no-pager
+<div class="obj-code" data-object="code" data-source="code-9"><p class="obj-label">Socket activation, timers, and how they differ from cron — example 9</p><pre aria-label="Socket activation, timers, and how they differ from cron — example 9" tabindex="0"><code class="language-bash">systemctl list-timers --all --no-pager
 systemctl list-sockets --all --no-pager
 # On systems with systemd user manager:
 systemctl --user list-timers --all --no-pager
-</code></pre>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0907-caption">
-<strong class="diagram-title">Event-driven service activation</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0907-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 434" width="680" height="434" role="img" aria-labelledby="v-diagram-0907-title v-diagram-0907-desc">
+</code></pre></div>
+<figure aria-labelledby="diagram-0907-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-7">
+<strong class="diagram-title obj-label">Event-driven service activation</strong>
+<div aria-labelledby="diagram-0907-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0907-title v-diagram-0907-desc" class="vector-diagram obj-svg" height="434" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 434" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0907-title">Event-driven service activation</title><desc id="v-diagram-0907-desc">Event-driven service activation Timer trigger Calendar / interval reached → backup.timer → backup.service runs the scheduled task. Socket trigger Incoming connection → foo.socket (listener already open) → foo.service handles incoming work. Socket activation and timer triggering</desc>
-<defs><marker id="v-diagram-0907-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<text x="20" y="24" class="v-tag" text-anchor="start">TIMER ACTIVATION</text><rect x="20" y="60" width="180" height="110" rx="12" class="v-panel"/><text x="34" y="88" class="v-label" text-anchor="start">Time reached</text><text x="34" y="112" class="v-small" text-anchor="start">Calendar / interval.</text><path d="M202 115H246" class="v-wire " marker-end="url(#v-diagram-0907-arrow)"/><rect x="250" y="60" width="180" height="110" rx="12" class="v-panel"/><text x="264" y="88" class="v-label" text-anchor="start">backup.timer</text><text x="264" y="112" class="v-small" text-anchor="start">Scheduled trigger.</text><path d="M432 115H476" class="v-wire " marker-end="url(#v-diagram-0907-arrow)"/><rect x="480" y="60" width="180" height="110" rx="12" class="v-core"/><text x="494" y="88" class="v-label" text-anchor="start">backup.service</text><text x="494" y="112" class="v-small" text-anchor="start">Runs scheduled task.</text><text x="20" y="259" class="v-tag" text-anchor="start">SOCKET ACTIVATION</text><rect x="20" y="295" width="180" height="110" rx="12" class="v-panel"/><text x="34" y="323" class="v-small v-label" text-anchor="start">Connection arrives</text><text x="34" y="347" class="v-small" text-anchor="start">Incoming work.</text><path d="M202 350H246" class="v-wire " marker-end="url(#v-diagram-0907-arrow)"/><rect x="250" y="295" width="180" height="110" rx="12" class="v-panel"/><text x="264" y="323" class="v-label" text-anchor="start">foo.socket</text><text x="264" y="347" class="v-small" text-anchor="start">Listener already open.</text><path d="M432 350H476" class="v-wire " marker-end="url(#v-diagram-0907-arrow)"/><rect x="480" y="295" width="180" height="110" rx="12" class="v-core"/><text x="494" y="323" class="v-label" text-anchor="start">foo.service</text><text x="494" y="347" class="v-small" text-anchor="start">Handles work.</text>
+<defs><marker id="v-diagram-0907-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<text class="v-tag" text-anchor="start" x="20" y="24">TIMER ACTIVATION</text><rect class="v-panel" height="110" rx="12" width="180" x="20" y="60"></rect><text class="v-label" text-anchor="start" x="34" y="88">Time reached</text><text class="v-small" text-anchor="start" x="34" y="112">Calendar / interval.</text><path class="v-wire edge" d="M202 115H246" marker-end="url(#v-diagram-0907-arrow)"></path><rect class="v-panel" height="110" rx="12" width="180" x="250" y="60"></rect><text class="v-label" text-anchor="start" x="264" y="88">backup.timer</text><text class="v-small" text-anchor="start" x="264" y="112">Scheduled trigger.</text><path class="v-wire edge" d="M432 115H476" marker-end="url(#v-diagram-0907-arrow)"></path><rect class="v-core" height="110" rx="12" width="180" x="480" y="60"></rect><text class="v-label" text-anchor="start" x="494" y="88">backup.service</text><text class="v-small" text-anchor="start" x="494" y="112">Runs scheduled task.</text><text class="v-tag" text-anchor="start" x="20" y="259">SOCKET ACTIVATION</text><rect class="v-panel" height="110" rx="12" width="180" x="20" y="295"></rect><text class="v-small v-label" text-anchor="start" x="34" y="323">Connection arrives</text><text class="v-small" text-anchor="start" x="34" y="347">Incoming work.</text><path class="v-wire edge" d="M202 350H246" marker-end="url(#v-diagram-0907-arrow)"></path><rect class="v-panel" height="110" rx="12" width="180" x="250" y="295"></rect><text class="v-label" text-anchor="start" x="264" y="323">foo.socket</text><text class="v-small" text-anchor="start" x="264" y="347">Listener already open.</text><path class="v-wire edge" d="M432 350H476" marker-end="url(#v-diagram-0907-arrow)"></path><rect class="v-core" height="110" rx="12" width="180" x="480" y="295"></rect><text class="v-label" text-anchor="start" x="494" y="323">foo.service</text><text class="v-small" text-anchor="start" x="494" y="347">Handles work.</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
-
 <figcaption id="diagram-0907-caption">Socket activation and timer triggering</figcaption></figure>
 <h3 id="system-clock-and-one-time-jobs">The system clock and one-time jobs</h3>
 <p>Use <code>timedatectl status</code> to compare local time, UTC, time zone and synchronization state on a systemd host. A wrong local display with correct UTC points toward time zone settings; wrong UTC suggests checking the configured time service. <code>timedatectl timesync-status</code> is for systemd-timesyncd; on a chrony host inspect <code>chronyc tracking</code> instead. Avoid changing the live clock to test a timer.</p>
 <p><code>at</code> submits a job once, unlike recurring cron entries. With <code>atd</code> running and on a disposable VM, submit <code>printf '%s\n' 'logger -t at-demo one-shot' | at now + 2 minutes</code>, verify the job number with <code>atq</code>, then cancel that specific job with <code>atrm JOB</code> or let it run and look for <code>at-demo</code> in the journal. For a systemd-managed one-shot, <code>systemd-run --user --on-active=2min /usr/bin/logger -t timer-demo one-shot</code> creates a transient timer where a user manager is available. Like cron, queued jobs aren’t a substitute for recording failures or checking the environment of the command.</p>
-</section><section class="chapter" aria-labelledby="10-linux-logging-architecture"><div class="chapter-number">SECTION 10</div><h2 id="10-linux-logging-architecture">Linux logging architecture</h2><p>Linux does not have just one universal <code>system.log</code> file. Several producers, collectors, and storage paths coexist:</p>
+</section><section aria-labelledby="10-linux-logging-architecture" class="chapter"><h2 id="10-linux-logging-architecture">Linux logging architecture</h2><p>Linux does not have just one universal <code>system.log</code> file. Several producers, collectors, and storage paths coexist:</p>
 <ul>
 <li><strong>Kernel:</strong> messages from drivers, storage, hardware, networking and other kernel components. Kernel ring buffer is one source; access to <code>dmesg</code> may be restricted.</li>
 <li><strong>Processes/services:</strong> application output to stdout/stderr, syslog APIs, application-managed log files, or remote logging.</li>
@@ -526,204 +520,203 @@ systemctl --user list-timers --all --no-pager
 <li><strong>rsyslog/syslog-ng (optional):</strong> can copy/route events to text files such as <code>/var/log/syslog</code> or <code>/var/log/messages</code>, or to remote destinations.</li>
 <li><strong>Application logs:</strong> web-server access logs, databases' own logs, and application-specific files may use different paths and retention.</li>
 </ul>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0908-caption">
-<strong class="diagram-title">Log producers, journal storage and consumers</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0908-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 685" width="680" height="685" role="img" aria-labelledby="v-diagram-0908-title v-diagram-0908-desc">
+<figure aria-labelledby="diagram-0908-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-8">
+<strong class="diagram-title obj-label">Log producers, journal storage and consumers</strong>
+<div aria-labelledby="diagram-0908-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0908-title v-diagram-0908-desc" class="vector-diagram obj-svg" height="685" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 685" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0908-title">Log producers, journal storage and consumers</title><desc id="v-diagram-0908-desc">Log producers, journal storage and consumers Kernel / drivers Kernel messages → journald Service stdout / stderr Service output → journald Syslog API / events Event records → journald systemd-journald Collects structured records. Volatile journal /run/log/journal → journalctl filters / queries Persistent journal /var/log/journal → journalctl filters / queries Optional routing rsyslog or application log files: /var/log/… Storage and forwarding depend on setup; not every destination is enabled. Messages flow into the journal and other log destinations</desc>
-<defs><marker id="v-diagram-0908-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="20" y="20" width="180" height="90" rx="12" class="v-panel"/><text x="34" y="48" class="v-label" text-anchor="start">Kernel / drivers</text><text x="34" y="72" class="v-small" text-anchor="start">Kernel messages.</text><path d="M110 112V150H340V190" class="v-wire " marker-end="url(#v-diagram-0908-arrow)"/><rect x="250" y="20" width="180" height="90" rx="12" class="v-panel"/><text x="264" y="48" class="v-label" text-anchor="start">Service output</text><text x="264" y="72" class="v-small" text-anchor="start">stdout / stderr.</text><path d="M340 112V150H340V190" class="v-wire " marker-end="url(#v-diagram-0908-arrow)"/><rect x="480" y="20" width="180" height="90" rx="12" class="v-panel"/><text x="494" y="48" class="v-label" text-anchor="start">Syslog API</text><text x="494" y="72" class="v-small" text-anchor="start">Events.</text><path d="M570 112V150H340V190" class="v-wire " marker-end="url(#v-diagram-0908-arrow)"/><rect x="200" y="194" width="280" height="95" rx="12" class="v-core"/><text x="214" y="222" class="v-label" text-anchor="start">systemd-journald</text><text x="214" y="246" class="v-small" text-anchor="start">Structured records.</text><path d="M340 291V330H120V380" class="v-wire " marker-end="url(#v-diagram-0908-arrow)"/><path d="M340 330V380" class="v-wire " marker-end="url(#v-diagram-0908-arrow)"/><path d="M340 330H560V380" class="v-wire " marker-end="url(#v-diagram-0908-arrow)"/><rect x="20" y="384" width="200" height="100" rx="12" class="v-panel"/><text x="34" y="412" class="v-label" text-anchor="start">Volatile journal</text><text x="34" y="436" class="v-small" text-anchor="start">/run/log/journal</text><rect x="240" y="384" width="200" height="100" rx="12" class="v-panel"/><text x="254" y="412" class="v-label" text-anchor="start">Persistent journal</text><text x="254" y="436" class="v-small" text-anchor="start">/var/log/journal</text><rect x="460" y="384" width="200" height="100" rx="12" class="v-panel"/><text x="474" y="412" class="v-label" text-anchor="start">Optional routing</text><text x="474" y="436" class="v-small" text-anchor="start">rsyslog / app files</text><text x="474" y="457" class="v-small" text-anchor="start">/var/log/…</text><path d="M120 486V525H230V570" class="v-wire " marker-end="url(#v-diagram-0908-arrow)"/><path d="M340 486V525H230" class="v-wire " marker-end="url(#v-diagram-0908-arrow)"/><rect x="80" y="574" width="300" height="85" rx="12" class="v-panel"/><text x="94" y="602" class="v-label" text-anchor="start">journalctl</text><text x="94" y="626" class="v-small" text-anchor="start">Filters / queries.</text><text x="460" y="574" class="v-small" text-anchor="start">Destinations depend</text><text x="460" y="598" class="v-small" text-anchor="start">on configuration.</text>
+<defs><marker id="v-diagram-0908-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-panel" height="90" rx="12" width="180" x="20" y="20"></rect><text class="v-label" text-anchor="start" x="34" y="48">Kernel / drivers</text><text class="v-small" text-anchor="start" x="34" y="72">Kernel messages.</text><path class="v-wire edge" d="M110 112V150H340V190" marker-end="url(#v-diagram-0908-arrow)"></path><rect class="v-panel" height="90" rx="12" width="180" x="250" y="20"></rect><text class="v-label" text-anchor="start" x="264" y="48">Service output</text><text class="v-small" text-anchor="start" x="264" y="72">stdout / stderr.</text><path class="v-wire edge" d="M340 112V150H340V190" marker-end="url(#v-diagram-0908-arrow)"></path><rect class="v-panel" height="90" rx="12" width="180" x="480" y="20"></rect><text class="v-label" text-anchor="start" x="494" y="48">Syslog API</text><text class="v-small" text-anchor="start" x="494" y="72">Events.</text><path class="v-wire edge" d="M570 112V150H340V190" marker-end="url(#v-diagram-0908-arrow)"></path><rect class="v-core" height="95" rx="12" width="280" x="200" y="194"></rect><text class="v-label" text-anchor="start" x="214" y="222">systemd-journald</text><text class="v-small" text-anchor="start" x="214" y="246">Structured records.</text><path class="v-wire edge" d="M340 291V330H120V380" marker-end="url(#v-diagram-0908-arrow)"></path><path class="v-wire edge" d="M340 330V380" marker-end="url(#v-diagram-0908-arrow)"></path><path class="v-wire edge" d="M340 330H560V380" marker-end="url(#v-diagram-0908-arrow)"></path><rect class="v-panel" height="100" rx="12" width="200" x="20" y="384"></rect><text class="v-label" text-anchor="start" x="34" y="412">Volatile journal</text><text class="v-small" text-anchor="start" x="34" y="436">/run/log/journal</text><rect class="v-panel" height="100" rx="12" width="200" x="240" y="384"></rect><text class="v-label" text-anchor="start" x="254" y="412">Persistent journal</text><text class="v-small" text-anchor="start" x="254" y="436">/var/log/journal</text><rect class="v-panel" height="100" rx="12" width="200" x="460" y="384"></rect><text class="v-label" text-anchor="start" x="474" y="412">Optional routing</text><text class="v-small" text-anchor="start" x="474" y="436">rsyslog / app files</text><text class="v-small" text-anchor="start" x="474" y="457">/var/log/…</text><path class="v-wire edge" d="M120 486V525H230V570" marker-end="url(#v-diagram-0908-arrow)"></path><path class="v-wire edge" d="M340 486V525H230" marker-end="url(#v-diagram-0908-arrow)"></path><rect class="v-panel" height="85" rx="12" width="300" x="80" y="574"></rect><text class="v-label" text-anchor="start" x="94" y="602">journalctl</text><text class="v-small" text-anchor="start" x="94" y="626">Filters / queries.</text><text class="v-small" text-anchor="start" x="460" y="574">Destinations depend</text><text class="v-small" text-anchor="start" x="460" y="598">on configuration.</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">Storage and forwarding depend on setup; not every destination is enabled.</p>
 <figcaption id="diagram-0908-caption">Messages flow into the journal and other log destinations</figcaption></figure>
 <h3 id="why-the-journal-is-more-than-text">Why the journal is more than text</h3>
 <p>A journal entry can include structured fields:</p>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Linux logging architecture — Field / Description" class="table-scroll obj-table" data-object="comparison" data-source="table-9" role="region" tabindex="0"><table><caption>Linux logging architecture — Field / Description</caption>
 <thead>
 <tr>
-<th>Field</th>
-<th>Description</th>
+<th scope="col">Field</th>
+<th scope="col">Description</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>MESSAGE</code></td>
+<th scope="row"><code>MESSAGE</code></th>
 <td>Human-readable event</td>
 </tr>
 <tr>
-<td><code>_SYSTEMD_UNIT</code></td>
+<th scope="row"><code>_SYSTEMD_UNIT</code></th>
 <td>Unit associated with a trusted process context, when available</td>
 </tr>
 <tr>
-<td><code>_PID</code>, <code>_UID</code></td>
+<th scope="row"><code>_PID</code>, <code>_UID</code></th>
 <td>Process and user metadata</td>
 </tr>
 <tr>
-<td><code>_BOOT_ID</code></td>
+<th scope="row"><code>_BOOT_ID</code></th>
 <td>Identifies the boot session</td>
 </tr>
 <tr>
-<td><code>PRIORITY</code></td>
+<th scope="row"><code>PRIORITY</code></th>
 <td>Severity, commonly 0 (emergency) through 7 (debug)</td>
 </tr>
 <tr>
-<td><code>__REALTIME_TIMESTAMP</code></td>
+<th scope="row"><code>__REALTIME_TIMESTAMP</code></th>
 <td>Recorded real-time timestamp</td>
 </tr>
 </tbody>
 </table></div>
 <p>The journal can be richer than a plain text log. <strong>Do not assume messages are truthful</strong> merely because they have trusted metadata: an application can log arbitrary text.</p>
-</section><section class="chapter" aria-labelledby="11-journalctl-ask-narrow-reproducible-questions"><div class="chapter-number">SECTION 11</div><h2 id="11-journalctl-ask-narrow-reproducible-questions"><code>journalctl</code>: ask narrow, reproducible questions</h2><p>Use <code>--no-pager</code> in scripts and copied examples to avoid opening a pager. The shell's quoting rules still apply.</p>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+</section><section aria-labelledby="11-journalctl-ask-narrow-reproducible-questions" class="chapter"><h2 id="11-journalctl-ask-narrow-reproducible-questions"><code>journalctl</code>: ask narrow, reproducible questions</h2><p>Use <code>--no-pager</code> in scripts and copied examples to avoid opening a pager. The shell's quoting rules still apply.</p>
+<div aria-label="journalctl: ask narrow, reproducible questions — Goal / Example" class="table-scroll obj-table" data-object="comparison" data-source="table-10" role="region" tabindex="0"><table><caption>journalctl: ask narrow, reproducible questions — Goal / Example</caption>
 <thead>
 <tr>
-<th>Goal</th>
-<th>Example</th>
+<th scope="col">Goal</th>
+<th scope="col">Example</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Latest 30 accessible messages</td>
+<th scope="row">Latest 30 accessible messages</th>
 <td><code>journalctl -n 30 --no-pager</code></td>
 </tr>
 <tr>
-<td>Current boot</td>
+<th scope="row">Current boot</th>
 <td><code>journalctl -b --no-pager</code></td>
 </tr>
 <tr>
-<td>Previous retained boot</td>
+<th scope="row">Previous retained boot</th>
 <td><code>journalctl -b -1 --no-pager</code></td>
 </tr>
 <tr>
-<td>List retained boot IDs</td>
+<th scope="row">List retained boot IDs</th>
 <td><code>journalctl --list-boots --no-pager</code></td>
 </tr>
 <tr>
-<td>One unit, current boot</td>
+<th scope="row">One unit, current boot</th>
 <td><code>journalctl -b -u ssh.service --no-pager</code></td>
 </tr>
 <tr>
-<td>Recent logs for a unit</td>
+<th scope="row">Recent logs for a unit</th>
 <td><code>journalctl -u UNIT -n 50 --no-pager</code></td>
 </tr>
 <tr>
-<td>Errors and above</td>
+<th scope="row">Errors and above</th>
 <td><code>journalctl -p err -b --no-pager</code></td>
 </tr>
 <tr>
-<td>Kernel messages</td>
+<th scope="row">Kernel messages</th>
 <td><code>journalctl -k -b --no-pager</code></td>
 </tr>
 <tr>
-<td>Since specific time</td>
+<th scope="row">Since specific time</th>
 <td><code>journalctl --since '2026-10-20 08:00:00' --no-pager</code></td>
 </tr>
 <tr>
-<td>Time range</td>
+<th scope="row">Time range</th>
 <td><code>journalctl --since 'today 08:00' --until 'today 08:30' --no-pager</code></td>
 </tr>
 <tr>
-<td>More precise timestamps</td>
+<th scope="row">More precise timestamps</th>
 <td><code>journalctl -o short-iso-precise -n 20 --no-pager</code></td>
 </tr>
 <tr>
-<td>Show record fields</td>
+<th scope="row">Show record fields</th>
 <td><code>journalctl -o verbose -n 1 --no-pager</code></td>
 </tr>
 <tr>
-<td>Follow new lines</td>
+<th scope="row">Follow new lines</th>
 <td><code>journalctl -f -u UNIT</code> (Ctrl+C to stop)</td>
 </tr>
 </tbody>
 </table></div>
 <p><code>UNIT</code> must be replaced by an actual name. <code>journalctl -u</code> includes entries associated with a unit; not every event emitted by an application necessarily has the expected unit attribution. For multi-service incidents, do not filter so narrowly that you miss prerequisite failures.</p>
 <p><strong>Reading a log line:</strong> identify (1) timestamp and time zone, (2) boot, (3) service/PID, (4) severity, (5) message, (6) what happened immediately before. An error following a failure is not always the <em>root cause</em>.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0909-caption">
-<strong class="diagram-title">Structured journal data makes investigations precise</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0909-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 529" width="680" height="529" role="img" aria-labelledby="v-diagram-0909-title v-diagram-0909-desc">
+<figure aria-labelledby="diagram-0909-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-9">
+<strong class="diagram-title obj-label">Structured journal data makes investigations precise</strong>
+<div aria-labelledby="diagram-0909-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0909-title v-diagram-0909-desc" class="vector-diagram obj-svg" height="529" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 529" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0909-title">Structured journal data makes investigations precise</title><desc id="v-diagram-0909-desc">Structured journal data makes investigations precise Filter Command By unit journalctl -u api.service By boot journalctl -b By time journalctl --since … By severity journalctl -p err Illustrative journal record MESSAGE=Failed to bind port _SYSTEMD_UNIT=api.service _PID=4321 PRIORITY=3 (error) _BOOT_ID=… TIME=08:15:23 Structured journal entry and common filters</desc>
-<defs><marker id="v-diagram-0909-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="20" y="20" width="145" height="90" rx="12" class="v-panel"/><text x="34" y="48" class="v-label" text-anchor="start">Unit</text><text x="34" y="72" class="v-small" text-anchor="start">-u api.service</text><path d="M92 112V145H340V185" class="v-wire " marker-end="url(#v-diagram-0909-arrow)"/><rect x="185" y="20" width="145" height="90" rx="12" class="v-panel"/><text x="199" y="48" class="v-label" text-anchor="start">Boot</text><text x="199" y="72" class="v-small" text-anchor="start">-b</text><path d="M257 112V145H340V185" class="v-wire " marker-end="url(#v-diagram-0909-arrow)"/><rect x="350" y="20" width="145" height="90" rx="12" class="v-panel"/><text x="364" y="48" class="v-label" text-anchor="start">Time</text><text x="364" y="72" class="v-small" text-anchor="start">--since …</text><path d="M422 112V145H340V185" class="v-wire " marker-end="url(#v-diagram-0909-arrow)"/><rect x="515" y="20" width="145" height="90" rx="12" class="v-panel"/><text x="529" y="48" class="v-label" text-anchor="start">Severity</text><text x="529" y="72" class="v-small" text-anchor="start">-p err</text><path d="M587 112V145H340V185" class="v-wire " marker-end="url(#v-diagram-0909-arrow)"/><rect x="80" y="189" width="520" height="314" rx="12" class="v-core"/><text x="100" y="224" class="v-tag" text-anchor="start">JOURNAL RECORD</text><path d="M80 236H600" class="v-bracket"/><text x="100" y="256" class="v-mono" text-anchor="start">MESSAGE</text><text x="300" y="256" class="v-small" text-anchor="start">Failed to bind port</text><path d="M80 275H600" class="v-bracket"/><text x="100" y="295" class="v-mono" text-anchor="start">_SYSTEMD_UNIT</text><text x="300" y="295" class="v-small" text-anchor="start">api.service</text><path d="M80 314H600" class="v-bracket"/><text x="100" y="334" class="v-mono" text-anchor="start">_PID</text><text x="300" y="334" class="v-small" text-anchor="start">4321</text><path d="M80 353H600" class="v-bracket"/><text x="100" y="373" class="v-mono" text-anchor="start">PRIORITY</text><text x="300" y="373" class="v-small" text-anchor="start">3 (error)</text><path d="M80 392H600" class="v-bracket"/><text x="100" y="412" class="v-mono" text-anchor="start">_BOOT_ID</text><text x="300" y="412" class="v-small" text-anchor="start">…</text><path d="M80 431H600" class="v-bracket"/><text x="100" y="451" class="v-mono" text-anchor="start">TIME</text><text x="300" y="451" class="v-small" text-anchor="start">08:15:23</text>
+<defs><marker id="v-diagram-0909-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-panel" height="90" rx="12" width="145" x="20" y="20"></rect><text class="v-label" text-anchor="start" x="34" y="48">Unit</text><text class="v-small" text-anchor="start" x="34" y="72">-u api.service</text><path class="v-wire edge" d="M92 112V145H340V185" marker-end="url(#v-diagram-0909-arrow)"></path><rect class="v-panel" height="90" rx="12" width="145" x="185" y="20"></rect><text class="v-label" text-anchor="start" x="199" y="48">Boot</text><text class="v-small" text-anchor="start" x="199" y="72">-b</text><path class="v-wire edge" d="M257 112V145H340V185" marker-end="url(#v-diagram-0909-arrow)"></path><rect class="v-panel" height="90" rx="12" width="145" x="350" y="20"></rect><text class="v-label" text-anchor="start" x="364" y="48">Time</text><text class="v-small" text-anchor="start" x="364" y="72">--since …</text><path class="v-wire edge" d="M422 112V145H340V185" marker-end="url(#v-diagram-0909-arrow)"></path><rect class="v-panel" height="90" rx="12" width="145" x="515" y="20"></rect><text class="v-label" text-anchor="start" x="529" y="48">Severity</text><text class="v-small" text-anchor="start" x="529" y="72">-p err</text><path class="v-wire edge" d="M587 112V145H340V185" marker-end="url(#v-diagram-0909-arrow)"></path><rect class="v-core" height="314" rx="12" width="520" x="80" y="189"></rect><text class="v-tag" text-anchor="start" x="100" y="224">JOURNAL RECORD</text><path class="v-bracket" d="M80 236H600"></path><text class="v-mono" text-anchor="start" x="100" y="256">MESSAGE</text><text class="v-small" text-anchor="start" x="300" y="256">Failed to bind port</text><path class="v-bracket" d="M80 275H600"></path><text class="v-mono" text-anchor="start" x="100" y="295">_SYSTEMD_UNIT</text><text class="v-small" text-anchor="start" x="300" y="295">api.service</text><path class="v-bracket" d="M80 314H600"></path><text class="v-mono" text-anchor="start" x="100" y="334">_PID</text><text class="v-small" text-anchor="start" x="300" y="334">4321</text><path class="v-bracket" d="M80 353H600"></path><text class="v-mono" text-anchor="start" x="100" y="373">PRIORITY</text><text class="v-small" text-anchor="start" x="300" y="373">3 (error)</text><path class="v-bracket" d="M80 392H600"></path><text class="v-mono" text-anchor="start" x="100" y="412">_BOOT_ID</text><text class="v-small" text-anchor="start" x="300" y="412">…</text><path class="v-bracket" d="M80 431H600"></path><text class="v-mono" text-anchor="start" x="100" y="451">TIME</text><text class="v-small" text-anchor="start" x="300" y="451">08:15:23</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
-
 <figcaption id="diagram-0909-caption">Structured journal entry and common filters</figcaption></figure>
 <h3 id="logging-priority-vs-failure-state">Logging priority vs failure state</h3>
 <p>A journal severity <code>err</code> is a classification of a <strong>message</strong>; a systemd <code>failed</code> state is a classification of a <strong>unit</strong>. One does not guarantee the other. A service might log errors while staying active, or die with sparse logs.</p>
-</section><section class="chapter" aria-labelledby="12-journal-persistence-access-rotation-and-security"><div class="chapter-number">SECTION 12</div><h2 id="12-journal-persistence-access-rotation-and-security">Journal persistence, access, rotation, and security</h2><p>Common storage patterns:</p>
+</section><section aria-labelledby="12-journal-persistence-access-rotation-and-security" class="chapter"><h2 id="12-journal-persistence-access-rotation-and-security">Journal persistence, access, rotation, and security</h2><p>Common storage patterns:</p>
 <ul>
 <li><code>/run/log/journal/</code> — <strong>volatile</strong> journal on runtime storage, commonly lost across reboot.</li>
 <li><code>/var/log/journal/</code> — <strong>persistent</strong> journal when configured/available.</li>
 <li>journald's behavior depends on configuration such as <code>Storage=</code>, the system layout, and runtime conditions; avoid inferring retention from one directory alone.</li>
 </ul>
-<pre><code class="language-bash">journalctl --disk-usage
+<div class="obj-code" data-object="code" data-source="code-10"><p class="obj-label">Journal persistence, access, rotation, and security — example 10</p><pre aria-label="Journal persistence, access, rotation, and security — example 10" tabindex="0"><code class="language-bash">journalctl --disk-usage
 journalctl --list-boots --no-pager
 ls -ld /run/log/journal /var/log/journal 2&gt;/dev/null
-</code></pre>
+</code></pre></div>
 <p>Old logs can disappear because they were never stored persistently, due to retention limits, disk pressure, access restrictions, or rotation. Some distributions provide extra permissions for journal-reading groups. <strong>Do not loosen journal permissions solely for learning</strong>; logs may contain usernames, paths, tokens, and other sensitive information. Retention/cleanup (<code>journalctl --vacuum-*</code>), journald configuration changes, and daemon restarts are administrator operations, not part of this lesson's labs.</p>
 <p>Compare this with conventional text files:</p>
-<pre><code class="language-bash">ls -la /var/log
+<div class="obj-code" data-object="code" data-source="code-11"><p class="obj-label">Journal persistence, access, rotation, and security — example 11</p><pre aria-label="Journal persistence, access, rotation, and security — example 11" tabindex="0"><code class="language-bash">ls -la /var/log
 # Only run if a file exists and is readable:
 tail -n 30 /var/log/syslog
 # Or, on some distributions:
 tail -n 30 /var/log/messages
-</code></pre>
+</code></pre></div>
 <p>A system can use the journal <em>without</em> creating either <code>syslog</code> or <code>messages</code> text files.</p>
-</section><section class="chapter" aria-labelledby="13-diagnosing-boot-delays-and-failed-services"><div class="chapter-number">SECTION 13</div><h2 id="13-diagnosing-boot-delays-and-failed-services">Diagnosing boot delays and failed services</h2><p>Start from <strong>symptom → stage → evidence</strong> rather than guessing commands.</p>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+</section><section aria-labelledby="13-diagnosing-boot-delays-and-failed-services" class="chapter"><h2 id="13-diagnosing-boot-delays-and-failed-services">Diagnosing boot delays and failed services</h2><p>Start from <strong>symptom → stage → evidence</strong> rather than guessing commands.</p>
+<div aria-label="Diagnosing boot delays and failed services — Symptom / First investigation / Likely areas" class="table-scroll obj-table" data-object="comparison" data-source="table-11" role="region" tabindex="0"><table><caption>Diagnosing boot delays and failed services — Symptom / First investigation / Likely areas</caption>
 <thead>
 <tr>
-<th>Symptom</th>
-<th>First investigation</th>
-<th>Likely areas</th>
+<th scope="col">Symptom</th>
+<th scope="col">First investigation</th>
+<th scope="col">Likely areas</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Machine never reaches bootloader</td>
+<th scope="row">Machine never reaches bootloader</th>
 <td>Firmware/console/UEFI state</td>
 <td>Hardware or boot entry</td>
 </tr>
 <tr>
-<td>Kernel cannot find root FS</td>
+<th scope="row">Kernel cannot find root FS</th>
 <td>Console output, kernel cmdline, initramfs</td>
 <td>Disk, UUID, drivers, encryption</td>
 </tr>
 <tr>
-<td>Login appears late</td>
+<th scope="row">Login appears late</th>
 <td><code>systemd-analyze time</code>, <code>critical-chain</code></td>
 <td>Boot dependencies and slow units</td>
 </tr>
 <tr>
-<td>Service <code>failed</code></td>
+<th scope="row">Service <code>failed</code></th>
 <td><code>systemctl status UNIT</code>, journal</td>
 <td>Exit code, bad config, permission, missing dependency</td>
 </tr>
 <tr>
-<td>Service is running, port closed</td>
+<th scope="row">Service is running, port closed</th>
 <td><code>ss -ltnp</code>, app logs, bind address</td>
 <td>App startup, listen config, firewall</td>
 </tr>
 <tr>
-<td>Service starts, then repeatedly dies</td>
+<th scope="row">Service starts, then repeatedly dies</th>
 <td><code>systemctl show</code> and journal</td>
 <td>Crash/restart loop, OOM, rate limiting</td>
 </tr>
 <tr>
-<td>No previous boot logs</td>
+<th scope="row">No previous boot logs</th>
 <td><code>journalctl --list-boots</code></td>
 <td>Volatile journal, access, retention</td>
 </tr>
 </tbody>
 </table></div>
 <p>Commands to examine startup on a systemd <strong>host</strong>:</p>
-<pre><code class="language-bash">systemd-analyze time
+<div class="obj-code" data-object="code" data-source="code-12"><p class="obj-label">Diagnosing boot delays and failed services — example 12</p><pre aria-label="Diagnosing boot delays and failed services — example 12" tabindex="0"><code class="language-bash">systemd-analyze time
 systemd-analyze blame | head -n 20
 systemd-analyze critical-chain
 systemctl --failed --no-pager
-</code></pre>
+</code></pre></div>
 <p><code>blame</code> shows per-unit startup durations, but <strong>the longest individual unit is not necessarily the cause of the longest boot delay</strong>: dependencies, parallelism, and waiting all matter. <code>critical-chain</code> shows one timing/order view, not a complete performance profile.</p>
 <h3 id="a-disciplined-service-investigation">A disciplined service investigation</h3>
 <ol>
@@ -735,13 +728,13 @@ systemctl --failed --no-pager
 <li><strong>Check externally</strong>: endpoint connectivity, <code>ss</code>, disk space, permissions, application-specific health.</li>
 <li><strong>Change only after diagnosis</strong>; preserve evidence before restarting, as restarts can hide timing/race problems.</li>
 </ol>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0910-caption">
-<strong class="diagram-title">Triage by observed symptom</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0910-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 670" width="680" height="670" role="img" aria-labelledby="v-diagram-0910-title v-diagram-0910-desc">
+<figure aria-labelledby="diagram-0910-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-10">
+<strong class="diagram-title obj-label">Triage by observed symptom</strong>
+<div aria-labelledby="diagram-0910-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0910-title v-diagram-0910-desc" class="vector-diagram obj-svg" height="670" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 670" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0910-title">Triage by observed symptom</title><desc id="v-diagram-0910-desc">Triage by observed symptom What failed? Inspect No usable system: boot never completes Firmware → kernel → root Unit inactive / failed status + journal -u Requests fail: unit active, app unhealthy ss + application-specific check Slow login / startup time + critical-chain Preserve timestamps and logs; check configuration and dependencies for every branch. A practical troubleshooting decision tree</desc>
-<defs><marker id="v-diagram-0910-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<path d="M340 20 460 70 340 120 220 70Z" class="v-decision"/><text x="340" y="60" class="v-small" text-anchor="middle">What failed?</text><path d="M340 122V154H170M340 154H510" class="v-bracket"/><rect x="20" y="185" width="310" height="115" rx="12" class="v-panel"/><text x="34" y="213" class="v-label" text-anchor="start">Boot never completes</text><text x="34" y="237" class="v-small" text-anchor="start">No usable system.</text><text x="34" y="258" class="v-small" text-anchor="start">Firmware → kernel → root.</text><rect x="350" y="185" width="310" height="115" rx="12" class="v-panel"/><text x="364" y="213" class="v-label" text-anchor="start">Unit inactive / failed</text><text x="364" y="237" class="v-small" text-anchor="start">Unit failed.</text><text x="364" y="258" class="v-small" text-anchor="start">status + journal -u.</text><rect x="20" y="355" width="310" height="115" rx="12" class="v-panel"/><text x="34" y="383" class="v-label" text-anchor="start">Unit active, app unhealthy</text><text x="34" y="407" class="v-small" text-anchor="start">Requests fail.</text><text x="34" y="428" class="v-small" text-anchor="start">ss + app-specific check.</text><rect x="350" y="355" width="310" height="115" rx="12" class="v-panel"/><text x="364" y="383" class="v-label" text-anchor="start">Slow startup</text><text x="364" y="407" class="v-small" text-anchor="start">Slow login.</text><text x="364" y="428" class="v-small" text-anchor="start">time + critical-chain.</text><path d="M170 154V181" class="v-wire " marker-end="url(#v-diagram-0910-arrow)"/><path d="M510 154V181" class="v-wire " marker-end="url(#v-diagram-0910-arrow)"/><path d="M340 154V515H170M340 515H510" class="v-boundary"/><rect x="115" y="555" width="450" height="90" rx="12" class="v-core"/><text x="129" y="583" class="v-label" text-anchor="start">Preserve evidence</text><text x="129" y="607" class="v-small" text-anchor="start">Timestamps / logs · configuration · dependencies.</text><path d="M340 522V551" class="v-wire " marker-end="url(#v-diagram-0910-arrow)"/>
+<defs><marker id="v-diagram-0910-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<path class="v-decision" d="M340 20 460 70 340 120 220 70Z"></path><text class="v-small" text-anchor="middle" x="340" y="60">What failed?</text><path class="v-bracket" d="M340 122V154H170M340 154H510"></path><rect class="v-panel" height="115" rx="12" width="310" x="20" y="185"></rect><text class="v-label" text-anchor="start" x="34" y="213">Boot never completes</text><text class="v-small" text-anchor="start" x="34" y="237">No usable system.</text><text class="v-small" text-anchor="start" x="34" y="258">Firmware → kernel → root.</text><rect class="v-panel" height="115" rx="12" width="310" x="350" y="185"></rect><text class="v-label" text-anchor="start" x="364" y="213">Unit inactive / failed</text><text class="v-small" text-anchor="start" x="364" y="237">Unit failed.</text><text class="v-small" text-anchor="start" x="364" y="258">status + journal -u.</text><rect class="v-panel" height="115" rx="12" width="310" x="20" y="355"></rect><text class="v-label" text-anchor="start" x="34" y="383">Unit active, app unhealthy</text><text class="v-small" text-anchor="start" x="34" y="407">Requests fail.</text><text class="v-small" text-anchor="start" x="34" y="428">ss + app-specific check.</text><rect class="v-panel" height="115" rx="12" width="310" x="350" y="355"></rect><text class="v-label" text-anchor="start" x="364" y="383">Slow startup</text><text class="v-small" text-anchor="start" x="364" y="407">Slow login.</text><text class="v-small" text-anchor="start" x="364" y="428">time + critical-chain.</text><path class="v-wire edge" d="M170 154V181" marker-end="url(#v-diagram-0910-arrow)"></path><path class="v-wire edge" d="M510 154V181" marker-end="url(#v-diagram-0910-arrow)"></path><path class="v-boundary" d="M340 154V515H170M340 515H510"></path><rect class="v-core" height="90" rx="12" width="450" x="115" y="555"></rect><text class="v-label" text-anchor="start" x="129" y="583">Preserve evidence</text><text class="v-small" text-anchor="start" x="129" y="607">Timestamps / logs · configuration · dependencies.</text><path class="v-wire edge" d="M340 522V551" marker-end="url(#v-diagram-0910-arrow)"></path>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">Preserve timestamps and logs; check configuration and dependencies for every branch.</p>
@@ -755,86 +748,86 @@ systemctl --failed --no-pager
 </ol>
 <p>On systemd hosts, <a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.special.html"><code>rescue.target</code> and <code>emergency.target</code></a> provide restricted recovery environments. Emergency mode starts fewer services and may leave root read-only. On older SysV systems, runlevels selected sets of startup or shutdown scripts, often via <code>/etc/rcN.d/</code> links to <code>/etc/init.d/</code>; the meaning of runlevel numbers could vary by distro. Don’t use runlevels as a troubleshooting model for units on a native systemd host.</p>
 <p><strong>Check:</strong> If only the new kernel fails, why try the previous boot entry before reinstalling GRUB? What would you check if the console instead shows a missing filesystem UUID?</p>
-</section><section class="chapter" aria-labelledby="14-practical-labs--read-only-by-default"><div class="chapter-number">SECTION 14</div><h2 id="14-practical-labs--read-only-by-default">Practical labs — read-only by default</h2><p><strong>Environment:</strong> Bash on a Linux machine, preferably systemd as PID 1. Run commands as an ordinary user. If systemd is unavailable (common in containers/WSL environments), complete Labs 1–2, 10, and 13–14, and use the command examples conceptually for the others. Record access failures rather than using <code>sudo</code> to bypass them. Unit names differ across distros; replace placeholders.</p>
+</section><section aria-labelledby="14-practical-labs--read-only-by-default" class="chapter"><h2 id="14-practical-labs--read-only-by-default">Practical labs — read-only by default</h2><p><strong>Environment:</strong> Bash on a Linux machine, preferably systemd as PID 1. Run commands as an ordinary user. If systemd is unavailable (common in containers/WSL environments), complete Labs 1–2, 10, and 13–14, and use the command examples conceptually for the others. Record access failures rather than using <code>sudo</code> to bypass them. Unit names differ across distros; replace placeholders.</p>
 <h3 id="lab-1--identify-the-booted-system">Lab 1 — Identify the booted system</h3>
-<pre><code class="language-bash">cat /etc/os-release
+<div class="obj-code" data-object="code" data-source="code-13"><p class="obj-label">Lab 1 — Identify the booted system — example 13</p><pre aria-label="Lab 1 — Identify the booted system — example 13" tabindex="0"><code class="language-bash">cat /etc/os-release
 uname -r
 ps -p 1 -o pid,ppid,stat,comm,args
 cat /proc/cmdline
-</code></pre>
+</code></pre></div>
 <p><strong>Explain:</strong> Which line identifies the distribution? The running kernel? PID 1? What are kernel arguments used for?</p>
 <h3 id="lab-2--find-the-root-filesystem">Lab 2 — Find the root filesystem</h3>
-<pre><code class="language-bash">findmnt -T /
+<div class="obj-code" data-object="code" data-source="code-14"><p class="obj-label">Lab 2 — Find the root filesystem — example 14</p><pre aria-label="Lab 2 — Find the root filesystem — example 14" tabindex="0"><code class="language-bash">findmnt -T /
 findmnt -T /boot
 ls -ld /boot /boot/efi /efi 2&gt;/dev/null
-</code></pre>
+</code></pre></div>
 <p><strong>Explain:</strong> Are <code>/</code> and <code>/boot</code> on the same filesystem? Is an ESP mount visible? Why is your answer installation-specific?</p>
 <h3 id="lab-3--identify-the-boot-target-systemd-host">Lab 3 — Identify the boot target (systemd host)</h3>
-<pre><code class="language-bash">systemctl get-default
+<div class="obj-code" data-object="code" data-source="code-15"><p class="obj-label">Lab 3 — Identify the boot target (systemd host) — example 15</p><pre aria-label="Lab 3 — Identify the boot target (systemd host) — example 15" tabindex="0"><code class="language-bash">systemctl get-default
 systemctl list-units --type=target --state=active --no-pager
-</code></pre>
+</code></pre></div>
 <p><strong>Explain:</strong> Is the default target graphical or non-graphical? Does “target reached” prove every app is healthy?</p>
 <h3 id="lab-4--discover-services-and-distinguish-state">Lab 4 — Discover services and distinguish state</h3>
-<pre><code class="language-bash">systemctl list-units --type=service --state=running --no-pager
+<div class="obj-code" data-object="code" data-source="code-16"><p class="obj-label">Lab 4 — Discover services and distinguish state — example 16</p><pre aria-label="Lab 4 — Discover services and distinguish state — example 16" tabindex="0"><code class="language-bash">systemctl list-units --type=service --state=running --no-pager
 systemctl list-unit-files --type=service --no-pager
-</code></pre>
+</code></pre></div>
 <p>Choose a unit from the first list and record its full name:</p>
-<pre><code class="language-bash">unit='replace-with-real.service'
-systemctl status &quot;$unit&quot; --no-pager
-systemctl is-active &quot;$unit&quot;
-systemctl is-enabled &quot;$unit&quot;
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-17"><p class="obj-label">Lab 4 — Discover services and distinguish state — example 17</p><pre aria-label="Lab 4 — Discover services and distinguish state — example 17" tabindex="0"><code class="language-bash">unit='replace-with-real.service'
+systemctl status "$unit" --no-pager
+systemctl is-active "$unit"
+systemctl is-enabled "$unit"
+</code></pre></div>
 <p><strong>Explain:</strong> Which queries answer “running now” vs “enabled for activation”? What do <code>static</code> and <code>masked</code> mean?</p>
 <h3 id="lab-5--inspect-a-services-definition">Lab 5 — Inspect a service's definition</h3>
-<pre><code class="language-bash">systemctl cat &quot;$unit&quot;
-systemctl show &quot;$unit&quot; -p FragmentPath -p DropInPaths -p ExecStart -p User -p Restart
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-18"><p class="obj-label">Lab 5 — Inspect a service's definition — example 18</p><pre aria-label="Lab 5 — Inspect a service's definition — example 18" tabindex="0"><code class="language-bash">systemctl cat "$unit"
+systemctl show "$unit" -p FragmentPath -p DropInPaths -p ExecStart -p User -p Restart
+</code></pre></div>
 <p><strong>Find:</strong> Where did its unit file come from? Does it use drop-ins? Which account launches the process? Does it have a restart policy?</p>
 <h3 id="lab-6--map-dependencies">Lab 6 — Map dependencies</h3>
-<pre><code class="language-bash">systemctl list-dependencies &quot;$unit&quot; --no-pager
-systemctl show &quot;$unit&quot; -p Wants -p Requires -p After
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-19"><p class="obj-label">Lab 6 — Map dependencies — example 19</p><pre aria-label="Lab 6 — Map dependencies — example 19" tabindex="0"><code class="language-bash">systemctl list-dependencies "$unit" --no-pager
+systemctl show "$unit" -p Wants -p Requires -p After
+</code></pre></div>
 <p><strong>Explain:</strong> Why is <code>After=</code> alone insufficient to start another service? Which relationships are requirements and which are ordering constraints?</p>
 <h3 id="lab-7--view-recent-system-events">Lab 7 — View recent system events</h3>
-<pre><code class="language-bash">journalctl -b -n 20 --no-pager
-journalctl -b -u &quot;$unit&quot; -n 20 --no-pager
+<div class="obj-code" data-object="code" data-source="code-20"><p class="obj-label">Lab 7 — View recent system events — example 20</p><pre aria-label="Lab 7 — View recent system events — example 20" tabindex="0"><code class="language-bash">journalctl -b -n 20 --no-pager
+journalctl -b -u "$unit" -n 20 --no-pager
 journalctl -k -b -n 20 --no-pager
-</code></pre>
+</code></pre></div>
 <p><strong>Record:</strong> One timestamp, source, and message from each available category. If denied or empty, record that and continue.</p>
 <h3 id="lab-8--filter-journal-severity-and-dates">Lab 8 — Filter journal severity and dates</h3>
-<pre><code class="language-bash">journalctl -b -p warning -n 20 --no-pager
+<div class="obj-code" data-object="code" data-source="code-21"><p class="obj-label">Lab 8 — Filter journal severity and dates — example 21</p><pre aria-label="Lab 8 — Filter journal severity and dates — example 21" tabindex="0"><code class="language-bash">journalctl -b -p warning -n 20 --no-pager
 journalctl -b --since '1 hour ago' -n 20 --no-pager
 journalctl -b -n 1 -o verbose --no-pager
-</code></pre>
+</code></pre></div>
 <p><strong>Find:</strong> <code>MESSAGE</code>, <code>_PID</code>, <code>_SYSTEMD_UNIT</code>, <code>_BOOT_ID</code>, or <code>PRIORITY</code> when available. Why can some fields be absent?</p>
 <h3 id="lab-9--compare-boot-sessions-and-retention">Lab 9 — Compare boot sessions and retention</h3>
-<pre><code class="language-bash">journalctl --list-boots --no-pager
+<div class="obj-code" data-object="code" data-source="code-22"><p class="obj-label">Lab 9 — Compare boot sessions and retention — example 22</p><pre aria-label="Lab 9 — Compare boot sessions and retention — example 22" tabindex="0"><code class="language-bash">journalctl --list-boots --no-pager
 journalctl --disk-usage
 ls -ld /run/log/journal /var/log/journal 2&gt;/dev/null
-</code></pre>
+</code></pre></div>
 <p><strong>Explain:</strong> Do you have previous boot records? If not, list at least three plausible causes without asserting which one is true.</p>
 <h3 id="lab-10--inspect-ordinary-log-files">Lab 10 — Inspect ordinary log files</h3>
-<pre><code class="language-bash">ls -la /var/log
+<div class="obj-code" data-object="code" data-source="code-23"><p class="obj-label">Lab 10 — Inspect ordinary log files — example 23</p><pre aria-label="Lab 10 — Inspect ordinary log files — example 23" tabindex="0"><code class="language-bash">ls -la /var/log
 # Run ONE of these only if present and readable:
 tail -n 20 /var/log/syslog
 tail -n 20 /var/log/messages
-</code></pre>
+</code></pre></div>
 <p><strong>Explain:</strong> Why might neither file exist? What distinguishes journal filtering from following a text file?</p>
 <h3 id="lab-11--examine-boot-timing-systemd-host">Lab 11 — Examine boot timing (systemd host)</h3>
-<pre><code class="language-bash">systemd-analyze time
+<div class="obj-code" data-object="code" data-source="code-24"><p class="obj-label">Lab 11 — Examine boot timing (systemd host) — example 24</p><pre aria-label="Lab 11 — Examine boot timing (systemd host) — example 24" tabindex="0"><code class="language-bash">systemd-analyze time
 systemd-analyze blame | head -n 15
 systemd-analyze critical-chain
-</code></pre>
+</code></pre></div>
 <p><strong>Explain:</strong> Which steps contribute to startup time? Why is “top of blame list” not automatically the root cause of a slow login?</p>
 <h3 id="lab-12--investigate-unit-failures-without-modifying-them">Lab 12 — Investigate unit failures without modifying them</h3>
-<pre><code class="language-bash">systemctl --failed --no-pager
+<div class="obj-code" data-object="code" data-source="code-25"><p class="obj-label">Lab 12 — Investigate unit failures without modifying them — example 25</p><pre aria-label="Lab 12 — Investigate unit failures without modifying them — example 25" tabindex="0"><code class="language-bash">systemctl --failed --no-pager
 systemctl list-units --type=service --all --no-pager
-</code></pre>
+</code></pre></div>
 <p>If a failure exists and you are allowed to view it, inspect <code>status</code>, <code>show -p Result</code>, and <code>journalctl -u</code>. <strong>Do not restart</strong> it. If none exists, explain what you would do if a service were failing.</p>
 <h3 id="lab-13--read-and-validate-an-example-unit-no-installation">Lab 13 — Read and validate an example unit (no installation)</h3>
 <p>Use a workspace <strong>in your home directory</strong>, rather than editing <code>/etc/systemd</code>:</p>
-<pre><code class="language-bash">mkdir -p &quot;$HOME/linux-boot-lesson&quot;
-cat &gt; &quot;$HOME/linux-boot-lesson/demo.service&quot; &lt;&lt;'UNIT'
+<div class="obj-code" data-object="code" data-source="code-26"><p class="obj-label">Lab 13 — Read and validate an example unit (no installation) — example 26</p><pre aria-label="Lab 13 — Read and validate an example unit (no installation) — example 26" tabindex="0"><code class="language-bash">mkdir -p "$HOME/linux-boot-lesson"
+cat &gt; "$HOME/linux-boot-lesson/demo.service" &lt;&lt;'UNIT'
 [Unit]
 Description=Teaching example, not installed
 [Service]
@@ -843,15 +836,15 @@ ExecStart=/usr/bin/true
 [Install]
 WantedBy=multi-user.target
 UNIT
-cat &quot;$HOME/linux-boot-lesson/demo.service&quot;
+cat "$HOME/linux-boot-lesson/demo.service"
 # Optional, if installed; only parses/checks the file:
-systemd-analyze verify &quot;$HOME/linux-boot-lesson/demo.service&quot;
-</code></pre>
+systemd-analyze verify "$HOME/linux-boot-lesson/demo.service"
+</code></pre></div>
 <p><strong>Explain:</strong> Which section determines process execution? Which describes enablement? The example does <strong>not</strong> run a service or modify PID 1. A verification warning can depend on systemd version or installed executable paths.</p>
 <h3 id="lab-14--diagnose-scenarios-on-paper">Lab 14 — Diagnose scenarios on paper</h3>
 <p>For each case, write <strong>three commands</strong> and your working hypothesis before reading the answers:</p>
 <p>A. “Service enabled, but not running.”  B. “Service running, but HTTP requests fail.”  C. “Journal has no previous-boot messages.”  D. “App unit changed on disk, but behavior is unchanged.”  E. “Boot feels slow; one unit appears at the top of <code>blame</code>.”</p>
-</section><section class="chapter" aria-labelledby="15-self-check-and-answers"><div class="chapter-number">SECTION 15</div><h2 id="15-self-check-and-answers">Self-check and answers</h2><ol>
+</section><section aria-labelledby="15-self-check-and-answers" class="chapter"><h2 id="15-self-check-and-answers">Self-check and answers</h2><ol>
 <li><strong>Who is PID 1?</strong> The system's initial userspace process; often systemd on conventional hosts, not necessarily in containers.</li>
 <li><strong>Bootloader vs initramfs?</strong> Bootloader selects/loads a kernel; initramfs is early userspace helping mount the real root.</li>
 <li><strong>Why is root filesystem special?</strong> The runtime directory hierarchy is mounted there; early userspace may need to prepare it.</li>
@@ -874,121 +867,121 @@ systemd-analyze verify &quot;$HOME/linux-boot-lesson/demo.service&quot;
 <li><strong>Why may a container lack useful <code>systemctl</code>?</strong> It may not be booted with systemd as PID 1 or lack a system manager/bus.</li>
 </ol>
 <p><strong>Scenario suggestions (Lab 14):</strong> A: <code>is-active</code>, <code>is-enabled</code>, <code>status</code>; it may simply not have been activated. B: <code>ss -ltn</code>, <code>status</code>, <code>journalctl -u</code>; check listening ports/health. C: <code>--list-boots</code>, <code>--disk-usage</code>, inspect journal dirs; consider volatile logging/retention. D: <code>systemctl cat</code>, <code>show -p DropInPaths</code>, and (admin change only) <code>daemon-reload</code>; reloading unit definitions does not necessarily restart the program. E: <code>systemd-analyze time</code>, <code>critical-chain</code>, and per-unit logs; investigate dependency critical path, not duration rank alone.</p>
-</section><section class="chapter" aria-labelledby="16-quick-command-reference"><div class="chapter-number">SECTION 16</div><h2 id="16-quick-command-reference">Quick command reference</h2><div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+</section><section aria-labelledby="16-quick-command-reference" class="chapter"><h2 id="16-quick-command-reference">Quick command reference</h2><div aria-label="Quick command reference — Task / Command" class="table-scroll obj-table" data-object="comparison" data-source="table-12" role="region" tabindex="0"><table><caption>Quick command reference — Task / Command</caption>
 <thead>
 <tr>
-<th>Task</th>
-<th>Command</th>
+<th scope="col">Task</th>
+<th scope="col">Command</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>PID 1</td>
+<th scope="row">PID 1</th>
 <td><code>ps -p 1 -o pid,comm,args</code></td>
 </tr>
 <tr>
-<td>Kernel parameters</td>
+<th scope="row">Kernel parameters</th>
 <td><code>cat /proc/cmdline</code></td>
 </tr>
 <tr>
-<td>Root mount</td>
+<th scope="row">Root mount</th>
 <td><code>findmnt -T /</code></td>
 </tr>
 <tr>
-<td>Default target</td>
+<th scope="row">Default target</th>
 <td><code>systemctl get-default</code></td>
 </tr>
 <tr>
-<td>Running services</td>
+<th scope="row">Running services</th>
 <td><code>systemctl list-units --type=service --state=running</code></td>
 </tr>
 <tr>
-<td>Installed unit files</td>
+<th scope="row">Installed unit files</th>
 <td><code>systemctl list-unit-files --type=service</code></td>
 </tr>
 <tr>
-<td>Failed units</td>
+<th scope="row">Failed units</th>
 <td><code>systemctl --failed</code></td>
 </tr>
 <tr>
-<td>Unit overview</td>
+<th scope="row">Unit overview</th>
 <td><code>systemctl status UNIT</code></td>
 </tr>
 <tr>
-<td>Unit active state</td>
+<th scope="row">Unit active state</th>
 <td><code>systemctl is-active UNIT</code></td>
 </tr>
 <tr>
-<td>Unit enablement</td>
+<th scope="row">Unit enablement</th>
 <td><code>systemctl is-enabled UNIT</code></td>
 </tr>
 <tr>
-<td>Effective unit contents</td>
+<th scope="row">Effective unit contents</th>
 <td><code>systemctl cat UNIT</code></td>
 </tr>
 <tr>
-<td>Unit properties</td>
+<th scope="row">Unit properties</th>
 <td><code>systemctl show UNIT -p ActiveState -p Result</code></td>
 </tr>
 <tr>
-<td>Unit dependencies</td>
+<th scope="row">Unit dependencies</th>
 <td><code>systemctl list-dependencies UNIT</code></td>
 </tr>
 <tr>
-<td>Current boot journal</td>
+<th scope="row">Current boot journal</th>
 <td><code>journalctl -b</code></td>
 </tr>
 <tr>
-<td>Logs for unit</td>
+<th scope="row">Logs for unit</th>
 <td><code>journalctl -u UNIT -b</code></td>
 </tr>
 <tr>
-<td>Kernel messages</td>
+<th scope="row">Kernel messages</th>
 <td><code>journalctl -k -b</code></td>
 </tr>
 <tr>
-<td>Previous boot</td>
+<th scope="row">Previous boot</th>
 <td><code>journalctl -b -1</code></td>
 </tr>
 <tr>
-<td>Recent warnings</td>
+<th scope="row">Recent warnings</th>
 <td><code>journalctl -b -p warning -n 50</code></td>
 </tr>
 <tr>
-<td>Timestamp filter</td>
+<th scope="row">Timestamp filter</th>
 <td><code>journalctl --since '1 hour ago'</code></td>
 </tr>
 <tr>
-<td>Follow logs</td>
+<th scope="row">Follow logs</th>
 <td><code>journalctl -f -u UNIT</code></td>
 </tr>
 <tr>
-<td>Structured fields</td>
+<th scope="row">Structured fields</th>
 <td><code>journalctl -o verbose -n 1</code></td>
 </tr>
 <tr>
-<td>Journal storage</td>
+<th scope="row">Journal storage</th>
 <td><code>journalctl --disk-usage</code></td>
 </tr>
 <tr>
-<td>Timers and sockets</td>
+<th scope="row">Timers and sockets</th>
 <td><code>systemctl list-timers --all</code>; <code>systemctl list-sockets --all</code></td>
 </tr>
 <tr>
-<td>Boot timing</td>
+<th scope="row">Boot timing</th>
 <td><code>systemd-analyze time</code>; <code>systemd-analyze critical-chain</code></td>
 </tr>
 <tr>
-<td>Text log tail</td>
+<th scope="row">Text log tail</th>
 <td><code>tail -n 50 FILE</code></td>
 </tr>
 <tr>
-<td>Listener check</td>
+<th scope="row">Listener check</th>
 <td><code>ss -ltn</code></td>
 </tr>
 </tbody>
 </table></div>
-</section><section class="chapter" aria-labelledby="17-further-reading-and-connection-to-other-lessons"><div class="chapter-number">SECTION 17</div><h2 id="17-further-reading-and-connection-to-other-lessons">Further reading and connection to other lessons</h2><ul>
+</section><section aria-labelledby="17-further-reading-and-connection-to-other-lessons" class="chapter"><h2 id="17-further-reading-and-connection-to-other-lessons">Further reading and connection to other lessons</h2><ul>
 <li><a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.html">systemd overview (official manual)</a></li>
 <li><a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html">systemd.unit — dependencies and unit files</a></li>
 <li><a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html">systemd.service — service types and execution</a></li>

@@ -1,148 +1,119 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="A system-wide snapshot says where to look. Use a process view or a short series of samples to see whether the problem persists.">
-<meta name="theme-color" content="#f7f5ef">
-<title>Get a live system overview — Linux fieldnotes</title>
-<script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/lesson.css">
-<script src="../../assets/lesson.js" defer></script>
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout">
-<aside>
-<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
-<nav id="lesson-menu" aria-label="On this page"><ol>
-<li><a href="#top"><span>01</span>top</a></li>
-<li><a href="#htop"><span>02</span>htop</a></li>
-<li><a href="#btop"><span>03</span>btop</a></li>
-<li><a href="#ps"><span>04</span>ps</a></li>
-<li><a href="#free"><span>05</span>free</a></li>
-<li><a href="#vmstat"><span>06</span>vmstat</a></li>
-<li><a href="#uptime"><span>07</span>uptime</a></li>
-</ol></nav>
-</aside>
-<main id="main">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A system-wide snapshot says where to look. Use a process view or a short series of samples to see whether the problem persists."><meta name="theme-color" content="#f7f5ef"><title>Get a live system overview — Linux fieldnotes</title><script src="../../assets/theme.js"></script><link rel="stylesheet" href="../../assets/design-system.css"><link rel="stylesheet" href="../../assets/objects.css"><script src="../../assets/design-system.js" defer></script><script src="../../assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#top"><span>01</span>top</a></li><li><a href="#htop"><span>02</span>htop</a></li><li><a href="#btop"><span>03</span>btop</a></li><li><a href="#ps"><span>04</span>ps</a></li><li><a href="#free"><span>05</span>free</a></li><li><a href="#vmstat"><span>06</span>vmstat</a></li><li><a href="#uptime"><span>07</span>uptime</a></li></ol></nav></aside><main id="main">
 <header class="hero">
 <p class="eyebrow">System monitoring and performance</p>
 <h1>Get a live system overview</h1>
 <p class="lede">A system-wide snapshot says where to look. Use a process view or a short series of samples to see whether the problem persists.</p>
 </header>
 <p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
-<section class="chapter" aria-labelledby="top">
+<section aria-labelledby="top" class="chapter">
 <h2 id="top"><code>top</code></h2>
-<p><strong>Monitor processes and system activity</strong></p>
-<pre tabindex="0"><code class="language-bash">top -b -n 1 -p "$$"
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label"><strong>Monitor processes and system activity</strong></p><pre aria-label="Monitor processes and system activity" tabindex="0"><code class="language-bash">top -b -n 1 -p "$$"
+</code></pre></div>
 <p>Takes one batch snapshot including the current shell. Use plain <code>top</code> for the live view, <code>P</code> to sort by CPU or <code>M</code> by memory, and <code>q</code> to quit.</p>
-<h3>More examples</h3>
-<ol>
-<li>Capture two samples half a second apart<br><code>top -b -d 0.5 -n 2</code></li>
-<li>Watch threads of the current shell separately<br><code>top -H -p "$$"</code></li>
-<li>Rank a snapshot by resident memory<br><code>top -b -n 1 -o RES</code></li>
-<li>Restrict display to your effective user<br><code>top -b -n 1 -u "$(id -u)"</code></li>
-<li>Include full command lines in a batch snapshot<br><code>top -b -c -n 1</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-1"><summary>More examples — top</summary><ol>
+<li>Capture two samples half a second apart<br/><code>top -b -d 0.5 -n 2</code></li>
+<li>Watch threads of the current shell separately<br/><code>top -H -p "$$"</code></li>
+<li>Rank a snapshot by resident memory<br/><code>top -b -n 1 -o RES</code></li>
+<li>Restrict display to your effective user<br/><code>top -b -n 1 -u "$(id -u)"</code></li>
+<li>Include full command lines in a batch snapshot<br/><code>top -b -c -n 1</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="htop">
+<section aria-labelledby="htop" class="chapter">
 <h2 id="htop"><code>htop</code></h2>
-<p><strong>Explore processes interactively</strong></p>
-<pre tabindex="0"><code class="language-bash">htop
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-2"><p class="obj-label"><strong>Explore processes interactively</strong></p><pre aria-label="Explore processes interactively" tabindex="0"><code class="language-bash">htop
+</code></pre></div>
 <p>Press F5 to switch to a process tree, then look for the parent of your shell. Press F10 or <code>q</code> to quit. The interactive menus can send signals; use the display controls for this exercise.</p>
-<h3>More examples</h3>
-<ol>
-<li>Restrict the display to processes owned by your user<br><code>htop -u "$(id -un)"</code></li>
-<li>Show only the current shell PID<br><code>htop -p "$$"</code></li>
-<li>Display parent and child relationships as a tree<br><code>htop -t</code></li>
-<li>Change the update interval to two seconds (tenths of a second)<br><code>htop -d 20</code></li>
-<li>Start sorted by resident memory<br><code>htop -s M_RESIDENT</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-2"><summary>More examples — htop</summary><ol>
+<li>Restrict the display to processes owned by your user<br/><code>htop -u "$(id -un)"</code></li>
+<li>Show only the current shell PID<br/><code>htop -p "$$"</code></li>
+<li>Display parent and child relationships as a tree<br/><code>htop -t</code></li>
+<li>Change the update interval to two seconds (tenths of a second)<br/><code>htop -d 20</code></li>
+<li>Start sorted by resident memory<br/><code>htop -s M_RESIDENT</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="btop">
+<section aria-labelledby="btop" class="chapter">
 <h2 id="btop"><code>btop</code></h2>
-<p><strong>Visualize live system resources</strong></p>
-<pre tabindex="0"><code class="language-bash">btop
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-3"><p class="obj-label"><strong>Visualize live system resources</strong></p><pre aria-label="Visualize live system resources" tabindex="0"><code class="language-bash">btop
+</code></pre></div>
 <p>Compare CPU activity and memory with the process panel. This is a live display, not a historical record. Press <code>q</code> to quit.</p>
 <p><a href="https://github.com/aristocratos/btop">Upstream reference</a></p>
-<h3>More examples</h3>
-<ol>
-<li>Set a two-second sampling interval (recent releases); press q to exit<br><code>btop --update 2000</code></li>
-<li>Use the low-color mode in a limited terminal<br><code>btop --low-color</code></li>
-<li>Override UTF-8 locale detection when your terminal supports it<br><code>btop --force-utf</code></li>
-<li>Use the plain TTY drawing mode<br><code>btop -t</code></li>
-<li>Use a different layout preset to focus on fewer panels<br><code>btop --preset 1</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-3"><summary>More examples — btop</summary><ol>
+<li>Set a two-second sampling interval (recent releases); press q to exit<br/><code>btop --update 2000</code></li>
+<li>Use the low-color mode in a limited terminal<br/><code>btop --low-color</code></li>
+<li>Override UTF-8 locale detection when your terminal supports it<br/><code>btop --force-utf</code></li>
+<li>Use the plain TTY drawing mode<br/><code>btop -t</code></li>
+<li>Use a different layout preset to focus on fewer panels<br/><code>btop --preset 1</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="ps">
+<section aria-labelledby="ps" class="chapter">
 <h2 id="ps"><code>ps</code></h2>
-<p><strong>Inspect a process snapshot</strong></p>
-<pre tabindex="0"><code class="language-bash">ps -p "$$" -o pid,ppid,stat,etime,comm
-</code></pre>
-<p>Shows the shell&#x27;s ID, parent, state, elapsed time, and command name. Unlike top, ps takes a snapshot and exits.</p>
-<h3>More examples</h3>
-<ol>
-<li>Show the current shell’s UID and resource use<br><code>ps -p "$$" -o user,pid,%cpu,%mem,args</code></li>
-<li>Create a short-lived child and list processes by parent PID<br><code>(sleep 1 &amp; child=$!; ps --ppid "$BASHPID" -o pid,stat,args; wait "$child")</code></li>
-<li>Sort all visible processes by resident memory<br><code>ps -eo pid,rss,comm --sort=-rss</code></li>
-<li>Display one row per thread for this shell<br><code>ps -L -p "$$" -o pid,tid,stat,comm</code></li>
-<li>Print only the PID value with no column heading<br><code>ps -p "$$" -o pid=</code></li>
-</ol>
+
+<div class="obj-code" data-object="code" data-source="code-4"><p class="obj-label"><strong>Inspect a process snapshot</strong></p><pre aria-label="Inspect a process snapshot" tabindex="0"><code class="language-bash">ps -p "$$" -o pid,ppid,stat,etime,comm
+</code></pre></div>
+<p>Shows the shell's ID, parent, state, elapsed time, and command name. Unlike top, ps takes a snapshot and exits.</p>
+<details data-object="disclosure" data-source="alternatives-4"><summary>More examples — ps</summary><ol>
+<li>Show the current shell’s UID and resource use<br/><code>ps -p "$$" -o user,pid,%cpu,%mem,args</code></li>
+<li>Create a short-lived child and list processes by parent PID<br/><code>(sleep 1 &amp; child=$!; ps --ppid "$BASHPID" -o pid,stat,args; wait "$child")</code></li>
+<li>Sort all visible processes by resident memory<br/><code>ps -eo pid,rss,comm --sort=-rss</code></li>
+<li>Display one row per thread for this shell<br/><code>ps -L -p "$$" -o pid,tid,stat,comm</code></li>
+<li>Print only the PID value with no column heading<br/><code>ps -p "$$" -o pid=</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="free">
+<section aria-labelledby="free" class="chapter">
 <h2 id="free"><code>free</code></h2>
-<p><strong>Inspect memory and swap usage</strong></p>
-<pre tabindex="0"><code class="language-bash">free -h
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-5"><p class="obj-label"><strong>Inspect memory and swap usage</strong></p><pre aria-label="Inspect memory and swap usage" tabindex="0"><code class="language-bash">free -h
+</code></pre></div>
 <p>Read <code>available</code> as an estimate of usable memory without swapping; <code>free</code> alone excludes memory that can be reclaimed from caches. Check swap alongside memory, not in isolation.</p>
-<h3>More examples</h3>
-<ol>
-<li>Inspect raw bytes for use in a script<br><code>free -b</code></li>
-<li>Show binary mebibytes<br><code>free -m</code></li>
-<li>Separate buffers and cache into different columns<br><code>free -w</code></li>
-<li>Sample memory once a second, three times<br><code>free -h -s 1 -c 3</code></li>
-<li>Add a combined memory and swap total; do not confuse it with available RAM<br><code>free -h -t</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-5"><summary>More examples — free</summary><ol>
+<li>Inspect raw bytes for use in a script<br/><code>free -b</code></li>
+<li>Show binary mebibytes<br/><code>free -m</code></li>
+<li>Separate buffers and cache into different columns<br/><code>free -w</code></li>
+<li>Sample memory once a second, three times<br/><code>free -h -s 1 -c 3</code></li>
+<li>Add a combined memory and swap total; do not confuse it with available RAM<br/><code>free -h -t</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="vmstat">
+<section aria-labelledby="vmstat" class="chapter">
 <h2 id="vmstat"><code>vmstat</code></h2>
-<p><strong>Sample runnable tasks, memory, CPU, and I/O</strong></p>
-<pre tabindex="0"><code class="language-bash">vmstat 1 4
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-6"><p class="obj-label"><strong>Sample runnable tasks, memory, CPU, and I/O</strong></p><pre aria-label="Sample runnable tasks, memory, CPU, and I/O" tabindex="0"><code class="language-bash">vmstat 1 4
+</code></pre></div>
 <p>Compare the three interval rows after the first. <code>r</code> counts runnable tasks, including running ones; <code>si</code> and <code>so</code> are swap-in and swap-out rates, not total swap use.</p>
-<h3>More examples</h3>
-<ol>
-<li>Omit the first boot-average row (procps)<br><code>vmstat -y 1 3</code></li>
-<li>Add timestamps to interval samples<br><code>vmstat -t 1 3</code></li>
-<li>Read a one-shot table of memory and event counters<br><code>vmstat -s</code></li>
-<li>Inspect cumulative disk I/O counters<br><code>vmstat -d</code></li>
-<li>Report values in mebibytes (uppercase M) where unit selection applies<br><code>vmstat -S M 1 2</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-6"><summary>More examples — vmstat</summary><ol>
+<li>Omit the first boot-average row (procps)<br/><code>vmstat -y 1 3</code></li>
+<li>Add timestamps to interval samples<br/><code>vmstat -t 1 3</code></li>
+<li>Read a one-shot table of memory and event counters<br/><code>vmstat -s</code></li>
+<li>Inspect cumulative disk I/O counters<br/><code>vmstat -d</code></li>
+<li>Report values in mebibytes (uppercase M) where unit selection applies<br/><code>vmstat -S M 1 2</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="uptime">
+<section aria-labelledby="uptime" class="chapter">
 <h2 id="uptime"><code>uptime</code></h2>
-<p><strong>Read system uptime and load averages</strong></p>
-<pre tabindex="0"><code class="language-bash">uptime
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-7"><p class="obj-label"><strong>Read system uptime and load averages</strong></p><pre aria-label="Read system uptime and load averages" tabindex="0"><code class="language-bash">uptime
+</code></pre></div>
 <p>The final three values are 1-, 5-, and 15-minute load averages. Linux load includes runnable tasks and tasks in uninterruptible sleep, so it is not a CPU percentage.</p>
-<h3>More examples</h3>
-<ol>
-<li>Compare the summary with raw kernel counters in seconds (uptime and aggregate idle time)<br><code>uptime &amp;&amp; cat /proc/uptime</code></li>
-<li>See elapsed time in a human-readable form<br><code>uptime -p</code></li>
-<li>Find the time the system booted<br><code>uptime -s</code></li>
-<li>Save one read-only snapshot in the scratch lab<br><code>uptime &gt; uptime-sample.txt</code></li>
-<li>Compare load with available parallelism rather than reading it as a percent<br><code>uptime &amp;&amp; nproc</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-7"><summary>More examples — uptime</summary><ol>
+<li>Compare the summary with raw kernel counters in seconds (uptime and aggregate idle time)<br/><code>uptime &amp;&amp; cat /proc/uptime</code></li>
+<li>See elapsed time in a human-readable form<br/><code>uptime -p</code></li>
+<li>Find the time the system booted<br/><code>uptime -s</code></li>
+<li>Save one read-only snapshot in the scratch lab<br/><code>uptime &gt; uptime-sample.txt</code></li>
+<li>Compare load with available parallelism rather than reading it as a percent<br/><code>uptime &amp;&amp; nproc</code></li>
+</ol></details>
+
 </section>
 <footer class="footer">
 <a href="index.html">System monitoring and performance</a> <a href="sample-and-investigate.html">Next: Measure rates and investigate bottlenecks</a>
 </footer>
-</main>
-</div>
-</body>
-</html>
+</main></div></body></html>

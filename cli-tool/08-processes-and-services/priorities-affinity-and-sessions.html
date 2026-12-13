@@ -1,167 +1,138 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Keep scheduling changes on short-lived tasks. For a task meant to outlive the terminal, decide whether you need a detached shell, just hangup protection, or a service manager.">
-<meta name="theme-color" content="#f7f5ef">
-<title>Manage scheduling, sessions, and locks — Linux fieldnotes</title>
-<script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/lesson.css">
-<script src="../../assets/lesson.js" defer></script>
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout">
-<aside>
-<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
-<nav id="lesson-menu" aria-label="On this page"><ol>
-<li><a href="#nice-renice"><span>01</span>nice / renice</a></li>
-<li><a href="#ionice"><span>02</span>ionice</a></li>
-<li><a href="#taskset"><span>03</span>taskset</a></li>
-<li><a href="#chrt"><span>04</span>chrt</a></li>
-<li><a href="#nohup"><span>05</span>nohup</a></li>
-<li><a href="#tmux"><span>06</span>tmux</a></li>
-<li><a href="#flock"><span>07</span>flock</a></li>
-</ol></nav>
-</aside>
-<main id="main">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Keep scheduling changes on short-lived tasks. For a task meant to outlive the terminal, decide whether you need a detached shell, just hangup protection, or a service manager."><meta name="theme-color" content="#f7f5ef"><title>Manage scheduling, sessions, and locks — Linux fieldnotes</title><script src="../../assets/theme.js"></script><link rel="stylesheet" href="../../assets/design-system.css"><link rel="stylesheet" href="../../assets/objects.css"><script src="../../assets/design-system.js" defer></script><script src="../../assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#nice-renice"><span>01</span>nice / renice</a></li><li><a href="#ionice"><span>02</span>ionice</a></li><li><a href="#taskset"><span>03</span>taskset</a></li><li><a href="#chrt"><span>04</span>chrt</a></li><li><a href="#nohup"><span>05</span>nohup</a></li><li><a href="#tmux"><span>06</span>tmux</a></li><li><a href="#flock"><span>07</span>flock</a></li></ol></nav></aside><main id="main">
 <header class="hero">
 <p class="eyebrow">Process management and system services</p>
 <h1>Manage scheduling, sessions, and locks</h1>
 <p class="lede">Keep scheduling changes on short-lived tasks. For a task meant to outlive the terminal, decide whether you need a detached shell, just hangup protection, or a service manager.</p>
 </header>
 <p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
-<section class="chapter" aria-labelledby="nice-renice">
+<section aria-labelledby="nice-renice" class="chapter">
 <h2 id="nice-renice"><code>nice / renice</code></h2>
-<p><strong>Adjust CPU scheduling priority</strong></p>
-<pre tabindex="0"><code class="language-bash">nice -n 5 sh -c 'ps -o pid,ni,comm -p "$$"'
+
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label"><strong>Adjust CPU scheduling priority</strong></p><pre aria-label="Adjust CPU scheduling priority" tabindex="0"><code class="language-bash">nice -n 5 sh -c 'ps -o pid,ni,comm -p "$$"'
 (
   sleep 3 &amp; child=$!
   renice 10 -p "$child"
   wait "$child"
 )
-</code></pre>
+</code></pre></div>
 <p>The child shell inherits the lower priority and ps reports its nice value. The second changes only its disposable child. A larger nice value means lower priority under normal scheduling; raising priority generally needs permission.</p>
 <h3>More <code>nice</code> examples</h3>
 <ol>
-<li>Read the current niceness without launching a workload<br><code>nice</code></li>
-<li>Run a harmless command at lower CPU scheduling priority<br><code>nice -n 5 true</code></li>
-<li>Confirm the adjustment using the new process’s own PID<br><code>nice -n 8 sh -c 'ps -o ni= -p "$$"'</code></li>
-<li>Compare two adjustments without changing the calling shell<br><code>nice -n 2 nice -n 3 nice</code></li>
-<li>Use the long option spelling in a command that reads its own niceness<br><code>nice --adjustment=4 nice</code></li>
+<li>Read the current niceness without launching a workload<br/><code>nice</code></li>
+<li>Run a harmless command at lower CPU scheduling priority<br/><code>nice -n 5 true</code></li>
+<li>Confirm the adjustment using the new process’s own PID<br/><code>nice -n 8 sh -c 'ps -o ni= -p "$$"'</code></li>
+<li>Compare two adjustments without changing the calling shell<br/><code>nice -n 2 nice -n 3 nice</code></li>
+<li>Use the long option spelling in a command that reads its own niceness<br/><code>nice --adjustment=4 nice</code></li>
 </ol>
 <h3>More <code>renice</code> examples</h3>
 <ol>
-<li>Adjust only a child from this exercise<br><code>(sleep 2 &amp; child=$!; renice -n 10 -p "$child"; wait "$child")</code></li>
-<li>Pass two verified child PIDs in one request<br><code>(sleep 2 &amp; a=$!; sleep 2 &amp; b=$!; renice -n 10 -p "$a" "$b"; wait "$a" "$b")</code></li>
-<li>Compare priority before and after the change<br><code>(sleep 2 &amp; child=$!; ps -o ni= -p "$child"; renice -n 12 -p "$child"; ps -o ni= -p "$child"; wait "$child")</code></li>
-<li>Use the explicit long PID selector for a new lab child<br><code>(sleep 2 &amp; child=$!; renice -n 15 --pid "$child"; wait "$child")</code></li>
-<li>Read the returned status if the request was denied by policy<br><code>(sleep 2 &amp; child=$!; if renice -n 19 -p "$child"; then echo accepted; else echo rejected; fi; wait "$child")</code></li>
+<li>Adjust only a child from this exercise<br/><code>(sleep 2 &amp; child=$!; renice -n 10 -p "$child"; wait "$child")</code></li>
+<li>Pass two verified child PIDs in one request<br/><code>(sleep 2 &amp; a=$!; sleep 2 &amp; b=$!; renice -n 10 -p "$a" "$b"; wait "$a" "$b")</code></li>
+<li>Compare priority before and after the change<br/><code>(sleep 2 &amp; child=$!; ps -o ni= -p "$child"; renice -n 12 -p "$child"; ps -o ni= -p "$child"; wait "$child")</code></li>
+<li>Use the explicit long PID selector for a new lab child<br/><code>(sleep 2 &amp; child=$!; renice -n 15 --pid "$child"; wait "$child")</code></li>
+<li>Read the returned status if the request was denied by policy<br/><code>(sleep 2 &amp; child=$!; if renice -n 19 -p "$child"; then echo accepted; else echo rejected; fi; wait "$child")</code></li>
 </ol>
 </section>
-<section class="chapter" aria-labelledby="ionice">
+<section aria-labelledby="ionice" class="chapter">
 <h2 id="ionice"><code>ionice</code></h2>
-<p><strong>Inspect or set I/O scheduling priority</strong></p>
-<pre tabindex="0"><code class="language-bash">ionice -p "$$"
+
+<div class="obj-code" data-object="code" data-source="code-2"><p class="obj-label"><strong>Inspect or set I/O scheduling priority</strong></p><pre aria-label="Inspect or set I/O scheduling priority" tabindex="0"><code class="language-bash">ionice -p "$$"
 ionice -c 3 ionice
-</code></pre>
-<p>Read the shell&#x27;s policy; the second command reports the idle I/O class of a short-lived command. The effective impact depends on the kernel and storage scheduler.</p>
-<h3>More examples</h3>
-<ol>
-<li>Start a harmless command without an explicit I/O priority class<br><code>ionice -c 0 ionice</code></li>
-<li>Apply idle I/O priority only to a new harmless command<br><code>ionice -c 3 sh -c 'ionice -p "$$"'</code></li>
-<li>Set the lowest best-effort priority on a one-shot command<br><code>ionice -c 2 -n 7 ionice</code></li>
-<li>Use the long option spelling to inspect a scratch child<br><code>(sleep 2 &amp; child=$!; ionice --pid "$child"; wait "$child")</code></li>
-<li>Query two lab PIDs together rather than changing their class<br><code>(sleep 2 &amp; a=$!; sleep 2 &amp; b=$!; ionice -p "$a" "$b"; wait "$a" "$b")</code></li>
-</ol>
+</code></pre></div>
+<p>Read the shell's policy; the second command reports the idle I/O class of a short-lived command. The effective impact depends on the kernel and storage scheduler.</p>
+<details data-object="disclosure" data-source="alternatives-3"><summary>More examples — ionice</summary><ol>
+<li>Start a harmless command without an explicit I/O priority class<br/><code>ionice -c 0 ionice</code></li>
+<li>Apply idle I/O priority only to a new harmless command<br/><code>ionice -c 3 sh -c 'ionice -p "$$"'</code></li>
+<li>Set the lowest best-effort priority on a one-shot command<br/><code>ionice -c 2 -n 7 ionice</code></li>
+<li>Use the long option spelling to inspect a scratch child<br/><code>(sleep 2 &amp; child=$!; ionice --pid "$child"; wait "$child")</code></li>
+<li>Query two lab PIDs together rather than changing their class<br/><code>(sleep 2 &amp; a=$!; sleep 2 &amp; b=$!; ionice -p "$a" "$b"; wait "$a" "$b")</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="taskset">
+<section aria-labelledby="taskset" class="chapter">
 <h2 id="taskset"><code>taskset</code></h2>
-<p><strong>Inspect CPU affinity</strong></p>
-<pre tabindex="0"><code class="language-bash">taskset -pc "$$"
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-3"><p class="obj-label"><strong>Inspect CPU affinity</strong></p><pre aria-label="Inspect CPU affinity" tabindex="0"><code class="language-bash">taskset -pc "$$"
+</code></pre></div>
 <p>Prints which CPUs the current shell may run on. A container or cgroup can restrict this mask; do not assume CPU 0 is available. This invocation does not change affinity.</p>
-<h3>More examples</h3>
-<ol>
-<li>Read affinity as a hexadecimal mask<br><code>taskset -p "$$"</code></li>
-<li>List the CPU affinity of a new command started with an allowed hexadecimal mask<br><code>(mask=$(taskset -p "$$" | awk '{print $NF}'); [ -n "$mask" ] &amp;&amp; taskset "0x$mask" sh -c 'taskset -p "$$"')</code></li>
-<li>Inspect every thread’s affinity<br><code>taskset -apc "$$"</code></li>
-<li>Pick the first permitted CPU and pin only a new child to it<br><code>(cpu=$(awk '/^Cpus_allowed_list:/ { split($2,a,/[,-]/); print a[1] }' /proc/self/status); [ -n "$cpu" ] &amp;&amp; taskset -c "$cpu" sh -c 'taskset -pc "$$"')</code></li>
-<li>Query a scratch child separately from the shell<br><code>(sleep 2 &amp; child=$!; taskset -pc "$child"; wait "$child")</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-4"><summary>More examples — taskset</summary><ol>
+<li>Read affinity as a hexadecimal mask<br/><code>taskset -p "$$"</code></li>
+<li>List the CPU affinity of a new command started with an allowed hexadecimal mask<br/><code>(mask=$(taskset -p "$$" | awk '{print $NF}'); [ -n "$mask" ] &amp;&amp; taskset "0x$mask" sh -c 'taskset -p "$$"')</code></li>
+<li>Inspect every thread’s affinity<br/><code>taskset -apc "$$"</code></li>
+<li>Pick the first permitted CPU and pin only a new child to it<br/><code>(cpu=$(awk '/^Cpus_allowed_list:/ { split($2,a,/[,-]/); print a[1] }' /proc/self/status); [ -n "$cpu" ] &amp;&amp; taskset -c "$cpu" sh -c 'taskset -pc "$$"')</code></li>
+<li>Query a scratch child separately from the shell<br/><code>(sleep 2 &amp; child=$!; taskset -pc "$child"; wait "$child")</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="chrt">
+<section aria-labelledby="chrt" class="chapter">
 <h2 id="chrt"><code>chrt</code></h2>
-<p><strong>Inspect scheduling policy and priority</strong></p>
-<pre tabindex="0"><code class="language-bash">chrt -p "$$"
-</code></pre>
-<p>Shows the shell&#x27;s policy and priority, commonly <code>SCHED_OTHER</code> and 0. Real-time policy changes can starve other work and are not part of this exercise.</p>
-<h3>More examples</h3>
-<ol>
-<li>List the valid priority ranges for supported policies<br><code>chrt -m</code></li>
-<li>Print policy and priority for all threads in the current shell<br><code>chrt -a -p "$$"</code></li>
-<li>Run a new command under the normal scheduler<br><code>chrt -o 0 sh -c 'chrt -p "$$"'</code></li>
-<li>Start a harmless command under the batch scheduler<br><code>chrt -b 0 sh -c 'chrt -p "$$"'</code></li>
-<li>Inspect the inherited policy of a scratch child<br><code>(sleep 2 &amp; child=$!; chrt -p "$child"; wait "$child")</code></li>
-</ol>
+
+<div class="obj-code" data-object="code" data-source="code-4"><p class="obj-label"><strong>Inspect scheduling policy and priority</strong></p><pre aria-label="Inspect scheduling policy and priority" tabindex="0"><code class="language-bash">chrt -p "$$"
+</code></pre></div>
+<p>Shows the shell's policy and priority, commonly <code>SCHED_OTHER</code> and 0. Real-time policy changes can starve other work and are not part of this exercise.</p>
+<details data-object="disclosure" data-source="alternatives-5"><summary>More examples — chrt</summary><ol>
+<li>List the valid priority ranges for supported policies<br/><code>chrt -m</code></li>
+<li>Print policy and priority for all threads in the current shell<br/><code>chrt -a -p "$$"</code></li>
+<li>Run a new command under the normal scheduler<br/><code>chrt -o 0 sh -c 'chrt -p "$$"'</code></li>
+<li>Start a harmless command under the batch scheduler<br/><code>chrt -b 0 sh -c 'chrt -p "$$"'</code></li>
+<li>Inspect the inherited policy of a scratch child<br/><code>(sleep 2 &amp; child=$!; chrt -p "$child"; wait "$child")</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="nohup">
+<section aria-labelledby="nohup" class="chapter">
 <h2 id="nohup"><code>nohup</code></h2>
-<p><strong>Protect a command from hangup</strong></p>
-<pre tabindex="0"><code class="language-bash">nohup sh -c 'sleep 1; printf "%s\n" done' &lt;/dev/null &gt; nohup-demo.log 2&gt;&amp;1 &amp;
+
+<div class="obj-code" data-object="code" data-source="code-5"><p class="obj-label"><strong>Protect a command from hangup</strong></p><pre aria-label="Protect a command from hangup" tabindex="0"><code class="language-bash">nohup sh -c 'sleep 1; printf "%s\n" done' &lt;/dev/null &gt; nohup-demo.log 2&gt;&amp;1 &amp;
 wait "$!"
 cat nohup-demo.log
-</code></pre>
+</code></pre></div>
 <p><code>nohup</code> arranges to ignore SIGHUP; <code>&amp;</code> is what starts the job in the background. Explicit redirections keep the task away from terminal input and give you a known output file.</p>
-<h3>More examples</h3>
-<ol>
-<li>Keep a tiny command in the foreground to separate hangup behavior from backgrounding<br><code>nohup printf 'foreground\n' &gt; nohup-foreground.log</code></li>
-<li>Direct stdout and stderr to different scratch files<br><code>nohup sh -c 'echo output; echo warning &gt;&amp;2' &lt;/dev/null &gt; nohup-out.log 2&gt; nohup-err.log</code></li>
-<li>Append across runs rather than replacing the output<br><code>nohup printf '%s\n' repeated &lt;/dev/null &gt;&gt; nohup-history.log 2&gt;&amp;1</code></li>
-<li>Run asynchronously and wait for just the launched PID<br><code>(nohup sleep 1 &lt;/dev/null &gt;/dev/null 2&gt;&amp;1 &amp; wait "$!")</code></li>
-<li>Check the exit status of the command run by nohup<br><code>(nohup false &lt;/dev/null &gt; nohup-status.log 2&gt;&amp;1; printf 'status=%s\n' "$?")</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-6"><summary>More examples — nohup</summary><ol>
+<li>Keep a tiny command in the foreground to separate hangup behavior from backgrounding<br/><code>nohup printf 'foreground\n' &gt; nohup-foreground.log</code></li>
+<li>Direct stdout and stderr to different scratch files<br/><code>nohup sh -c 'echo output; echo warning &gt;&amp;2' &lt;/dev/null &gt; nohup-out.log 2&gt; nohup-err.log</code></li>
+<li>Append across runs rather than replacing the output<br/><code>nohup printf '%s\n' repeated &lt;/dev/null &gt;&gt; nohup-history.log 2&gt;&amp;1</code></li>
+<li>Run asynchronously and wait for just the launched PID<br/><code>(nohup sleep 1 &lt;/dev/null &gt;/dev/null 2&gt;&amp;1 &amp; wait "$!")</code></li>
+<li>Check the exit status of the command run by nohup<br/><code>(nohup false &lt;/dev/null &gt; nohup-status.log 2&gt;&amp;1; printf 'status=%s\n' "$?")</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="tmux">
+<section aria-labelledby="tmux" class="chapter">
 <h2 id="tmux"><code>tmux</code></h2>
-<p><strong>Keep a terminal session alive while detached</strong></p>
-<pre tabindex="0"><code class="language-bash">tmux -S "$PWD/tmux.sock" new-session -s cli-lab
+
+<div class="obj-code" data-object="code" data-source="code-6"><p class="obj-label"><strong>Keep a terminal session alive while detached</strong></p><pre aria-label="Keep a terminal session alive while detached" tabindex="0"><code class="language-bash">tmux -S "$PWD/tmux.sock" new-session -s cli-lab
 # In tmux, press Ctrl+B then D to detach.
 tmux -S "$PWD/tmux.sock" attach-session -t cli-lab
 # In tmux, type exit to close the lab shell.
-</code></pre>
+</code></pre></div>
 <p>Detaching leaves the session and its processes running on the same machine. The socket in your scratch directory keeps the lab separate from your usual tmux server. Reattach from the same outer shell.</p>
 <p>Run these five steps in order. They use a different socket from the initial exercise, and never touch sessions on the default socket.</p>
-<h3>More examples</h3>
-<ol>
-<li>Start a detached session on a dedicated socket in the lab<br><code>tmux -S "$PWD/practice.sock" new-session -d -s practice</code></li>
-<li>List sessions on the practice socket<br><code>tmux -S "$PWD/practice.sock" list-sessions</code></li>
-<li>Add a window to the practice session with an explicit name<br><code>tmux -S "$PWD/practice.sock" new-window -t practice: -n notes</code></li>
-<li>Attach to the scratch session; detach with Ctrl+B then D<br><code>tmux -S "$PWD/practice.sock" attach-session -t practice</code></li>
-<li>Shut down only the dedicated practice server once no work remains<br><code>tmux -S "$PWD/practice.sock" kill-server</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-7"><summary>More examples — tmux</summary><ol>
+<li>Start a detached session on a dedicated socket in the lab<br/><code>tmux -S "$PWD/practice.sock" new-session -d -s practice</code></li>
+<li>List sessions on the practice socket<br/><code>tmux -S "$PWD/practice.sock" list-sessions</code></li>
+<li>Add a window to the practice session with an explicit name<br/><code>tmux -S "$PWD/practice.sock" new-window -t practice: -n notes</code></li>
+<li>Attach to the scratch session; detach with Ctrl+B then D<br/><code>tmux -S "$PWD/practice.sock" attach-session -t practice</code></li>
+<li>Shut down only the dedicated practice server once no work remains<br/><code>tmux -S "$PWD/practice.sock" kill-server</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="flock">
+<section aria-labelledby="flock" class="chapter">
 <h2 id="flock"><code>flock</code></h2>
-<p><strong>Use an advisory file lock</strong></p>
-<pre tabindex="0"><code class="language-bash">flock -n ./demo.lock printf '%s\n' 'lock held for this command'
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-7"><p class="obj-label"><strong>Use an advisory file lock</strong></p><pre aria-label="Use an advisory file lock" tabindex="0"><code class="language-bash">flock -n ./demo.lock printf '%s\n' 'lock held for this command'
+</code></pre></div>
 <p>Exclusive lock acquisition is nonblocking, so a competing invocation can fail instead of waiting. It only coordinates programs that agree to take the same lock on the same file.</p>
-<h3>More examples</h3>
-<ol>
-<li>Take a shared lock for a read-only operation<br><code>flock -s ./demo.lock printf 'shared reader\n'</code></li>
-<li>Try for one second and report failure if the lock remains held<br><code>flock -w 1 ./demo.lock printf 'exclusive writer\n'</code></li>
-<li>Lock an already opened shell file descriptor<br><code>(exec 9&gt; ./fd.lock; flock -x 9 &amp;&amp; printf 'locked fd 9\n')</code></li>
-<li>Demonstrate contention with two file descriptions in one shell<br><code>(exec 9&gt; ./busy.lock; flock 9 &amp;&amp; { flock -n -E 75 ./busy.lock true; printf 'contender status=%s\n' "$?"; })</code></li>
-<li>Use separate lock files for independent jobs<br><code>flock -n ./second.lock printf 'independent job\n'</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-8"><summary>More examples — flock</summary><ol>
+<li>Take a shared lock for a read-only operation<br/><code>flock -s ./demo.lock printf 'shared reader\n'</code></li>
+<li>Try for one second and report failure if the lock remains held<br/><code>flock -w 1 ./demo.lock printf 'exclusive writer\n'</code></li>
+<li>Lock an already opened shell file descriptor<br/><code>(exec 9&gt; ./fd.lock; flock -x 9 &amp;&amp; printf 'locked fd 9\n')</code></li>
+<li>Demonstrate contention with two file descriptions in one shell<br/><code>(exec 9&gt; ./busy.lock; flock 9 &amp;&amp; { flock -n -E 75 ./busy.lock true; printf 'contender status=%s\n' "$?"; })</code></li>
+<li>Use separate lock files for independent jobs<br/><code>flock -n ./second.lock printf 'independent job\n'</code></li>
+</ol></details>
+
 </section>
 <footer class="footer">
 <a href="select-and-signal.html">Previous: Select processes and send signals</a> <a href="index.html">Process management and system services</a>
 </footer>
-</main>
-</div>
-</body>
-</html>
+</main></div></body></html>

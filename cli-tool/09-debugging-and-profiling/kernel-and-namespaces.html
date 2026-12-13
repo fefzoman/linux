@@ -1,116 +1,89 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Kernel settings and namespace membership can explain why a command inside a container sees a different world. Read first; create only a short-lived user namespace for the exercise.">
-<meta name="theme-color" content="#f7f5ef">
-<title>Read kernel state and namespace boundaries — Linux fieldnotes</title>
-<script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/lesson.css">
-<script src="../../assets/lesson.js" defer></script>
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout">
-<aside>
-<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
-<nav id="lesson-menu" aria-label="On this page"><ol>
-<li><a href="#dmesg"><span>01</span>dmesg</a></li>
-<li><a href="#sysctl"><span>02</span>sysctl</a></li>
-<li><a href="#lsns"><span>03</span>lsns</a></li>
-<li><a href="#nsenter"><span>04</span>nsenter</a></li>
-<li><a href="#unshare"><span>05</span>unshare</a></li>
-</ol></nav>
-</aside>
-<main id="main">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Kernel settings and namespace membership can explain why a command inside a container sees a different world. Read first; create only a short-lived user namespace for the exercise."><meta name="theme-color" content="#f7f5ef"><title>Read kernel state and namespace boundaries — Linux fieldnotes</title><script src="../../assets/theme.js"></script><link rel="stylesheet" href="../../assets/design-system.css"><link rel="stylesheet" href="../../assets/objects.css"><script src="../../assets/design-system.js" defer></script><script src="../../assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#dmesg"><span>01</span>dmesg</a></li><li><a href="#sysctl"><span>02</span>sysctl</a></li><li><a href="#lsns"><span>03</span>lsns</a></li><li><a href="#nsenter"><span>04</span>nsenter</a></li><li><a href="#unshare"><span>05</span>unshare</a></li></ol></nav></aside><main id="main">
 <header class="hero">
 <p class="eyebrow">Low-level debugging and profiling</p>
 <h1>Read kernel state and namespace boundaries</h1>
 <p class="lede">Kernel settings and namespace membership can explain why a command inside a container sees a different world. Read first; create only a short-lived user namespace for the exercise.</p>
 </header>
 <p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
-<section class="chapter" aria-labelledby="dmesg">
+<section aria-labelledby="dmesg" class="chapter">
 <h2 id="dmesg"><code>dmesg</code></h2>
-<p><strong>Inspect the kernel ring buffer</strong></p>
-<pre tabindex="0"><code class="language-bash">(set -o pipefail; dmesg --level=err,warn | tail -n 20)
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label"><strong>Inspect the kernel ring buffer</strong></p><pre aria-label="Inspect the kernel ring buffer" tabindex="0"><code class="language-bash">(set -o pipefail; dmesg --level=err,warn | tail -n 20)
+</code></pre></div>
 <p>Shows the last matching warning and error messages when readable; access may be restricted. The ring buffer can wrap, so absence of a message is not proof that an event never happened.</p>
-<h3>More examples</h3>
-<ol>
-<li>Read kernel timestamps in an ISO-like format<br><code>dmesg --time-format iso | tail -n 15</code></li>
-<li>Show kernel-facility messages rather than other facilities<br><code>dmesg --facility kern | tail -n 15</code></li>
-<li>Select errors and all higher priorities<br><code>dmesg --level=err+ | tail -n 15</code></li>
-<li>Show monotonic time differences between adjacent messages<br><code>dmesg --show-delta | tail -n 15</code></li>
-<li>Observe kernel messages for a bounded interval in an authorized VM<br><code>sudo timeout 5s dmesg --follow-new</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-1"><summary>More examples — dmesg</summary><ol>
+<li>Read kernel timestamps in an ISO-like format<br/><code>dmesg --time-format iso | tail -n 15</code></li>
+<li>Show kernel-facility messages rather than other facilities<br/><code>dmesg --facility kern | tail -n 15</code></li>
+<li>Select errors and all higher priorities<br/><code>dmesg --level=err+ | tail -n 15</code></li>
+<li>Show monotonic time differences between adjacent messages<br/><code>dmesg --show-delta | tail -n 15</code></li>
+<li>Observe kernel messages for a bounded interval in an authorized VM<br/><code>sudo timeout 5s dmesg --follow-new</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="sysctl">
+<section aria-labelledby="sysctl" class="chapter">
 <h2 id="sysctl"><code>sysctl</code></h2>
-<p><strong>Read kernel tuning parameters</strong></p>
-<pre tabindex="0"><code class="language-bash">sysctl vm.swappiness
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-2"><p class="obj-label"><strong>Read kernel tuning parameters</strong></p><pre aria-label="Read kernel tuning parameters" tabindex="0"><code class="language-bash">sysctl vm.swappiness
+</code></pre></div>
 <p>Displays the current value without modifying it. The value influences page reclaim decisions; it is not a percentage of RAM at which the machine starts swapping.</p>
-<h3>More examples</h3>
-<ol>
-<li>Read the numeric setting without printing its name<br><code>sysctl -n vm.swappiness</code></li>
-<li>Read multiple keys in one call<br><code>sysctl kernel.hostname kernel.osrelease</code></li>
-<li>Inspect the system’s PID ceiling without changing it<br><code>sysctl kernel.pid_max</code></li>
-<li>Read how the host handles IPv4 forwarding without changing it<br><code>sysctl net.ipv4.ip_forward</code></li>
-<li>Show a set of related VM settings on their own<br><code>sysctl vm.dirty_ratio vm.dirty_background_ratio</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-2"><summary>More examples — sysctl</summary><ol>
+<li>Read the numeric setting without printing its name<br/><code>sysctl -n vm.swappiness</code></li>
+<li>Read multiple keys in one call<br/><code>sysctl kernel.hostname kernel.osrelease</code></li>
+<li>Inspect the system’s PID ceiling without changing it<br/><code>sysctl kernel.pid_max</code></li>
+<li>Read how the host handles IPv4 forwarding without changing it<br/><code>sysctl net.ipv4.ip_forward</code></li>
+<li>Show a set of related VM settings on their own<br/><code>sysctl vm.dirty_ratio vm.dirty_background_ratio</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="lsns">
+<section aria-labelledby="lsns" class="chapter">
 <h2 id="lsns"><code>lsns</code></h2>
-<p><strong>List Linux namespaces visible to a process</strong></p>
-<pre tabindex="0"><code class="language-bash">lsns -p "$$"
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-3"><p class="obj-label"><strong>List Linux namespaces visible to a process</strong></p><pre aria-label="List Linux namespaces visible to a process" tabindex="0"><code class="language-bash">lsns -p "$$"
+</code></pre></div>
 <p>Shows namespace types and identifiers for the shell when available. A restricted container might show fewer entries than the host.</p>
-<h3>More examples</h3>
-<ol>
-<li>Show mount namespaces visible to the caller<br><code>lsns -t mnt</code></li>
-<li>Show network namespaces and the number of processes in each<br><code>lsns -t net -o NS,TYPE,NPROCS,PID,COMMAND</code></li>
-<li>Display user namespaces only<br><code>lsns -t user</code></li>
-<li>Print just the namespace identifiers and types of this shell<br><code>lsns -n -p "$$" -o NS,TYPE</code></li>
-<li>Emit namespace information about the shell as JSON<br><code>lsns -J -p "$$"</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-3"><summary>More examples — lsns</summary><ol>
+<li>Show mount namespaces visible to the caller<br/><code>lsns -t mnt</code></li>
+<li>Show network namespaces and the number of processes in each<br/><code>lsns -t net -o NS,TYPE,NPROCS,PID,COMMAND</code></li>
+<li>Display user namespaces only<br/><code>lsns -t user</code></li>
+<li>Print just the namespace identifiers and types of this shell<br/><code>lsns -n -p "$$" -o NS,TYPE</code></li>
+<li>Emit namespace information about the shell as JSON<br/><code>lsns -J -p "$$"</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="nsenter">
+<section aria-labelledby="nsenter" class="chapter">
 <h2 id="nsenter"><code>nsenter</code></h2>
-<p><strong>Run a command in a target namespace</strong></p>
-<pre tabindex="0"><code class="language-bash">sudo nsenter --target "$$" --mount -- findmnt -T /
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-4"><p class="obj-label"><strong>Run a command in a target namespace</strong></p><pre aria-label="Run a command in a target namespace" tabindex="0"><code class="language-bash">sudo nsenter --target "$$" --mount -- findmnt -T /
+</code></pre></div>
 <p>On an authorized VM, uses the current shell as a known target and asks what mount contains <code>/</code>. Enter only the requested mount namespace; this example inspects it without editing mounts.</p>
-<h3>More examples</h3>
-<ol>
-<li>Run a read-only mount listing in the lab shell’s mount namespace<br><code>sudo nsenter -t "$$" -m -- findmnt -T /</code></li>
-<li>Read loopback addresses from the lab shell’s network namespace<br><code>sudo nsenter -t "$$" -n -- ip addr show dev lo</code></li>
-<li>Inspect the lab shell’s IPC namespace identifier<br><code>sudo nsenter -t "$$" -i -- readlink /proc/self/ns/ipc</code></li>
-<li>Enter just the UTS namespace to read its hostname<br><code>sudo nsenter -t "$$" -u -- hostname</code></li>
-<li>Check the PID namespace with a short command<br><code>sudo nsenter -t "$$" -p -- readlink /proc/self/ns/pid</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-4"><summary>More examples — nsenter</summary><ol>
+<li>Run a read-only mount listing in the lab shell’s mount namespace<br/><code>sudo nsenter -t "$$" -m -- findmnt -T /</code></li>
+<li>Read loopback addresses from the lab shell’s network namespace<br/><code>sudo nsenter -t "$$" -n -- ip addr show dev lo</code></li>
+<li>Inspect the lab shell’s IPC namespace identifier<br/><code>sudo nsenter -t "$$" -i -- readlink /proc/self/ns/ipc</code></li>
+<li>Enter just the UTS namespace to read its hostname<br/><code>sudo nsenter -t "$$" -u -- hostname</code></li>
+<li>Check the PID namespace with a short command<br/><code>sudo nsenter -t "$$" -p -- readlink /proc/self/ns/pid</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="unshare">
+<section aria-labelledby="unshare" class="chapter">
 <h2 id="unshare"><code>unshare</code></h2>
-<p><strong>Start a command in a new namespace</strong></p>
-<pre tabindex="0"><code class="language-bash">readlink /proc/self/ns/user
+
+<div class="obj-code" data-object="code" data-source="code-5"><p class="obj-label"><strong>Start a command in a new namespace</strong></p><pre aria-label="Start a command in a new namespace" tabindex="0"><code class="language-bash">readlink /proc/self/ns/user
 unshare --user --map-root-user sh -c 'id; readlink /proc/self/ns/user'
-</code></pre>
+</code></pre></div>
 <p>Compare the namespace IDs. The inner command may report UID 0 because your UID is mapped to 0 inside the new namespace, not because you became host root. Some distributions or containers block unprivileged user namespaces.</p>
-<h3>More examples</h3>
-<ol>
-<li>Create only a user namespace and print the mapped lab identity<br><code>unshare --user --map-root-user id</code></li>
-<li>Compare mount namespace IDs without adding mounts<br><code>unshare --user --map-root-user --mount readlink /proc/self/ns/mnt</code></li>
-<li>Inspect loopback in a private network namespace without changing link state<br><code>unshare --user --map-root-user --net ip link show</code></li>
-<li>Read the hostname in a new UTS namespace without changing it<br><code>unshare --user --map-root-user --uts hostname</code></li>
-<li>Give the child a new PID namespace and a matching proc mount<br><code>unshare --user --map-root-user --pid --fork --mount-proc sh -c 'printf "pid=%s\n" "$$"'</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-5"><summary>More examples — unshare</summary><ol>
+<li>Create only a user namespace and print the mapped lab identity<br/><code>unshare --user --map-root-user id</code></li>
+<li>Compare mount namespace IDs without adding mounts<br/><code>unshare --user --map-root-user --mount readlink /proc/self/ns/mnt</code></li>
+<li>Inspect loopback in a private network namespace without changing link state<br/><code>unshare --user --map-root-user --net ip link show</code></li>
+<li>Read the hostname in a new UTS namespace without changing it<br/><code>unshare --user --map-root-user --uts hostname</code></li>
+<li>Give the child a new PID namespace and a matching proc mount<br/><code>unshare --user --map-root-user --pid --fork --mount-proc sh -c 'printf "pid=%s\n" "$$"'</code></li>
+</ol></details>
+
 </section>
 <footer class="footer">
 <a href="memory-elf-and-bytes.html">Previous: Inspect memory maps, executables, and raw bytes</a> <a href="index.html">Low-level debugging and profiling</a>
 </footer>
-</main>
-</div>
-</body>
-</html>
+</main></div></body></html>

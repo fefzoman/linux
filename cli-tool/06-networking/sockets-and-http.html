@@ -1,132 +1,104 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="In a first terminal, start python3 -m http.server 8765 --bind 127.0.0.1 from the scratch directory. Wait for its startup message; if port 8765 is already in use, stop rather than probe the other service. Use a second terminal for the examples, and stop your server with Ctrl+C after the packet-capture lesson.">
-<meta name="theme-color" content="#f7f5ef">
-<title>Connect to a local service — Linux fieldnotes</title>
-<script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/lesson.css">
-<script src="../../assets/lesson.js" defer></script>
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout">
-<aside>
-<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
-<nav id="lesson-menu" aria-label="On this page"><ol>
-<li><a href="#ss"><span>01</span>ss</a></li>
-<li><a href="#curl"><span>02</span>curl</a></li>
-<li><a href="#wget"><span>03</span>wget</a></li>
-<li><a href="#nc"><span>04</span>nc</a></li>
-<li><a href="#nmap"><span>05</span>nmap</a></li>
-<li><a href="#socat"><span>06</span>socat</a></li>
-</ol></nav>
-</aside>
-<main id="main">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="In a first terminal, start python3 -m http.server 8765 --bind 127.0.0.1 from the scratch directory. Wait for its startup message; if port 8765 is already in use, stop rather than probe the other service. Use a second terminal for the examples, and stop your server with Ctrl+C after the packet-capture lesson."><meta name="theme-color" content="#f7f5ef"><title>Connect to a local service — Linux fieldnotes</title><script src="../../assets/theme.js"></script><link rel="stylesheet" href="../../assets/design-system.css"><link rel="stylesheet" href="../../assets/objects.css"><script src="../../assets/design-system.js" defer></script><script src="../../assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#ss"><span>01</span>ss</a></li><li><a href="#curl"><span>02</span>curl</a></li><li><a href="#wget"><span>03</span>wget</a></li><li><a href="#nc"><span>04</span>nc</a></li><li><a href="#nmap"><span>05</span>nmap</a></li><li><a href="#socat"><span>06</span>socat</a></li></ol></nav></aside><main id="main">
 <header class="hero">
 <p class="eyebrow">Networking and troubleshooting</p>
 <h1>Connect to a local service</h1>
 <p class="lede">In a first terminal, start <code>python3 -m http.server 8765 --bind 127.0.0.1</code> from the scratch directory. Wait for its startup message; if port 8765 is already in use, stop rather than probe the other service. Use a second terminal for the examples, and stop your server with Ctrl+C after the packet-capture lesson.</p>
 </header>
 <p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
-<section class="chapter" aria-labelledby="ss">
+<section aria-labelledby="ss" class="chapter">
 <h2 id="ss"><code>ss</code></h2>
-<p><strong>Inspect listening and connected sockets</strong></p>
-<pre tabindex="0"><code class="language-bash">ss -ltn 'sport = :8765'
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label"><strong>Inspect listening and connected sockets</strong></p><pre aria-label="Inspect listening and connected sockets" tabindex="0"><code class="language-bash">ss -ltn 'sport = :8765'
+</code></pre></div>
 <p>Look for <code>127.0.0.1:8765</code> in the listening sockets. <code>-n</code> keeps ports numeric; <code>-l</code> shows listeners rather than established sessions.</p>
-<h3>More examples</h3>
-<ol>
-<li>Show the local listener and its owning process if permitted<br><code>ss -ltnp 'sport = :8765'</code></li>
-<li>Inspect only established server-side connections<br><code>ss -tn state established 'sport = :8765'</code></li>
-<li>Inspect the client side by matching the destination port<br><code>ss -tn 'dport = :8765'</code></li>
-<li>List listening UDP sockets to compare the output with TCP<br><code>ss -lun</code></li>
-<li>Read the global socket summary without walking each socket<br><code>ss -s</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-1"><summary>More examples — ss</summary><ol>
+<li>Show the local listener and its owning process if permitted<br/><code>ss -ltnp 'sport = :8765'</code></li>
+<li>Inspect only established server-side connections<br/><code>ss -tn state established 'sport = :8765'</code></li>
+<li>Inspect the client side by matching the destination port<br/><code>ss -tn 'dport = :8765'</code></li>
+<li>List listening UDP sockets to compare the output with TCP<br/><code>ss -lun</code></li>
+<li>Read the global socket summary without walking each socket<br/><code>ss -s</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="curl">
+<section aria-labelledby="curl" class="chapter">
 <h2 id="curl"><code>curl</code></h2>
-<p><strong>Make an HTTP request</strong></p>
-<pre tabindex="0"><code class="language-bash">curl --noproxy '*' --fail --silent --show-error --max-time 5 http://127.0.0.1:8765/
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-2"><p class="obj-label"><strong>Make an HTTP request</strong></p><pre aria-label="Make an HTTP request" tabindex="0"><code class="language-bash">curl --noproxy '*' --fail --silent --show-error --max-time 5 http://127.0.0.1:8765/
+</code></pre></div>
 <p>Prints <code>hello from the CLI lab</code>. <code>--fail</code> returns an error on HTTP status 400 or higher. The loopback request bypasses any configured proxy and has a five-second deadline.</p>
-<h3>More examples</h3>
-<ol>
-<li>Read the response headers without requesting the body<br><code>curl --noproxy '*' --max-time 5 -I http://127.0.0.1:8765/</code></li>
-<li>Write the body to a distinct scratch file<br><code>curl --noproxy '*' --max-time 5 -fsS -o curl-index.html http://127.0.0.1:8765/index.html</code></li>
-<li>Print just the status and total time<br><code>curl --noproxy '*' --max-time 5 -sS -o /dev/null -w '%{http_code} %{time_total}s\n' http://127.0.0.1:8765/</code></li>
-<li>Observe the request and response headers in verbose output<br><code>curl --noproxy '*' --max-time 5 -v http://127.0.0.1:8765/</code></li>
-<li>Request a missing path and see why --fail matters<br><code>curl --noproxy '*' --max-time 5 -fsS http://127.0.0.1:8765/not-found</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-2"><summary>More examples — curl</summary><ol>
+<li>Read the response headers without requesting the body<br/><code>curl --noproxy '*' --max-time 5 -I http://127.0.0.1:8765/</code></li>
+<li>Write the body to a distinct scratch file<br/><code>curl --noproxy '*' --max-time 5 -fsS -o curl-index.html http://127.0.0.1:8765/index.html</code></li>
+<li>Print just the status and total time<br/><code>curl --noproxy '*' --max-time 5 -sS -o /dev/null -w '%{http_code} %{time_total}s\n' http://127.0.0.1:8765/</code></li>
+<li>Observe the request and response headers in verbose output<br/><code>curl --noproxy '*' --max-time 5 -v http://127.0.0.1:8765/</code></li>
+<li>Request a missing path and see why --fail matters<br/><code>curl --noproxy '*' --max-time 5 -fsS http://127.0.0.1:8765/not-found</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="wget">
+<section aria-labelledby="wget" class="chapter">
 <h2 id="wget"><code>wget</code></h2>
-<p><strong>Download a file</strong></p>
-<pre tabindex="0"><code class="language-bash">wget --no-proxy --timeout=5 --tries=1 -O - http://127.0.0.1:8765/index.html
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-3"><p class="obj-label"><strong>Download a file</strong></p><pre aria-label="Download a file" tabindex="0"><code class="language-bash">wget --no-proxy --timeout=5 --tries=1 -O - http://127.0.0.1:8765/index.html
+</code></pre></div>
 <p>Sends the downloaded body to stdout so it cannot overwrite <code>index.html</code>. To save a file, choose a fresh destination; <code>-O filename</code> can truncate an existing one.</p>
-<h3>More examples</h3>
-<ol>
-<li>Save the lab response to a known scratch filename<br><code>wget --no-proxy --timeout=5 --tries=1 -O wget-index.html http://127.0.0.1:8765/index.html</code></li>
-<li>Probe existence without keeping a document<br><code>wget --no-proxy --timeout=5 --tries=1 --spider http://127.0.0.1:8765/index.html</code></li>
-<li>Print server headers while discarding the downloaded body<br><code>wget --no-proxy --timeout=5 --tries=1 -S -O /dev/null http://127.0.0.1:8765/index.html</code></li>
-<li>Limit the download rate and write the body to stdout<br><code>wget --no-proxy --timeout=5 --tries=1 --limit-rate=10k -O - http://127.0.0.1:8765/index.html</code></li>
-<li>Check that a missing document produces a failed exit status<br><code>wget --no-proxy --timeout=5 --tries=1 --spider http://127.0.0.1:8765/not-found</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-3"><summary>More examples — wget</summary><ol>
+<li>Save the lab response to a known scratch filename<br/><code>wget --no-proxy --timeout=5 --tries=1 -O wget-index.html http://127.0.0.1:8765/index.html</code></li>
+<li>Probe existence without keeping a document<br/><code>wget --no-proxy --timeout=5 --tries=1 --spider http://127.0.0.1:8765/index.html</code></li>
+<li>Print server headers while discarding the downloaded body<br/><code>wget --no-proxy --timeout=5 --tries=1 -S -O /dev/null http://127.0.0.1:8765/index.html</code></li>
+<li>Limit the download rate and write the body to stdout<br/><code>wget --no-proxy --timeout=5 --tries=1 --limit-rate=10k -O - http://127.0.0.1:8765/index.html</code></li>
+<li>Check that a missing document produces a failed exit status<br/><code>wget --no-proxy --timeout=5 --tries=1 --spider http://127.0.0.1:8765/not-found</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="nc">
+<section aria-labelledby="nc" class="chapter">
 <h2 id="nc"><code>nc</code></h2>
-<p><strong>Check whether a TCP port accepts connections</strong></p>
-<pre tabindex="0"><code class="language-bash">nc -vz -w 2 127.0.0.1 8765
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-4"><p class="obj-label"><strong>Check whether a TCP port accepts connections</strong></p><pre aria-label="Check whether a TCP port accepts connections" tabindex="0"><code class="language-bash">nc -vz -w 2 127.0.0.1 8765
+</code></pre></div>
 <p>With OpenBSD netcat, <code>-z</code> connects without sending application data. A successful connection does not prove that the HTTP handler works. Other netcat implementations can differ.</p>
-<h3>More examples</h3>
-<ol>
-<li>Send an HTTP request and read the status line and body<br><code>printf 'GET / HTTP/1.0\r\n\r\n' | nc -w 2 127.0.0.1 8765</code></li>
-<li>Read headers without downloading the scratch page<br><code>printf 'HEAD / HTTP/1.0\r\n\r\n' | nc -w 2 127.0.0.1 8765</code></li>
-<li>Pin the address family while checking the known local port<br><code>nc -4 -vz -w 2 127.0.0.1 8765</code></li>
-<li>Print a 404 from the lab HTTP server without a browser<br><code>printf 'GET /not-found HTTP/1.0\r\n\r\n' | nc -w 2 127.0.0.1 8765</code></li>
-<li>Repeat the connection check with an explicit loopback source<br><code>nc -s 127.0.0.1 -vz -w 2 127.0.0.1 8765</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-4"><summary>More examples — nc</summary><ol>
+<li>Send an HTTP request and read the status line and body<br/><code>printf 'GET / HTTP/1.0\r\n\r\n' | nc -w 2 127.0.0.1 8765</code></li>
+<li>Read headers without downloading the scratch page<br/><code>printf 'HEAD / HTTP/1.0\r\n\r\n' | nc -w 2 127.0.0.1 8765</code></li>
+<li>Pin the address family while checking the known local port<br/><code>nc -4 -vz -w 2 127.0.0.1 8765</code></li>
+<li>Print a 404 from the lab HTTP server without a browser<br/><code>printf 'GET /not-found HTTP/1.0\r\n\r\n' | nc -w 2 127.0.0.1 8765</code></li>
+<li>Repeat the connection check with an explicit loopback source<br/><code>nc -s 127.0.0.1 -vz -w 2 127.0.0.1 8765</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="nmap">
+<section aria-labelledby="nmap" class="chapter">
 <h2 id="nmap"><code>nmap</code></h2>
-<p><strong>Check the state of a port on an authorized host</strong></p>
-<pre tabindex="0"><code class="language-bash">nmap -sT -n -p 8765 127.0.0.1
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-5"><p class="obj-label"><strong>Check the state of a port on an authorized host</strong></p><pre aria-label="Check the state of a port on an authorized host" tabindex="0"><code class="language-bash">nmap -sT -n -p 8765 127.0.0.1
+</code></pre></div>
 <p>This is a TCP connect check restricted to one port on your own loopback. Look for <code>open</code> while the server runs. Do not scan other systems without permission.</p>
 <p><a href="https://nmap.org/book/man-port-scanning-techniques.html">Upstream reference</a></p>
-<h3>More examples</h3>
-<ol>
-<li>Show progress for the same single-port loopback check<br><code>nmap -v -sT -n -p 8765 127.0.0.1</code></li>
-<li>Explain the reported state using the connection result<br><code>nmap -sT -n --reason -p 8765 127.0.0.1</code></li>
-<li>Keep only open results for the known lab port<br><code>nmap -sT -n --open -p 8765 127.0.0.1</code></li>
-<li>Save a local XML baseline to compare later<br><code>nmap -sT -n -p 8765 -oX loopback-baseline.xml 127.0.0.1</code></li>
-<li>Save the same one-port check in human-readable format<br><code>nmap -sT -n -p 8765 -oN loopback-baseline.txt 127.0.0.1</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-5"><summary>More examples — nmap</summary><ol>
+<li>Show progress for the same single-port loopback check<br/><code>nmap -v -sT -n -p 8765 127.0.0.1</code></li>
+<li>Explain the reported state using the connection result<br/><code>nmap -sT -n --reason -p 8765 127.0.0.1</code></li>
+<li>Keep only open results for the known lab port<br/><code>nmap -sT -n --open -p 8765 127.0.0.1</code></li>
+<li>Save a local XML baseline to compare later<br/><code>nmap -sT -n -p 8765 -oX loopback-baseline.xml 127.0.0.1</code></li>
+<li>Save the same one-port check in human-readable format<br/><code>nmap -sT -n -p 8765 -oN loopback-baseline.txt 127.0.0.1</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="socat">
+<section aria-labelledby="socat" class="chapter">
 <h2 id="socat"><code>socat</code></h2>
-<p><strong>Connect two byte streams</strong></p>
-<pre tabindex="0"><code class="language-bash">printf 'GET / HTTP/1.0\r\n\r\n' | socat -T 3 - TCP:127.0.0.1:8765
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-6"><p class="obj-label"><strong>Connect two byte streams</strong></p><pre aria-label="Connect two byte streams" tabindex="0"><code class="language-bash">printf 'GET / HTTP/1.0\r\n\r\n' | socat -T 3 - TCP:127.0.0.1:8765
+</code></pre></div>
 <p>Connects standard streams to the local TCP socket. Expect HTTP headers followed by the fixture body. The inactivity timeout avoids leaving the relay open indefinitely on a stalled response.</p>
-<h3>More examples</h3>
-<ol>
-<li>Read just the response headers<br><code>printf 'HEAD / HTTP/1.0\r\n\r\n' | socat -T 3 - TCP:127.0.0.1:8765</code></li>
-<li>Force an IPv4 connection and bound the connect attempt<br><code>printf 'GET / HTTP/1.0\r\n\r\n' | socat -T 3 - TCP4:127.0.0.1:8765,connect-timeout=2</code></li>
-<li>Log connection events while leaving HTTP output on stdout<br><code>printf 'GET / HTTP/1.0\r\n\r\n' | socat -d -d -T 3 - TCP:127.0.0.1:8765</code></li>
-<li>Use a saved plaintext request rather than an interactive terminal<br><code>printf 'GET / HTTP/1.0\r\n\r\n' &gt; request.txt &amp;&amp; socat -T 3 - TCP:127.0.0.1:8765 &lt; request.txt</code></li>
-<li>Copy stdin to stdout with no network endpoint<br><code>printf 'local stream\n' | socat -u - -</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-6"><summary>More examples — socat</summary><ol>
+<li>Read just the response headers<br/><code>printf 'HEAD / HTTP/1.0\r\n\r\n' | socat -T 3 - TCP:127.0.0.1:8765</code></li>
+<li>Force an IPv4 connection and bound the connect attempt<br/><code>printf 'GET / HTTP/1.0\r\n\r\n' | socat -T 3 - TCP4:127.0.0.1:8765,connect-timeout=2</code></li>
+<li>Log connection events while leaving HTTP output on stdout<br/><code>printf 'GET / HTTP/1.0\r\n\r\n' | socat -d -d -T 3 - TCP:127.0.0.1:8765</code></li>
+<li>Use a saved plaintext request rather than an interactive terminal<br/><code>printf 'GET / HTTP/1.0\r\n\r\n' &gt; request.txt &amp;&amp; socat -T 3 - TCP:127.0.0.1:8765 &lt; request.txt</code></li>
+<li>Copy stdin to stdout with no network endpoint<br/><code>printf 'local stream\n' | socat -u - -</code></li>
+</ol></details>
+
 </section>
 <footer class="footer">
 <a href="addresses-and-paths.html">Previous: Check addresses, routes, and DNS</a> <a href="index.html">Networking and troubleshooting</a> <a href="packets-and-firewalls.html">Next: Observe packets and firewall state</a>
 </footer>
-</main>
-</div>
-</body>
-</html>
+</main></div></body></html>

@@ -1,11 +1,8 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="The shell turns arguments, files, and processes into useful work. Understand quoting and data flow, then practice combining commands without losing the original data."><meta name="theme-color" content="#f7f5ef"><title>Lesson 02 — Linux Shell, Text Processing &amp; 50 Essential Commands</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/lesson.css"><script src="assets/lesson.js" defer></script></head>
-<body><a class="skip" href="#main">Skip to lesson</a><header class="site-header"><a class="brand" href="index.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 02</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Lesson sections"><ol><li><a href="#learning-objectives"><span>01</span>Learning objectives</a></li><li><a href="#1-terminal-shell-kernel-who-does-what"><span>02</span>Terminal, shell, kernel: who does what?</a></li><li><a href="#2-parsing-quoting-expansions-and-patterns"><span>03</span>Parsing, quoting, expansions, and patterns</a></li><li><a href="#3-files-paths-and-safe-manipulation"><span>04</span>Files, paths, and safe manipulation</a></li><li><a href="#4-standard-streams-redirects-pipes"><span>05</span>Standard streams, redirects, pipes</a></li><li><a href="#5-text-processing-choose-the-right-operation"><span>06</span>Text processing: choose the right operation</a></li><li><a href="#6-shell-scripts-are-programs-composed-of-commands"><span>07</span>Shell scripts are programs composed of commands</a></li><li><a href="#7-top-50-practical-linux-commands"><span>08</span>Top 50 practical Linux commands</a></li><li><a href="#8-safety-principles-for-everyday-shell-use"><span>09</span>Safety principles for everyday shell use</a></li><li><a href="#guided-practice--theory-and-exercises-in-one-file"><span>10</span>Guided practice — theory and exercises in one file</a></li><li><a href="#lab-1--create-an-isolated-workspace"><span>11</span>Lab 1 — Create an isolated workspace</a></li><li><a href="#lab-2--quoting-expansion-and-the-environment"><span>12</span>Lab 2 — Quoting, expansion, and the environment</a></li><li><a href="#lab-3--files-filenames-and-overwrite-vs-append"><span>13</span>Lab 3 — Files, filenames, and overwrite vs append</a></li><li><a href="#lab-4--standard-output-error-and-exit-codes"><span>14</span>Lab 4 — Standard output, error, and exit codes</a></li><li><a href="#lab-5--build-a-pipeline-step-by-step"><span>15</span>Lab 5 — Build a pipeline step by step</a></li><li><a href="#lab-6--transform-text-without-destroying-the-original"><span>16</span>Lab 6 — Transform text without destroying the original</a></li><li><a href="#lab-7--analyze-realistic-log-data"><span>17</span>Lab 7 — Analyze realistic log data</a></li><li><a href="#lab-8--regex-vs-globs"><span>18</span>Lab 8 — Regex vs globs</a></li><li><a href="#lab-9--filenames-with-spaces-safe-selection"><span>19</span>Lab 9 — Filenames with spaces: safe selection</a></li><li><a href="#lab-10--inspect-local-process-and-network-state-read-only"><span>20</span>Lab 10 — Inspect local process and network state (read-only)</a></li><li><a href="#lab-11--file-permissions-archive-inspection-extraction"><span>21</span>Lab 11 — File permissions, archive inspection, extraction</a></li><li><a href="#lab-12--save-pipeline-output-while-viewing-it"><span>22</span>Lab 12 — Save pipeline output while viewing it</a></li><li><a href="#lab-13--a-small-bash-report-script"><span>23</span>Lab 13 — A small Bash report script</a></li><li><a href="#lab-14--explore-documentation-and-refine-understanding"><span>24</span>Lab 14 — Explore documentation and refine understanding</a></li><li><a href="#self-check-20-questions"><span>25</span>Self-check: 20 questions</a></li><li><a href="#compact-operator-and-syntax-reference-not-additional-commands"><span>26</span>Compact operator and syntax reference (not additional commands)</a></li></ol></nav></aside>
-<main id="main"><header class="hero"><div class="eyebrow">02 / Shell &amp; text tools</div><h1>Think in streams.<br><em>Make commands work together.</em></h1><p class="lede">The shell turns arguments, files, and processes into useful work. Understand quoting and data flow, then practice combining commands without losing the original data.</p>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="The shell turns arguments, files, and processes into useful work. Understand quoting and data flow, then practice combining commands without losing the original data."><meta name="theme-color" content="#f7f5ef"><title>Lesson 02 — Linux Shell, Text Processing &amp; 50 Essential Commands</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/design-system.css"><link rel="stylesheet" href="assets/objects.css"><script src="assets/design-system.js" defer></script><script src="assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="index.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 02</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#learning-objectives"><span>01</span>Learning objectives</a></li><li><a href="#1-terminal-shell-kernel-who-does-what"><span>02</span>Terminal, shell, kernel: who does what?</a></li><li><a href="#2-parsing-quoting-expansions-and-patterns"><span>03</span>Parsing, quoting, expansions, and patterns</a></li><li><a href="#3-files-paths-and-safe-manipulation"><span>04</span>Files, paths, and safe manipulation</a></li><li><a href="#4-standard-streams-redirects-pipes"><span>05</span>Standard streams, redirects, pipes</a></li><li><a href="#5-text-processing-choose-the-right-operation"><span>06</span>Text processing: choose the right operation</a></li><li><a href="#6-shell-scripts-are-programs-composed-of-commands"><span>07</span>Shell scripts are programs composed of commands</a></li><li><a href="#7-top-50-practical-linux-commands"><span>08</span>Top 50 practical Linux commands</a></li><li><a href="#8-safety-principles-for-everyday-shell-use"><span>09</span>Safety principles for everyday shell use</a></li><li><a href="#guided-practice--theory-and-exercises-in-one-file"><span>10</span>Guided practice — theory and exercises in one file</a></li><li><a href="#lab-1--create-an-isolated-workspace"><span>11</span>Lab 1 — Create an isolated workspace</a></li><li><a href="#lab-2--quoting-expansion-and-the-environment"><span>12</span>Lab 2 — Quoting, expansion, and the environment</a></li><li><a href="#lab-3--files-filenames-and-overwrite-vs-append"><span>13</span>Lab 3 — Files, filenames, and overwrite vs append</a></li><li><a href="#lab-4--standard-output-error-and-exit-codes"><span>14</span>Lab 4 — Standard output, error, and exit codes</a></li><li><a href="#lab-5--build-a-pipeline-step-by-step"><span>15</span>Lab 5 — Build a pipeline step by step</a></li><li><a href="#lab-6--transform-text-without-destroying-the-original"><span>16</span>Lab 6 — Transform text without destroying the original</a></li><li><a href="#lab-7--analyze-realistic-log-data"><span>17</span>Lab 7 — Analyze realistic log data</a></li><li><a href="#lab-8--regex-vs-globs"><span>18</span>Lab 8 — Regex vs globs</a></li><li><a href="#lab-9--filenames-with-spaces-safe-selection"><span>19</span>Lab 9 — Filenames with spaces: safe selection</a></li><li><a href="#lab-10--inspect-local-process-and-network-state-read-only"><span>20</span>Lab 10 — Inspect local process and network state (read-only)</a></li><li><a href="#lab-11--file-permissions-archive-inspection-extraction"><span>21</span>Lab 11 — File permissions, archive inspection, extraction</a></li><li><a href="#lab-12--save-pipeline-output-while-viewing-it"><span>22</span>Lab 12 — Save pipeline output while viewing it</a></li><li><a href="#lab-13--a-small-bash-report-script"><span>23</span>Lab 13 — A small Bash report script</a></li><li><a href="#lab-14--explore-documentation-and-refine-understanding"><span>24</span>Lab 14 — Explore documentation and refine understanding</a></li><li><a href="#self-check-20-questions"><span>25</span>Self-check: 20 questions</a></li><li><a href="#compact-operator-and-syntax-reference-not-additional-commands"><span>26</span>Compact operator and syntax reference (not additional commands)</a></li></ol></nav></aside><main id="main"><header class="hero"><div class="eyebrow">02 / Shell &amp; text tools</div><h1>Think in streams.<br/><em>Make commands work together.</em></h1><p class="lede">The shell turns arguments, files, and processes into useful work. Understand quoting and data flow, then practice combining commands without losing the original data.</p>
 </header>
-<section class="chapter" aria-labelledby="learning-objectives"><div class="chapter-number">SECTION 01</div><h2 id="learning-objectives">Learning objectives</h2><p>By the end, you should be able to:</p>
+<section aria-labelledby="learning-objectives" class="chapter"><h2 id="learning-objectives">Learning objectives</h2><p>By the end, you should be able to:</p>
 <ol>
 <li>Explain the difference between a terminal, shell, builtin, executable, argument, and process.</li>
 <li>Predict shell expansion, quoting, globbing, and environment inheritance.</li>
@@ -14,22 +11,22 @@
 <li>Work safely with filenames containing spaces and select files without fragile text parsing.</li>
 <li>Interpret exit codes, write a small Bash script, and use 50 essential commands.</li>
 </ol>
-<hr />
-</section><section class="chapter" aria-labelledby="1-terminal-shell-kernel-who-does-what"><div class="chapter-number">SECTION 02</div><h2 id="1-terminal-shell-kernel-who-does-what">Terminal, shell, kernel: who does what?</h2><p>A <strong>terminal emulator</strong> displays text and sends keystrokes to a terminal session. A <strong>shell</strong> such as Bash is a user-space program that parses input, expands variables and filenames, runs builtins, and starts external programs. The <strong>kernel</strong> creates/schedules processes and services system calls such as reading files or writing to a terminal.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0701-caption">
-<strong class="diagram-title">Command execution</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0701-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 430" width="680" height="430" role="img" aria-labelledby="v-diagram-0701-title v-diagram-0701-desc">
+<hr/>
+</section><section aria-labelledby="1-terminal-shell-kernel-who-does-what" class="chapter"><h2 id="1-terminal-shell-kernel-who-does-what">Terminal, shell, kernel: who does what?</h2><p>A <strong>terminal emulator</strong> displays text and sends keystrokes to a terminal session. A <strong>shell</strong> such as Bash is a user-space program that parses input, expands variables and filenames, runs builtins, and starts external programs. The <strong>kernel</strong> creates/schedules processes and services system calls such as reading files or writing to a terminal.</p>
+<figure aria-labelledby="diagram-0701-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-1">
+<strong class="diagram-title obj-label">Command execution</strong>
+<div aria-labelledby="diagram-0701-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0701-title v-diagram-0701-desc" class="vector-diagram obj-svg" height="430" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 430" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0701-title">Command execution</title><desc id="v-diagram-0701-desc">Command execution 1. Terminal Text and keystrokes. 2. Bash shell Parse · expand · redirect. 3. Executable ls -l /etc runs as an external command. 4. Linux kernel Process creation, files, devices and CPU scheduling. An external command crosses the shell / kernel boundary. Shell builtins (e.g. cd) run in the shell; external commands run in separate processes. Command execution from terminal through shell to kernel</desc>
-<defs><marker id="v-diagram-0701-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="20" y="40" width="190" height="120" rx="12" class="v-terminal"/><text x="36" y="74" class="v-terminal-label" text-anchor="start">terminal</text><text x="36" y="108" class="v-terminal-label" text-anchor="start">$ ls -l /etc</text><text x="36" y="137" class="v-terminal-label" text-anchor="start">text + keystrokes</text><path d="M212 100H246" class="v-wire " marker-end="url(#v-diagram-0701-arrow)"/><rect x="250" y="40" width="180" height="120" rx="12" class="v-panel"/><text x="264" y="68" class="v-label" text-anchor="start">Bash shell</text><text x="264" y="92" class="v-small" text-anchor="start">Parse · expand</text><text x="264" y="113" class="v-small" text-anchor="start">Apply redirections.</text><path d="M432 100H476" class="v-wire " marker-end="url(#v-diagram-0701-arrow)"/><rect x="480" y="40" width="180" height="120" rx="12" class="v-panel"/><text x="494" y="68" class="v-label" text-anchor="start">Executable</text><text x="494" y="92" class="v-small" text-anchor="start">ls -l /etc</text><path d="M20 220H660" class="v-boundary"/><text x="20" y="248" class="v-tag" text-anchor="start">SHELL / KERNEL BOUNDARY</text><path d="M570 162V300" class="v-wire " marker-end="url(#v-diagram-0701-arrow)"/><rect x="250" y="304" width="410" height="100" rx="12" class="v-core"/><text x="264" y="332" class="v-label" text-anchor="start">Linux kernel</text><text x="264" y="356" class="v-small" text-anchor="start">Process creation · files · devices</text><text x="264" y="377" class="v-small" text-anchor="start">CPU scheduling</text>
+<defs><marker id="v-diagram-0701-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-terminal" height="120" rx="12" width="190" x="20" y="40"></rect><text class="v-terminal-label" text-anchor="start" x="36" y="74">terminal</text><text class="v-terminal-label" text-anchor="start" x="36" y="108">$ ls -l /etc</text><text class="v-terminal-label" text-anchor="start" x="36" y="137">text + keystrokes</text><path class="v-wire edge" d="M212 100H246" marker-end="url(#v-diagram-0701-arrow)"></path><rect class="v-panel" height="120" rx="12" width="180" x="250" y="40"></rect><text class="v-label" text-anchor="start" x="264" y="68">Bash shell</text><text class="v-small" text-anchor="start" x="264" y="92">Parse · expand</text><text class="v-small" text-anchor="start" x="264" y="113">Apply redirections.</text><path class="v-wire edge" d="M432 100H476" marker-end="url(#v-diagram-0701-arrow)"></path><rect class="v-panel" height="120" rx="12" width="180" x="480" y="40"></rect><text class="v-label" text-anchor="start" x="494" y="68">Executable</text><text class="v-small" text-anchor="start" x="494" y="92">ls -l /etc</text><path class="v-boundary" d="M20 220H660"></path><text class="v-tag" text-anchor="start" x="20" y="248">SHELL / KERNEL BOUNDARY</text><path class="v-wire edge" d="M570 162V300" marker-end="url(#v-diagram-0701-arrow)"></path><rect class="v-core" height="100" rx="12" width="410" x="250" y="304"></rect><text class="v-label" text-anchor="start" x="264" y="332">Linux kernel</text><text class="v-small" text-anchor="start" x="264" y="356">Process creation · files · devices</text><text class="v-small" text-anchor="start" x="264" y="377">CPU scheduling</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">An external command crosses the shell / kernel boundary. Shell builtins (e.g. cd) run in the shell; external commands run in separate processes.</p>
 <figcaption id="diagram-0701-caption">Command execution from terminal through shell to kernel</figcaption></figure>
 <p>Example:</p>
-<pre><code class="language-bash">ls -l /etc
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label">Terminal, shell, kernel: who does what? — example 1</p><pre aria-label="Terminal, shell, kernel: who does what? — example 1" tabindex="0"><code class="language-bash">ls -l /etc
+</code></pre></div>
 <ul>
 <li><code>ls</code>: command name; Bash searches its <code>PATH</code> for an executable unless a builtin/function/alias takes precedence.</li>
 <li><code>-l</code>: option handled by <code>ls</code>, not by Linux itself.</li>
@@ -37,132 +34,132 @@
 <li>An external executable receives an argument vector (<code>argv</code>), <strong>not</strong> the original string with its quotation marks. Quotes are interpreted by the shell before execution.</li>
 </ul>
 <p>A shell <strong>builtin</strong> executes inside the shell itself (e.g., <code>cd</code>, <code>read</code>, <code>export</code>, <code>type</code>); an external command normally runs as a separate process. <code>cd</code> must affect the calling shell's working directory, which explains why changing directories inside a child shell does not change the parent shell.</p>
-<pre><code class="language-bash">command -v ls             # how the shell resolves the name
+<div class="obj-code" data-object="code" data-source="code-2"><p class="obj-label">Terminal, shell, kernel: who does what? — example 2</p><pre aria-label="Terminal, shell, kernel: who does what? — example 2" tabindex="0"><code class="language-bash">command -v ls             # how the shell resolves the name
 type -a ls                # aliases/functions/builtins/PATH candidates
-printf '%s\n' &quot;$PATH&quot;    # colon-separated executable-search directories
-</code></pre>
+printf '%s\n' "$PATH"    # colon-separated executable-search directories
+</code></pre></div>
 <p><code>PATH</code> determines lookup for a command typed without <code>/</code>; it is <strong>not</strong> where files in general are searched. If a command includes <code>/</code> (for example <code>./script.sh</code>), the shell uses that specific path.</p>
 <blockquote>
 <p><strong>Important:</strong> <code>sudo</code> is not part of the normal command-execution mechanism. It is a program used for authorized privilege escalation. None of the practice tasks below requires it.</p>
 </blockquote>
-</section><section class="chapter" aria-labelledby="2-parsing-quoting-expansions-and-patterns"><div class="chapter-number">SECTION 03</div><h2 id="2-parsing-quoting-expansions-and-patterns">Parsing, quoting, expansions, and patterns</h2><p>The shell does work <strong>before</strong> starting a program. In simplified terms it parses syntax and performs expansions (including variable/command substitution, word splitting, and pathname expansion), then applies redirections and runs the command. The exact order and exceptions depend on syntactic context.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0702-caption">
-<strong class="diagram-title">Quoting and expansion</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0702-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 512" width="680" height="512" role="img" aria-labelledby="v-diagram-0702-title v-diagram-0702-desc">
-<title id="v-diagram-0702-title">Quoting and expansion</title><desc id="v-diagram-0702-desc">Quoting and expansion &#x27;$name&#x27; Literal string: $name. &quot;$name&quot; Expanded value, preserved as ONE argument. $name (unquoted) May split into multiple arguments; glob expansion may follow. &quot;$@&quot; Each positional argument remains separate. The shell decides what arguments a command receives. Example: name=&quot;Linux shell&quot; → unquoted $name becomes two words in a simple command. Quoting and expansion examples</desc>
-<defs><marker id="v-diagram-0702-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="20" y="20" width="640" height="65" rx="12" class="v-terminal"/><text x="38" y="61" class="v-terminal-label" text-anchor="start">name=&quot;Linux shell&quot;</text><text x="20" y="145" class="v-mono" text-anchor="start">&#x27;$name&#x27;</text><path d="M150 157V185" class="v-wire " marker-end="url(#v-diagram-0702-arrow)"/><rect x="20" y="190" width="310" height="60" rx="8" class="v-panel"/><text x="175" y="227" class="v-mono" text-anchor="middle">$name</text><text x="350" y="145" class="v-mono" text-anchor="start">&quot;$name&quot;</text><path d="M480 157V185" class="v-wire " marker-end="url(#v-diagram-0702-arrow)"/><rect x="350" y="190" width="310" height="60" rx="8" class="v-core"/><text x="505" y="227" class="v-mono" text-anchor="middle">Linux shell</text><text x="20" y="330" class="v-mono" text-anchor="start">$name (unquoted)</text><path d="M150 342V370" class="v-wire " marker-end="url(#v-diagram-0702-arrow)"/><rect x="20" y="375" width="150" height="60" rx="8" class="v-focus"/><text x="95" y="412" class="v-mono" text-anchor="middle">Linux</text><rect x="180" y="375" width="150" height="60" rx="8" class="v-focus"/><text x="255" y="412" class="v-mono" text-anchor="middle">shell</text><text x="350" y="330" class="v-mono" text-anchor="start">&quot;$@&quot;</text><path d="M480 342V370" class="v-wire " marker-end="url(#v-diagram-0702-arrow)"/><rect x="350" y="375" width="150" height="60" rx="8" class="v-core"/><text x="425" y="412" class="v-mono" text-anchor="middle">argument 1</text><rect x="510" y="375" width="150" height="60" rx="8" class="v-core"/><text x="585" y="412" class="v-mono" text-anchor="middle">argument 2</text><text x="20" y="485" class="v-small" text-anchor="start">Boxes represent separate arguments; unquoted globs may expand.</text>
+</section><section aria-labelledby="2-parsing-quoting-expansions-and-patterns" class="chapter"><h2 id="2-parsing-quoting-expansions-and-patterns">Parsing, quoting, expansions, and patterns</h2><p>The shell does work <strong>before</strong> starting a program. In simplified terms it parses syntax and performs expansions (including variable/command substitution, word splitting, and pathname expansion), then applies redirections and runs the command. The exact order and exceptions depend on syntactic context.</p>
+<figure aria-labelledby="diagram-0702-caption" class="lesson-diagram vector-figure" data-object="custom" data-source="diagram-2">
+<strong class="diagram-title obj-label">Quoting and expansion</strong>
+<div aria-labelledby="diagram-0702-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0702-title v-diagram-0702-desc" class="vector-diagram obj-svg" height="512" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 512" width="680" xmlns="http://www.w3.org/2000/svg">
+<title id="v-diagram-0702-title">Quoting and expansion</title><desc id="v-diagram-0702-desc">Quoting and expansion '$name' Literal string: $name. "$name" Expanded value, preserved as ONE argument. $name (unquoted) May split into multiple arguments; glob expansion may follow. "$@" Each positional argument remains separate. The shell decides what arguments a command receives. Example: name="Linux shell" → unquoted $name becomes two words in a simple command. Quoting and expansion examples</desc>
+<defs><marker id="v-diagram-0702-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-terminal" height="65" rx="12" width="640" x="20" y="20"></rect><text class="v-terminal-label" text-anchor="start" x="38" y="61">name="Linux shell"</text><text class="v-mono" text-anchor="start" x="20" y="145">'$name'</text><path class="v-wire edge" d="M150 157V185" marker-end="url(#v-diagram-0702-arrow)"></path><rect class="v-panel" height="60" rx="8" width="310" x="20" y="190"></rect><text class="v-mono" text-anchor="middle" x="175" y="227">$name</text><text class="v-mono" text-anchor="start" x="350" y="145">"$name"</text><path class="v-wire edge" d="M480 157V185" marker-end="url(#v-diagram-0702-arrow)"></path><rect class="v-core" height="60" rx="8" width="310" x="350" y="190"></rect><text class="v-mono" text-anchor="middle" x="505" y="227">Linux shell</text><text class="v-mono" text-anchor="start" x="20" y="330">$name (unquoted)</text><path class="v-wire edge" d="M150 342V370" marker-end="url(#v-diagram-0702-arrow)"></path><rect class="v-focus" height="60" rx="8" width="150" x="20" y="375"></rect><text class="v-mono" text-anchor="middle" x="95" y="412">Linux</text><rect class="v-focus" height="60" rx="8" width="150" x="180" y="375"></rect><text class="v-mono" text-anchor="middle" x="255" y="412">shell</text><text class="v-mono" text-anchor="start" x="350" y="330">"$@"</text><path class="v-wire edge" d="M480 342V370" marker-end="url(#v-diagram-0702-arrow)"></path><rect class="v-core" height="60" rx="8" width="150" x="350" y="375"></rect><text class="v-mono" text-anchor="middle" x="425" y="412">argument 1</text><rect class="v-core" height="60" rx="8" width="150" x="510" y="375"></rect><text class="v-mono" text-anchor="middle" x="585" y="412">argument 2</text><text class="v-small" text-anchor="start" x="20" y="485">Boxes represent separate arguments; unquoted globs may expand.</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">The shell decides what arguments a command receives. Example: <code>name="Linux shell"</code> → unquoted $name becomes two words in a simple command.</p>
 <figcaption id="diagram-0702-caption">Quoting and expansion examples</figcaption></figure>
 <h3 id="21-quoting-rules">2.1 Quoting rules</h3>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Parsing, quoting, expansions, and patterns — Syntax / Meaning / Example" class="table-scroll obj-table" data-object="comparison" data-source="table-1" role="region" tabindex="0"><table><caption>Parsing, quoting, expansions, and patterns — Syntax / Meaning / Example</caption>
 <thead>
 <tr>
-<th>Syntax</th>
-<th>Meaning</th>
-<th>Example</th>
+<th scope="col">Syntax</th>
+<th scope="col">Meaning</th>
+<th scope="col">Example</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>'literal $HOME'</code></td>
+<th scope="row"><code>'literal $HOME'</code></th>
 <td>Literal text; no parameter expansion</td>
 <td>Prints <code>$HOME</code></td>
 </tr>
 <tr>
-<td><code>&quot;value: $HOME&quot;</code></td>
+<th scope="row"><code>"value: $HOME"</code></th>
 <td>Expands variables; preserves a single argument</td>
 <td>Useful for paths with spaces</td>
 </tr>
 <tr>
-<td><code>\$HOME</code></td>
+<th scope="row"><code>\$HOME</code></th>
 <td>Escapes <code>$</code> outside quotes</td>
 <td>Literal <code>$HOME</code></td>
 </tr>
 <tr>
-<td><code>&quot;$filename&quot;</code></td>
+<th scope="row"><code>"$filename"</code></th>
 <td>Preserves variable content as one argument</td>
 <td>Recommended default</td>
 </tr>
 <tr>
-<td><code>$(command)</code></td>
+<th scope="row"><code>$(command)</code></th>
 <td>Captures stdout, dropping trailing newlines</td>
 <td><code>count=$(wc -l &lt; file)</code></td>
 </tr>
 <tr>
-<td><code>*.txt</code></td>
+<th scope="row"><code>*.txt</code></th>
 <td>Filename glob, not a regex</td>
 <td>Expands to matching entries</td>
 </tr>
 </tbody>
 </table></div>
 <p>Compare:</p>
-<pre><code class="language-bash">label='Linux shell'
+<div class="obj-code" data-object="code" data-source="code-3"><p class="obj-label">2.1 Quoting rules — example 3</p><pre aria-label="2.1 Quoting rules — example 3" tabindex="0"><code class="language-bash">label='Linux shell'
 printf '&lt;%s&gt;\n' '$label'        # &lt;$label&gt;
-printf '&lt;%s&gt;\n' &quot;$label&quot;        # &lt;Linux shell&gt;
+printf '&lt;%s&gt;\n' "$label"        # &lt;Linux shell&gt;
 printf '&lt;%s&gt;\n' $label          # two arguments: &lt;Linux&gt; and &lt;shell&gt;
-</code></pre>
-<p><strong>Practical rule:</strong> Quote expansions: <code>&quot;$file&quot;</code>, <code>&quot;$dir&quot;</code>, <code>&quot;$@&quot;</code>. Unquoted expansions can be split into words and interpreted as glob patterns. <code>&quot;$@&quot;</code> is special: it preserves <em>each</em> positional argument separately.</p>
+</code></pre></div>
+<p><strong>Practical rule:</strong> Quote expansions: <code>"$file"</code>, <code>"$dir"</code>, <code>"$@"</code>. Unquoted expansions can be split into words and interpreted as glob patterns. <code>"$@"</code> is special: it preserves <em>each</em> positional argument separately.</p>
 <h3 id="22-glob-patterns-are-not-regular-expressions">2.2 Glob patterns are not regular expressions</h3>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Parsing, quoting, expansions, and patterns — Shell filename glob / Meaning / Regex used by grep" class="table-scroll obj-table" data-object="comparison" data-source="table-2" role="region" tabindex="0"><table><caption>Parsing, quoting, expansions, and patterns — Shell filename glob / Meaning / Regex used by grep</caption>
 <thead>
 <tr>
-<th>Shell filename glob</th>
-<th>Meaning</th>
-<th>Regex used by <code>grep</code></th>
-<th>Meaning</th>
+<th scope="col">Shell filename glob</th>
+<th scope="col">Meaning</th>
+<th scope="col">Regex used by <code>grep</code></th>
+<th scope="col">Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>*.log</code></td>
+<th scope="row"><code>*.log</code></th>
 <td>Filenames ending <code>.log</code></td>
 <td><code>\.log$</code></td>
 <td>Text ending <code>.log</code></td>
 </tr>
 <tr>
-<td><code>file?.txt</code></td>
+<th scope="row"><code>file?.txt</code></th>
 <td>Exactly one-character slot</td>
 <td><code>file.\.txt</code></td>
 <td>Dot matches any character</td>
 </tr>
 <tr>
-<td><code>[ab]*</code></td>
+<th scope="row"><code>[ab]*</code></th>
 <td>Starts with <code>a</code> or <code>b</code></td>
 <td><code>^[ab]</code></td>
 <td>Lines starting with <code>a</code> or <code>b</code></td>
 </tr>
 </tbody>
 </table></div>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0703-caption">
-<strong class="diagram-title">Globs vs regular expressions</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0703-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 452" width="680" height="452" role="img" aria-labelledby="v-diagram-0703-title v-diagram-0703-desc">
-<title id="v-diagram-0703-title">Globs vs regular expressions</title><desc id="v-diagram-0703-desc">Globs vs regular expressions Bash glob: *.log Matches filenames before the program starts. Examples: app.log, errors.log. grep regex: \.log$ Matches LINE CONTENT after the program starts. Example text: service.log. Both match patterns, at different stages and over different inputs. Quote patterns for tools: find . -name &#x27;*.log&#x27; or grep -E &#x27;\.log$&#x27; filenames.txt . Globs compared with regular expressions</desc>
-<defs><marker id="v-diagram-0703-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<text x="20" y="25" class="v-tag" text-anchor="start">BEFORE THE PROGRAM STARTS</text><text x="350" y="25" class="v-tag" text-anchor="start">AFTER THE PROGRAM STARTS</text><rect x="20" y="55" width="310" height="120" rx="12" class="v-panel"/><text x="34" y="83" class="v-label" text-anchor="start">Bash glob: *.log</text><text x="34" y="107" class="v-small" text-anchor="start">Matches filenames.</text><text x="34" y="128" class="v-small" text-anchor="start">app.log · errors.log</text><rect x="350" y="55" width="310" height="120" rx="12" class="v-core"/><text x="364" y="83" class="v-label" text-anchor="start">grep regex: \.log$</text><text x="364" y="107" class="v-small" text-anchor="start">Matches line content.</text><text x="364" y="128" class="v-small" text-anchor="start">Example text: service.log</text><path d="M115 177V234" class="v-wire " marker-end="url(#v-diagram-0703-arrow)"/><path d="M20 238H185L210 263V348H20Z" class="v-file"/><path d="M185 238V263H210" class="v-bracket"/><text x="34" y="288" class="v-label" text-anchor="start">app.log</text><path d="M505 177V234" class="v-wire " marker-end="url(#v-diagram-0703-arrow)"/><rect x="350" y="238" width="310" height="110" rx="12" class="v-terminal"/><text x="366" y="281" class="v-terminal-label" text-anchor="start">service.log</text><text x="366" y="318" class="v-terminal-label" text-anchor="start">matched text, not a filename</text><text x="20" y="397" class="v-mono" text-anchor="start">Quote patterns for tools: find . -name &#x27;*.log&#x27;</text><text x="20" y="425" class="v-mono" text-anchor="start">grep -E &#x27;\.log$&#x27; filenames.txt</text>
+<figure aria-labelledby="diagram-0703-caption" class="lesson-diagram vector-figure" data-object="custom" data-source="diagram-3">
+<strong class="diagram-title obj-label">Globs vs regular expressions</strong>
+<div aria-labelledby="diagram-0703-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0703-title v-diagram-0703-desc" class="vector-diagram obj-svg" height="452" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 452" width="680" xmlns="http://www.w3.org/2000/svg">
+<title id="v-diagram-0703-title">Globs vs regular expressions</title><desc id="v-diagram-0703-desc">Globs vs regular expressions Bash glob: *.log Matches filenames before the program starts. Examples: app.log, errors.log. grep regex: \.log$ Matches LINE CONTENT after the program starts. Example text: service.log. Both match patterns, at different stages and over different inputs. Quote patterns for tools: find . -name '*.log' or grep -E '\.log$' filenames.txt . Globs compared with regular expressions</desc>
+<defs><marker id="v-diagram-0703-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<text class="v-tag" text-anchor="start" x="20" y="25">BEFORE THE PROGRAM STARTS</text><text class="v-tag" text-anchor="start" x="350" y="25">AFTER THE PROGRAM STARTS</text><rect class="v-panel" height="120" rx="12" width="310" x="20" y="55"></rect><text class="v-label" text-anchor="start" x="34" y="83">Bash glob: *.log</text><text class="v-small" text-anchor="start" x="34" y="107">Matches filenames.</text><text class="v-small" text-anchor="start" x="34" y="128">app.log · errors.log</text><rect class="v-core" height="120" rx="12" width="310" x="350" y="55"></rect><text class="v-label" text-anchor="start" x="364" y="83">grep regex: \.log$</text><text class="v-small" text-anchor="start" x="364" y="107">Matches line content.</text><text class="v-small" text-anchor="start" x="364" y="128">Example text: service.log</text><path class="v-wire edge" d="M115 177V234" marker-end="url(#v-diagram-0703-arrow)"></path><path class="v-file" d="M20 238H185L210 263V348H20Z"></path><path class="v-bracket" d="M185 238V263H210"></path><text class="v-label" text-anchor="start" x="34" y="288">app.log</text><path class="v-wire edge" d="M505 177V234" marker-end="url(#v-diagram-0703-arrow)"></path><rect class="v-terminal" height="110" rx="12" width="310" x="350" y="238"></rect><text class="v-terminal-label" text-anchor="start" x="366" y="281">service.log</text><text class="v-terminal-label" text-anchor="start" x="366" y="318">matched text, not a filename</text><text class="v-mono" text-anchor="start" x="20" y="397">Quote patterns for tools: find . -name '*.log'</text><text class="v-mono" text-anchor="start" x="20" y="425">grep -E '\.log$' filenames.txt</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">Both match patterns, at different stages and over different inputs. Quote patterns for tools: <code>find . -name '*.log'</code> or <code>grep -E '\.log$' filenames.txt</code>.</p>
 <figcaption id="diagram-0703-caption">Globs compared with regular expressions</figcaption></figure>
 <p>In Bash, default unmatched globs usually remain unchanged, and filenames beginning with <code>.</code> are normally not matched by <code>*</code>. Quote a pattern when the <strong>target command</strong> should interpret it: <code>find . -name '*.log'</code>, <code>grep '^ERROR' app.log</code>.</p>
 <h3 id="23-variables-environment-and-subshells">2.3 Variables, environment, and subshells</h3>
-<pre><code class="language-bash">course='Linux'
-printf '%s\n' &quot;$course&quot;      # variable in current shell
-sh -c 'printf &quot;&lt;%s&gt;\n&quot; &quot;$course&quot;'  # empty (not exported)
+<div class="obj-code" data-object="code" data-source="code-4"><p class="obj-label">2.3 Variables, environment, and subshells — example 4</p><pre aria-label="2.3 Variables, environment, and subshells — example 4" tabindex="0"><code class="language-bash">course='Linux'
+printf '%s\n' "$course"      # variable in current shell
+sh -c 'printf "&lt;%s&gt;\n" "$course"'  # empty (not exported)
 export course
-sh -c 'printf &quot;&lt;%s&gt;\n&quot; &quot;$course&quot;'  # &lt;Linux&gt;
-</code></pre>
+sh -c 'printf "&lt;%s&gt;\n" "$course"'  # &lt;Linux&gt;
+</code></pre></div>
 <p>A <strong>shell variable</strong> lives in that shell. An <strong>environment variable</strong> is passed as part of a new process's environment. Child processes inherit environment entries, but cannot directly rewrite the parent shell's variables. <code>HOME</code>, <code>PATH</code>, <code>USER</code> are common examples; shell/environment conventions depend on the login environment.</p>
 <p><code>$(...)</code> captures command <strong>stdout</strong>, not stderr. In Bash, the command substitution runs in a subshell context; changes made there do not propagate to your parent shell.</p>
 <h3 id="bash-startup-files">Why the same command works in one shell but not another</h3>
 <p>Login and interactive are different properties. A Bash login shell reads <code>/etc/profile</code> and the first readable file from <code>~/.bash_profile</code>, <code>~/.bash_login</code>, and <code>~/.profile</code>. Interactive non-login Bash reads <code>~/.bashrc</code>; a login profile often sources it explicitly. A normal non-interactive Bash script does not read those user files by default, but can load <code>BASH_ENV</code> if it is set. Remote shells and distribution defaults can differ. Initialize inherited environment variables in the appropriate login/session configuration and keep prompts and aliases in the interactive configuration. A script should not rely on an interactive alias or an incidental <code>PATH</code> entry.</p>
 <p>To check the current Bash without changing files, run <code>printf '%s\n' "$-"</code> (look for <code>i</code>) and <code>shopt login_shell</code>. If a command resolves differently, compare <code>type -a COMMAND</code> and <code>PATH</code> in the two shells.</p>
-</section><section class="chapter" aria-labelledby="3-files-paths-and-safe-manipulation"><div class="chapter-number">SECTION 04</div><h2 id="3-files-paths-and-safe-manipulation">Files, paths, and safe manipulation</h2><p>Linux uses one directory tree rooted at <code>/</code>. A relative path is interpreted against the process's current working directory. <code>.</code> means current directory; <code>..</code> means parent; <code>~</code> expands to your home directory in suitable shell contexts.</p>
-<pre><code class="language-bash">pwd
+</section><section aria-labelledby="3-files-paths-and-safe-manipulation" class="chapter"><h2 id="3-files-paths-and-safe-manipulation">Files, paths, and safe manipulation</h2><p>Linux uses one directory tree rooted at <code>/</code>. A relative path is interpreted against the process's current working directory. <code>.</code> means current directory; <code>..</code> means parent; <code>~</code> expands to your home directory in suitable shell contexts.</p>
+<div class="obj-code" data-object="code" data-source="code-5"><p class="obj-label">Files, paths, and safe manipulation — example 5</p><pre aria-label="Files, paths, and safe manipulation — example 5" tabindex="0"><code class="language-bash">pwd
 ls -lah .
 mkdir -p notes/archive
 touch notes/todo.txt
@@ -170,7 +167,7 @@ cp notes/todo.txt notes/archive/todo-copy.txt
 mv notes/todo.txt notes/today.txt
 stat notes/today.txt
 file notes/today.txt
-</code></pre>
+</code></pre></div>
 <ul>
 <li><code>rm</code> usually <strong>does not send files to a desktop Trash</strong>. Verify your target before deletion, especially with recursion and globs.</li>
 <li><code>cp -i</code>, <code>mv -i</code>, <code>rm -i</code> ask for confirmation in common GNU implementations; never depend on an alias to protect a script.</li>
@@ -178,224 +175,224 @@ file notes/today.txt
 <li><code>ln -s target alias</code> creates a <strong>symbolic link</strong> containing a target pathname; a hard link (<code>ln existing newname</code>) creates another name for the <em>same inode</em> on the same filesystem. See your earlier filesystem lesson.</li>
 <li><code>find</code> searches filesystem entries by conditions; <code>grep</code> searches <em>file contents</em>. Avoid trying to parse <code>ls</code> output to select filenames.</li>
 </ul>
-</section><section class="chapter" aria-labelledby="4-standard-streams-redirects-pipes"><div class="chapter-number">SECTION 05</div><h2 id="4-standard-streams-redirects-pipes">Standard streams, redirects, pipes</h2><p>Every conventional process starts with these descriptors (a process can change them):</p>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+</section><section aria-labelledby="4-standard-streams-redirects-pipes" class="chapter"><h2 id="4-standard-streams-redirects-pipes">Standard streams, redirects, pipes</h2><p>Every conventional process starts with these descriptors (a process can change them):</p>
+<div aria-label="Standard streams, redirects, pipes — FD / Name / Default (interactive)" class="table-scroll obj-table" data-object="comparison" data-source="table-3" role="region" tabindex="0"><table><caption>Standard streams, redirects, pipes — FD / Name / Default (interactive)</caption>
 <thead>
 <tr>
-<th>FD</th>
-<th>Name</th>
-<th>Default (interactive)</th>
-<th>Typical use</th>
+<th scope="col">FD</th>
+<th scope="col">Name</th>
+<th scope="col">Default (interactive)</th>
+<th scope="col">Typical use</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>0</code></td>
+<th scope="row"><code>0</code></th>
 <td>stdin</td>
 <td>terminal input</td>
 <td>Read input</td>
 </tr>
 <tr>
-<td><code>1</code></td>
+<th scope="row"><code>1</code></th>
 <td>stdout</td>
 <td>terminal display</td>
 <td>Write normal output</td>
 </tr>
 <tr>
-<td><code>2</code></td>
+<th scope="row"><code>2</code></th>
 <td>stderr</td>
 <td>terminal display</td>
 <td>Write diagnostics</td>
 </tr>
 </tbody>
 </table></div>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0704-caption">
-<strong class="diagram-title">Standard file descriptors</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0704-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 467" width="680" height="467" role="img" aria-labelledby="v-diagram-0704-title v-diagram-0704-desc">
+<figure aria-labelledby="diagram-0704-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-4">
+<strong class="diagram-title obj-label">Standard file descriptors</strong>
+<div aria-labelledby="diagram-0704-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0704-title v-diagram-0704-desc" class="vector-diagram obj-svg" height="467" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 467" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0704-title">Standard file descriptors</title><desc id="v-diagram-0704-desc">Standard file descriptors FD 0 — stdin Input from terminal or file. FD 1 — stdout Results to terminal, file or pipe. FD 2 — stderr Diagnostics to terminal or file. A process normally has three independently redirectable streams. cmd &gt;out.txt 2&gt;err.txt separates output; cmd &gt;all.txt 2&gt;&amp;1 combines it. Redirections apply left to right. File descriptors and redirection</desc>
-<defs><marker id="v-diagram-0704-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="240" y="140" width="200" height="100" rx="12" class="v-core"/><text x="254" y="168" class="v-label" text-anchor="start">Process</text><text x="254" y="192" class="v-small" text-anchor="start">Three independent FDs.</text><path d="M22 190H236" class="v-wire " marker-end="url(#v-diagram-0704-arrow)"/><text x="20" y="151" class="v-mono" text-anchor="start">FD 0 · stdin</text><text x="20" y="225" class="v-small" text-anchor="start">terminal / file</text><path d="M442 165H656" class="v-wire " marker-end="url(#v-diagram-0704-arrow)"/><text x="465" y="126" class="v-mono" text-anchor="start">FD 1 · stdout</text><text x="465" y="150" class="v-small" text-anchor="start">terminal / file / pipe</text><path d="M442 216H656" class="v-wire v-output" marker-end="url(#v-diagram-0704-arrow)"/><text x="465" y="254" class="v-mono" text-anchor="start">FD 2 · stderr</text><text x="465" y="279" class="v-small" text-anchor="start">diagnostics</text><rect x="20" y="340" width="640" height="100" rx="12" class="v-terminal"/><text x="38" y="377" class="v-terminal-label" text-anchor="start">cmd &gt;out.txt 2&gt;err.txt</text><text x="38" y="412" class="v-terminal-label" text-anchor="start">cmd &gt;all.txt 2&gt;&amp;1    # redirections: left → right</text>
+<defs><marker id="v-diagram-0704-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-core" height="100" rx="12" width="200" x="240" y="140"></rect><text class="v-label" text-anchor="start" x="254" y="168">Process</text><text class="v-small" text-anchor="start" x="254" y="192">Three independent FDs.</text><path class="v-wire edge" d="M22 190H236" marker-end="url(#v-diagram-0704-arrow)"></path><text class="v-mono" text-anchor="start" x="20" y="151">FD 0 · stdin</text><text class="v-small" text-anchor="start" x="20" y="225">terminal / file</text><path class="v-wire edge" d="M442 165H656" marker-end="url(#v-diagram-0704-arrow)"></path><text class="v-mono" text-anchor="start" x="465" y="126">FD 1 · stdout</text><text class="v-small" text-anchor="start" x="465" y="150">terminal / file / pipe</text><path class="v-wire v-output edge" d="M442 216H656" marker-end="url(#v-diagram-0704-arrow)"></path><text class="v-mono" text-anchor="start" x="465" y="254">FD 2 · stderr</text><text class="v-small" text-anchor="start" x="465" y="279">diagnostics</text><rect class="v-terminal" height="100" rx="12" width="640" x="20" y="340"></rect><text class="v-terminal-label" text-anchor="start" x="38" y="377">cmd &gt;out.txt 2&gt;err.txt</text><text class="v-terminal-label" text-anchor="start" x="38" y="412">cmd &gt;all.txt 2&gt;&amp;1    # redirections: left → right</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">A process normally has three independently redirectable streams. <code>cmd &gt;out.txt 2&gt;err.txt</code> separates output; <code>cmd &gt;all.txt 2&gt;&amp;1</code> combines it. Redirections apply left to right.</p>
 <figcaption id="diagram-0704-caption">File descriptors and redirection</figcaption></figure>
 <h3 id="41-redirection-is-done-by-the-shell">4.1 Redirection is done by the shell</h3>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Standard streams, redirects, pipes — Form / Result" class="table-scroll obj-table" data-object="comparison" data-source="table-4" role="region" tabindex="0"><table><caption>Standard streams, redirects, pipes — Form / Result</caption>
 <thead>
 <tr>
-<th>Form</th>
-<th>Result</th>
+<th scope="col">Form</th>
+<th scope="col">Result</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>cmd &gt; out.txt</code></td>
+<th scope="row"><code>cmd &gt; out.txt</code></th>
 <td>Create/truncate output file; stdout only</td>
 </tr>
 <tr>
-<td><code>cmd &gt;&gt; out.txt</code></td>
+<th scope="row"><code>cmd &gt;&gt; out.txt</code></th>
 <td>Append stdout</td>
 </tr>
 <tr>
-<td><code>cmd &lt; in.txt</code></td>
+<th scope="row"><code>cmd &lt; in.txt</code></th>
 <td>Redirect stdin from file</td>
 </tr>
 <tr>
-<td><code>cmd 2&gt; err.txt</code></td>
+<th scope="row"><code>cmd 2&gt; err.txt</code></th>
 <td>Redirect stderr</td>
 </tr>
 <tr>
-<td><code>cmd &gt; all.txt 2&gt;&amp;1</code></td>
+<th scope="row"><code>cmd &gt; all.txt 2&gt;&amp;1</code></th>
 <td>Redirect stdout and then duplicate it for stderr</td>
 </tr>
 <tr>
-<td><code>cmd 2&gt;&amp;1 &gt; out.txt</code></td>
+<th scope="row"><code>cmd 2&gt;&amp;1 &gt; out.txt</code></th>
 <td><strong>Not equivalent:</strong> stderr keeps the old stdout destination</td>
 </tr>
 <tr>
-<td><code>cmd &gt; /dev/null 2&gt;&amp;1</code></td>
+<th scope="row"><code>cmd &gt; /dev/null 2&gt;&amp;1</code></th>
 <td>Discard both streams</td>
 </tr>
 </tbody>
 </table></div>
 <p><strong>Common trap:</strong> <code>sort file.txt &gt; file.txt</code> typically truncates the input before <code>sort</code> reads it. Use a different destination, then carefully replace the original if appropriate.</p>
 <h3 id="42-pipelines-are-streaming-connections">4.2 Pipelines are streaming connections</h3>
-<pre><code class="language-bash">cat access.log | grep -F 'ERROR' | wc -l
+<div class="obj-code" data-object="code" data-source="code-6"><p class="obj-label">4.2 Pipelines are streaming connections — example 6</p><pre aria-label="4.2 Pipelines are streaming connections — example 6" tabindex="0"><code class="language-bash">cat access.log | grep -F 'ERROR' | wc -l
 # More direct: grep -Fc 'ERROR' access.log
-</code></pre>
+</code></pre></div>
 <p><code>|</code> connects stdout of the left process to stdin of the right process; it does <strong>not</strong> mean “run the next command after the first finishes.” Pipeline stages can run simultaneously with bounded buffering. stderr is not automatically piped.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0705-caption">
-<strong class="diagram-title">Pipeline processing</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0705-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 337" width="680" height="337" role="img" aria-labelledby="v-diagram-0705-title v-diagram-0705-desc">
+<figure aria-labelledby="diagram-0705-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-5">
+<strong class="diagram-title obj-label">Pipeline processing</strong>
+<div aria-labelledby="diagram-0705-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0705-title v-diagram-0705-desc" class="vector-diagram obj-svg" height="337" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 337" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0705-title">Pipeline processing</title><desc id="v-diagram-0705-desc">Pipeline processing 1. grep Filter ERROR. 2. cut Select field. 3. sort Order names. 4. uniq -c Count adjacent repeats. Standard output streams into the next command’s standard input. Stderr is separate by default. Add Bash set -o pipefail when stage failure matters. Data flowing through Linux text tools</desc>
-<defs><marker id="v-diagram-0705-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="20" y="80" width="130" height="110" rx="12" class="v-panel"/><text x="34" y="108" class="v-label" text-anchor="start">grep</text><text x="34" y="132" class="v-small" text-anchor="start">Filter ERROR.</text><rect x="190" y="80" width="130" height="110" rx="12" class="v-core"/><text x="204" y="108" class="v-label" text-anchor="start">cut</text><text x="204" y="132" class="v-small" text-anchor="start">Select field.</text><rect x="360" y="80" width="130" height="110" rx="12" class="v-panel"/><text x="374" y="108" class="v-label" text-anchor="start">sort</text><text x="374" y="132" class="v-small" text-anchor="start">Order names.</text><rect x="530" y="80" width="130" height="110" rx="12" class="v-core"/><text x="544" y="108" class="v-label" text-anchor="start">uniq -c</text><text x="544" y="132" class="v-small" text-anchor="start">Count repeats.</text><path d="M152 135H186" class="v-wire " marker-end="url(#v-diagram-0705-arrow)"/><path d="M322 135H356" class="v-wire " marker-end="url(#v-diagram-0705-arrow)"/><path d="M492 135H526" class="v-wire " marker-end="url(#v-diagram-0705-arrow)"/><text x="20" y="28" class="v-tag" text-anchor="start">STDOUT → NEXT STDIN</text><path d="M20 235H660" class="v-boundary"/><text x="20" y="275" class="v-small" text-anchor="start">Stages can run concurrently; stderr stays separate.</text><text x="20" y="310" class="v-mono" text-anchor="start">Use Bash set -o pipefail when a stage failure matters.</text>
+<defs><marker id="v-diagram-0705-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-panel" height="110" rx="12" width="130" x="20" y="80"></rect><text class="v-label" text-anchor="start" x="34" y="108">grep</text><text class="v-small" text-anchor="start" x="34" y="132">Filter ERROR.</text><rect class="v-core" height="110" rx="12" width="130" x="190" y="80"></rect><text class="v-label" text-anchor="start" x="204" y="108">cut</text><text class="v-small" text-anchor="start" x="204" y="132">Select field.</text><rect class="v-panel" height="110" rx="12" width="130" x="360" y="80"></rect><text class="v-label" text-anchor="start" x="374" y="108">sort</text><text class="v-small" text-anchor="start" x="374" y="132">Order names.</text><rect class="v-core" height="110" rx="12" width="130" x="530" y="80"></rect><text class="v-label" text-anchor="start" x="544" y="108">uniq -c</text><text class="v-small" text-anchor="start" x="544" y="132">Count repeats.</text><path class="v-wire edge" d="M152 135H186" marker-end="url(#v-diagram-0705-arrow)"></path><path class="v-wire edge" d="M322 135H356" marker-end="url(#v-diagram-0705-arrow)"></path><path class="v-wire edge" d="M492 135H526" marker-end="url(#v-diagram-0705-arrow)"></path><text class="v-tag" text-anchor="start" x="20" y="28">STDOUT → NEXT STDIN</text><path class="v-boundary" d="M20 235H660"></path><text class="v-small" text-anchor="start" x="20" y="275">Stages can run concurrently; stderr stays separate.</text><text class="v-mono" text-anchor="start" x="20" y="310">Use Bash set -o pipefail when a stage failure matters.</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">Standard output streams into the next command’s standard input. Stderr is separate by default. Add Bash <code>set -o pipefail</code> when stage failure matters.</p>
 <figcaption id="diagram-0705-caption">Data flowing through Linux text tools</figcaption></figure>
 <p>An effective troubleshooting technique is to run each stage separately and inspect the intermediate output:</p>
-<pre><code class="language-bash">grep -F 'ERROR' access.log
+<div class="obj-code" data-object="code" data-source="code-7"><p class="obj-label">4.2 Pipelines are streaming connections — example 7</p><pre aria-label="4.2 Pipelines are streaming connections — example 7" tabindex="0"><code class="language-bash">grep -F 'ERROR' access.log
 grep -F 'ERROR' access.log | cut -d ' ' -f 2
 grep -F 'ERROR' access.log | cut -d ' ' -f 2 | sort | uniq -c
-</code></pre>
+</code></pre></div>
 <h3 id="43-exit-statuses-and-control-operators">4.3 Exit statuses and control operators</h3>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Standard streams, redirects, pipes — Syntax / Behavior" class="table-scroll obj-table" data-object="comparison" data-source="table-5" role="region" tabindex="0"><table><caption>Standard streams, redirects, pipes — Syntax / Behavior</caption>
 <thead>
 <tr>
-<th>Syntax</th>
-<th>Behavior</th>
+<th scope="col">Syntax</th>
+<th scope="col">Behavior</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>$?</code></td>
+<th scope="row"><code>$?</code></th>
 <td>Exit status of the previous command/pipeline</td>
 </tr>
 <tr>
-<td><code>cmd1 &amp;&amp; cmd2</code></td>
+<th scope="row"><code>cmd1 &amp;&amp; cmd2</code></th>
 <td>Run <code>cmd2</code> if <code>cmd1</code> succeeds (status <code>0</code>)</td>
 </tr>
 <tr>
-<td>`cmd1</td>
+<th scope="row">`cmd1</th>
 <td></td>
 </tr>
 <tr>
-<td><code>cmd1 ; cmd2</code></td>
+<th scope="row"><code>cmd1 ; cmd2</code></th>
 <td>Run both, regardless of prior status</td>
 </tr>
 <tr>
-<td>`cmd1</td>
+<th scope="row">`cmd1</th>
 <td>cmd2`</td>
 </tr>
 <tr>
-<td><code>set -o pipefail</code></td>
+<th scope="row"><code>set -o pipefail</code></th>
 <td>Bash: report rightmost nonzero pipeline status, if any</td>
 </tr>
 </tbody>
 </table></div>
 <p><code>grep</code> returns <strong>0</strong> when it finds matches, <strong>1</strong> when it finds none, and <strong>2</strong> on an error (for GNU grep). Thus “nonzero” does not always mean “software malfunction.” Read <code>$?</code> immediately, before another command replaces it.</p>
-<pre><code class="language-bash">if grep -Fq 'ERROR' app.log; then
+<div class="obj-code" data-object="code" data-source="code-8"><p class="obj-label">4.3 Exit statuses and control operators — example 8</p><pre aria-label="4.3 Exit statuses and control operators — example 8" tabindex="0"><code class="language-bash">if grep -Fq 'ERROR' app.log; then
     printf 'Errors were found\n'
 else
     printf 'No match, or grep could not read the input\n'
 fi
-</code></pre>
+</code></pre></div>
 <p>For production scripts, distinguish no-match from errors rather than treating both as equivalent.</p>
-</section><section class="chapter" aria-labelledby="5-text-processing-choose-the-right-operation"><div class="chapter-number">SECTION 06</div><h2 id="5-text-processing-choose-the-right-operation">Text processing: choose the right operation</h2><figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0706-caption">
-<strong class="diagram-title">Choosing the right text tool</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0706-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 540" width="680" height="540" role="img" aria-labelledby="v-diagram-0706-title v-diagram-0706-desc">
+</section><section aria-labelledby="5-text-processing-choose-the-right-operation" class="chapter"><h2 id="5-text-processing-choose-the-right-operation">Text processing: choose the right operation</h2><figure aria-labelledby="diagram-0706-caption" class="lesson-diagram vector-figure" data-object="custom" data-source="diagram-6">
+<strong class="diagram-title obj-label">Choosing the right text tool</strong>
+<div aria-labelledby="diagram-0706-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0706-title v-diagram-0706-desc" class="vector-diagram obj-svg" height="540" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 540" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0706-title">Choosing the right text tool</title><desc id="v-diagram-0706-desc">Choosing the right text tool Find lines grep Sort records sort Count repeats uniq -c Replace text sed Compute fields awk Search file paths find Select tools by operation rather than memorizing flags. Example workflow: grep → awk → sort → uniq -c → sort -nr. How to choose a text-processing tool</desc>
-<defs><marker id="v-diagram-0706-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<path d="M340 20 455 75 340 130 225 75Z" class="v-decision"/><text x="340" y="65" class="v-small" text-anchor="middle">What operation?</text><rect x="20" y="190" width="180" height="110" rx="12" class="v-core"/><text x="34" y="221" class="v-small v-label" text-anchor="start">Find lines</text><text x="34" y="266" class="v-mono" text-anchor="start">grep</text><rect x="250" y="190" width="180" height="110" rx="12" class="v-panel"/><text x="264" y="221" class="v-small v-label" text-anchor="start">Sort records</text><text x="264" y="266" class="v-mono" text-anchor="start">sort</text><rect x="480" y="190" width="180" height="110" rx="12" class="v-panel"/><text x="494" y="221" class="v-small v-label" text-anchor="start">Count repeats</text><text x="494" y="266" class="v-mono" text-anchor="start">uniq -c</text><rect x="20" y="350" width="180" height="110" rx="12" class="v-panel"/><text x="34" y="381" class="v-small v-label" text-anchor="start">Replace text</text><text x="34" y="426" class="v-mono" text-anchor="start">sed</text><rect x="250" y="350" width="180" height="110" rx="12" class="v-core"/><text x="264" y="381" class="v-small v-label" text-anchor="start">Compute fields</text><text x="264" y="426" class="v-mono" text-anchor="start">awk</text><rect x="480" y="350" width="180" height="110" rx="12" class="v-panel"/><text x="494" y="381" class="v-small v-label" text-anchor="start">Search file paths</text><text x="494" y="426" class="v-mono" text-anchor="start">find</text><path d="M340 132V158H110V186M340 158V186M340 158H570V186" class="v-bracket"/><text x="20" y="512" class="v-mono" text-anchor="start">grep → awk → sort → uniq -c → sort -nr</text>
+<defs><marker id="v-diagram-0706-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<path class="v-decision" d="M340 20 455 75 340 130 225 75Z"></path><text class="v-small" text-anchor="middle" x="340" y="65">What operation?</text><rect class="v-core" height="110" rx="12" width="180" x="20" y="190"></rect><text class="v-small v-label" text-anchor="start" x="34" y="221">Find lines</text><text class="v-mono" text-anchor="start" x="34" y="266">grep</text><rect class="v-panel" height="110" rx="12" width="180" x="250" y="190"></rect><text class="v-small v-label" text-anchor="start" x="264" y="221">Sort records</text><text class="v-mono" text-anchor="start" x="264" y="266">sort</text><rect class="v-panel" height="110" rx="12" width="180" x="480" y="190"></rect><text class="v-small v-label" text-anchor="start" x="494" y="221">Count repeats</text><text class="v-mono" text-anchor="start" x="494" y="266">uniq -c</text><rect class="v-panel" height="110" rx="12" width="180" x="20" y="350"></rect><text class="v-small v-label" text-anchor="start" x="34" y="381">Replace text</text><text class="v-mono" text-anchor="start" x="34" y="426">sed</text><rect class="v-core" height="110" rx="12" width="180" x="250" y="350"></rect><text class="v-small v-label" text-anchor="start" x="264" y="381">Compute fields</text><text class="v-mono" text-anchor="start" x="264" y="426">awk</text><rect class="v-panel" height="110" rx="12" width="180" x="480" y="350"></rect><text class="v-small v-label" text-anchor="start" x="494" y="381">Search file paths</text><text class="v-mono" text-anchor="start" x="494" y="426">find</text><path class="v-bracket" d="M340 132V158H110V186M340 158V186M340 158H570V186"></path><text class="v-mono" text-anchor="start" x="20" y="512">grep → awk → sort → uniq -c → sort -nr</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">Select tools by operation rather than memorizing flags. Example workflow: grep → awk → sort → uniq -c → sort -nr.</p>
 <figcaption id="diagram-0706-caption">How to choose a text-processing tool</figcaption></figure>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Text processing: choose the right operation — Task / Tool / Example" class="table-scroll obj-table" data-object="comparison" data-source="table-6" role="region" tabindex="0"><table><caption>Text processing: choose the right operation — Task / Tool / Example</caption>
 <thead>
 <tr>
-<th>Task</th>
-<th>Tool</th>
-<th>Example</th>
+<th scope="col">Task</th>
+<th scope="col">Tool</th>
+<th scope="col">Example</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Show file contents</td>
+<th scope="row">Show file contents</th>
 <td><code>cat</code>, <code>less</code></td>
 <td><code>less app.log</code></td>
 </tr>
 <tr>
-<td>First/last records</td>
+<th scope="row">First/last records</th>
 <td><code>head</code>, <code>tail</code></td>
 <td><code>tail -n 20 app.log</code></td>
 </tr>
 <tr>
-<td>Filter by pattern</td>
+<th scope="row">Filter by pattern</th>
 <td><code>grep</code></td>
 <td>`grep -nE 'WARN</td>
 </tr>
 <tr>
-<td>Count lines/bytes</td>
+<th scope="row">Count lines/bytes</th>
 <td><code>wc</code></td>
 <td><code>wc -l app.log</code></td>
 </tr>
 <tr>
-<td>Sort/group duplicates</td>
+<th scope="row">Sort/group duplicates</th>
 <td><code>sort</code>, <code>uniq</code></td>
 <td><code>sort names.txt | uniq -c</code></td>
 </tr>
 <tr>
-<td>Extract delimiter-separated columns</td>
+<th scope="row">Extract delimiter-separated columns</th>
 <td><code>cut</code></td>
 <td><code>cut -d ':' -f 1 /etc/passwd</code></td>
 </tr>
 <tr>
-<td>Replace/transform lines</td>
+<th scope="row">Replace/transform lines</th>
 <td><code>sed</code>, <code>tr</code></td>
 <td><code>sed 's/old/new/g' file</code></td>
 </tr>
 <tr>
-<td>Calculate grouped values</td>
+<th scope="row">Calculate grouped values</th>
 <td><code>awk</code></td>
 <td><code>awk '{s+=$2} END {print s}' file</code></td>
 </tr>
 <tr>
-<td>Both display and save a stream</td>
+<th scope="row">Both display and save a stream</th>
 <td><code>tee</code></td>
 <td><code>command | tee output.txt</code></td>
 </tr>
 <tr>
-<td>Safe batching of file arguments</td>
+<th scope="row">Safe batching of file arguments</th>
 <td><code>find</code> + <code>xargs</code></td>
 <td><code>find . -name '*.log' -print0 | xargs -0 -r grep -l 'ERROR'</code></td>
 </tr>
 <tr>
-<td>Compare two files</td>
+<th scope="row">Compare two files</th>
 <td><code>diff</code></td>
 <td><code>diff -u old.txt new.txt</code></td>
 </tr>
@@ -410,137 +407,137 @@ fi
 <li>GNU <code>awk</code> processes input <strong>records</strong> (usually lines), splits on fields (usually runs of whitespace), supports <code>BEGIN</code>, <code>END</code>, conditions, arrays, sums, and formatted output.</li>
 <li><code>xargs</code> interprets whitespace/quotes by default, so use <code>-0</code> with <code>find -print0</code> for arbitrary filenames. <code>xargs -r</code> is a GNU extension that avoids running on empty input.</li>
 </ul>
-</section><section class="chapter" aria-labelledby="6-shell-scripts-are-programs-composed-of-commands"><div class="chapter-number">SECTION 07</div><h2 id="6-shell-scripts-are-programs-composed-of-commands">Shell scripts are programs composed of commands</h2><p>A script combines shell syntax, external commands, arguments, and exit-status checks. For Bash scripts, start with a shebang so the intended interpreter is explicit:</p>
-<pre><code class="language-bash">#!/usr/bin/env bash
+</section><section aria-labelledby="6-shell-scripts-are-programs-composed-of-commands" class="chapter"><h2 id="6-shell-scripts-are-programs-composed-of-commands">Shell scripts are programs composed of commands</h2><p>A script combines shell syntax, external commands, arguments, and exit-status checks. For Bash scripts, start with a shebang so the intended interpreter is explicit:</p>
+<div class="obj-code" data-object="code" data-source="code-9"><p class="obj-label">Shell scripts are programs composed of commands — example 9</p><pre aria-label="Shell scripts are programs composed of commands — example 9" tabindex="0"><code class="language-bash">#!/usr/bin/env bash
 set -euo pipefail
 
 input=${1:?Usage: report.sh FILE}
-if [[ ! -f &quot;$input&quot; ]]; then
-  printf 'Not a regular file: %s\n' &quot;$input&quot; &gt;&amp;2
+if [[ ! -f "$input" ]]; then
+  printf 'Not a regular file: %s\n' "$input" &gt;&amp;2
   exit 1
 fi
 
-if count=$(grep -Fc 'ERROR' &quot;$input&quot;); then
-  printf 'ERROR lines: %s\n' &quot;$count&quot;
+if count=$(grep -Fc 'ERROR' "$input"); then
+  printf 'ERROR lines: %s\n' "$count"
 else
   status=$?
   if (( status == 1 )); then
     printf 'ERROR lines: 0\n'
   else
-    printf 'grep failed (status %s)\n' &quot;$status&quot; &gt;&amp;2
-    exit &quot;$status&quot;
+    printf 'grep failed (status %s)\n' "$status" &gt;&amp;2
+    exit "$status"
   fi
 fi
-</code></pre>
+</code></pre></div>
 <p>This is illustrative, but <strong>do not adopt <code>set -e</code> as a substitute for understanding error control</strong>. It has exceptions in conditionals, pipelines, command substitutions, and other contexts. Prefer explicit checks at important boundaries. The example handles <code>grep</code> status <code>1</code> (no match) separately from status <code>2</code> (error). This is more reliable than assuming every nonzero status means the same thing.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0707-caption">
-<strong class="diagram-title">Shell script decision flow</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0707-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 433" width="680" height="433" role="img" aria-labelledby="v-diagram-0707-title v-diagram-0707-desc">
+<figure aria-labelledby="diagram-0707-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-7">
+<strong class="diagram-title obj-label">Shell script decision flow</strong>
+<div aria-labelledby="diagram-0707-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0707-title v-diagram-0707-desc" class="vector-diagram obj-svg" height="433" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 433" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0707-title">Shell script decision flow</title><desc id="v-diagram-0707-desc">Shell script decision flow 1. Argument input=${1:?Usage…} 2. Validation: is input a readable file? Yes → do the work: awk | sort | uniq -c. No → write to stderr and exit 2; do not silently continue. Validate inputs before running a pipeline; preserve meaningful error status. Always separate “no matches” from a command failing to read its input. Script inputs, branching, and error handling</desc>
-<defs><marker id="v-diagram-0707-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="20" y="20" width="270" height="95" rx="12" class="v-panel"/><text x="34" y="48" class="v-label" text-anchor="start">Argument</text><text x="34" y="72" class="v-small" text-anchor="start">input=${1:?Usage…}</text><path d="M292 67H391" class="v-wire " marker-end="url(#v-diagram-0707-arrow)"/><path d="M525 30 655 100 525 170 395 100Z" class="v-decision"/><text x="525" y="90" class="v-small" text-anchor="middle">Is input a</text><text x="525" y="111" class="v-small" text-anchor="middle">readable file?</text><path d="M525 172V240" class="v-wire " marker-end="url(#v-diagram-0707-arrow)"/><text x="541" y="211" class="v-mono" text-anchor="start">yes</text><rect x="380" y="244" width="280" height="100" rx="12" class="v-core"/><text x="394" y="272" class="v-label" text-anchor="start">Work</text><text x="394" y="296" class="v-small" text-anchor="start">awk | sort | uniq -c</text><path d="M393 100H155V240" class="v-wire v-output" marker-end="url(#v-diagram-0707-arrow)"/><text x="300" y="87" class="v-mono" text-anchor="start">no</text><rect x="20" y="244" width="280" height="100" rx="12" class="v-focus"/><text x="34" y="272" class="v-label" text-anchor="start">stderr + exit 2</text><text x="34" y="296" class="v-small" text-anchor="start">Do not silently continue.</text><text x="20" y="405" class="v-small" text-anchor="start">“No matches” is not the same as failing to read input.</text>
+<defs><marker id="v-diagram-0707-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-panel" height="95" rx="12" width="270" x="20" y="20"></rect><text class="v-label" text-anchor="start" x="34" y="48">Argument</text><text class="v-small" text-anchor="start" x="34" y="72">input=${1:?Usage…}</text><path class="v-wire edge" d="M292 67H391" marker-end="url(#v-diagram-0707-arrow)"></path><path class="v-decision" d="M525 30 655 100 525 170 395 100Z"></path><text class="v-small" text-anchor="middle" x="525" y="90">Is input a</text><text class="v-small" text-anchor="middle" x="525" y="111">readable file?</text><path class="v-wire edge" d="M525 172V240" marker-end="url(#v-diagram-0707-arrow)"></path><text class="v-mono" text-anchor="start" x="541" y="211">yes</text><rect class="v-core" height="100" rx="12" width="280" x="380" y="244"></rect><text class="v-label" text-anchor="start" x="394" y="272">Work</text><text class="v-small" text-anchor="start" x="394" y="296">awk | sort | uniq -c</text><path class="v-wire v-output edge" d="M393 100H155V240" marker-end="url(#v-diagram-0707-arrow)"></path><text class="v-mono" text-anchor="start" x="300" y="87">no</text><rect class="v-focus" height="100" rx="12" width="280" x="20" y="244"></rect><text class="v-label" text-anchor="start" x="34" y="272">stderr + exit 2</text><text class="v-small" text-anchor="start" x="34" y="296">Do not silently continue.</text><text class="v-small" text-anchor="start" x="20" y="405">“No matches” is not the same as failing to read input.</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">Validate inputs before running a pipeline; preserve meaningful error status. Always separate “no matches” from a command failing to read its input.</p>
 <figcaption id="diagram-0707-caption">Script inputs, branching, and error handling</figcaption></figure>
 <h3 id="61-common-bash-constructs">6.1 Common Bash constructs</h3>
-<pre><code class="language-bash">name='alice'                       # variable assignment
+<div class="obj-code" data-object="code" data-source="code-10"><p class="obj-label">6.1 Common Bash constructs — example 10</p><pre aria-label="6.1 Common Bash constructs — example 10" tabindex="0"><code class="language-bash">name='alice'                       # variable assignment
 export name                        # passed to child processes
-printf '%s\n' &quot;$name&quot;             # formatted output
+printf '%s\n' "$name"             # formatted output
 read -r answer                     # one line of input, preserve backslashes
 for f in ./*.txt; do ...; done     # repeated actions (guard unmatched glob)
-if [[ -f &quot;$f&quot; ]]; then ...; fi     # Bash conditional
+if [[ -f "$f" ]]; then ...; fi     # Bash conditional
 value=$(some_command)              # stdout capture
 bash report.sh input.txt           # explicitly run a Bash script
-</code></pre>
+</code></pre></div>
 <p><code>sh script.sh</code> invokes <code>sh</code> (which might be <code>dash</code>, Bash in another mode, etc.); it does <strong>not</strong> promise Bash extensions such as <code>[[ ... ]]</code>, arrays, or <code>pipefail</code>. <code>bash script.sh</code> is correct when you use Bash-specific syntax.</p>
-</section><section class="chapter" aria-labelledby="7-top-50-practical-linux-commands"><div class="chapter-number">SECTION 08</div><h2 id="7-top-50-practical-linux-commands">Top 50 practical Linux commands</h2><p>The “top” list is a <strong>curated learning priority</strong>, not an objective usage ranking. The first 37 focus on shell/text/file tasks, while the remaining 13 make the list useful for day-to-day Linux work. Some commands are Bash builtins, some are external executables, and some depend on installed packages. Consult <code>man COMMAND</code>, <code>COMMAND --help</code>, or <code>help BUILTIN</code> for system-specific behavior.</p>
+</section><section aria-labelledby="7-top-50-practical-linux-commands" class="chapter"><h2 id="7-top-50-practical-linux-commands">Top 50 practical Linux commands</h2><p>The “top” list is a <strong>curated learning priority</strong>, not an objective usage ranking. The first 37 focus on shell/text/file tasks, while the remaining 13 make the list useful for day-to-day Linux work. Some commands are Bash builtins, some are external executables, and some depend on installed packages. Consult <code>man COMMAND</code>, <code>COMMAND --help</code>, or <code>help BUILTIN</code> for system-specific behavior.</p>
 <h3 id="71-paths-and-files-commands-113">7.1 Paths and files (commands 1–13)</h3>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Top 50 practical Linux commands — # / Command / Common usage" class="table-scroll obj-table" data-object="comparison" data-source="table-7" role="region" tabindex="0"><table><caption>Top 50 practical Linux commands — # / Command / Common usage</caption>
 <thead>
 <tr>
-<th style="text-align:right">#</th>
-<th>Command</th>
-<th>Common usage</th>
-<th>What to remember</th>
+<th scope="col" style="text-align:right">#</th>
+<th scope="col">Command</th>
+<th scope="col">Common usage</th>
+<th scope="col">What to remember</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align:right">1</td>
+<th scope="row" style="text-align:right">1</th>
 <td><code>pwd</code></td>
 <td><code>pwd -P</code></td>
 <td>Print current directory; <code>-P</code> resolves physical location.</td>
 </tr>
 <tr>
-<td style="text-align:right">2</td>
+<th scope="row" style="text-align:right">2</th>
 <td><code>ls</code></td>
 <td><code>ls -lah /var/log</code></td>
 <td>List entries; <code>-l</code> details, <code>-a</code> hidden, <code>-h</code> sizes.</td>
 </tr>
 <tr>
-<td style="text-align:right">3</td>
+<th scope="row" style="text-align:right">3</th>
 <td><code>cd</code></td>
 <td><code>cd ~/projects</code></td>
 <td>Builtin: changes the <strong>current shell</strong> directory.</td>
 </tr>
 <tr>
-<td style="text-align:right">4</td>
+<th scope="row" style="text-align:right">4</th>
 <td><code>mkdir</code></td>
 <td><code>mkdir -p reports/2026</code></td>
 <td><code>-p</code> creates missing parent directories.</td>
 </tr>
 <tr>
-<td style="text-align:right">5</td>
+<th scope="row" style="text-align:right">5</th>
 <td><code>touch</code></td>
 <td><code>touch report.txt</code></td>
 <td>Create empty file if absent, otherwise update timestamps.</td>
 </tr>
 <tr>
-<td style="text-align:right">6</td>
+<th scope="row" style="text-align:right">6</th>
 <td><code>cp</code></td>
 <td><code>cp -a src/ backup/</code></td>
 <td>Copy files; <code>-a</code> preserves many attributes and recurses (GNU).</td>
 </tr>
 <tr>
-<td style="text-align:right">7</td>
+<th scope="row" style="text-align:right">7</th>
 <td><code>mv</code></td>
 <td><code>mv old.txt new.txt</code></td>
 <td>Rename or move; may overwrite a destination.</td>
 </tr>
 <tr>
-<td style="text-align:right">8</td>
+<th scope="row" style="text-align:right">8</th>
 <td><code>rm</code></td>
 <td><code>rm -i note.txt</code></td>
 <td>Delete entries; <code>-r</code> recursively deletes, use extreme care.</td>
 </tr>
 <tr>
-<td style="text-align:right">9</td>
+<th scope="row" style="text-align:right">9</th>
 <td><code>ln</code></td>
 <td><code>ln -s ../data data-link</code></td>
 <td>Symbolic link vs hard link (different inode behavior).</td>
 </tr>
 <tr>
-<td style="text-align:right">10</td>
+<th scope="row" style="text-align:right">10</th>
 <td><code>file</code></td>
 <td><code>file archive.tar.gz</code></td>
 <td>Guess file type from content, not extension alone.</td>
 </tr>
 <tr>
-<td style="text-align:right">11</td>
+<th scope="row" style="text-align:right">11</th>
 <td><code>stat</code></td>
 <td><code>stat file.txt</code></td>
 <td>File metadata, size, inode, timestamps, permissions.</td>
 </tr>
 <tr>
-<td style="text-align:right">12</td>
+<th scope="row" style="text-align:right">12</th>
 <td><code>find</code></td>
 <td><code>find . -type f -name '*.log'</code></td>
 <td>Walk directory tree using predicates; quote patterns.</td>
 </tr>
 <tr>
-<td style="text-align:right">13</td>
+<th scope="row" style="text-align:right">13</th>
 <td><code>du</code></td>
 <td><code>du -sh ~/Downloads</code></td>
 <td>Disk <em>usage</em> attributable to directory contents.</td>
@@ -549,102 +546,102 @@ bash report.sh input.txt           # explicitly run a Bash script
 </table></div>
 <p><code>du</code> vs <code>df</code>: <code>du</code> sums file/directory usage, whereas <code>df</code> reports filesystem capacity and free space. They can differ because of deleted-but-open files, reserved blocks, snapshots, or filesystem metadata.</p>
 <h3 id="72-read-filter-transform-commands-1428">7.2 Read, filter, transform (commands 14–28)</h3>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Top 50 practical Linux commands — # / Command / Common usage" class="table-scroll obj-table" data-object="comparison" data-source="table-8" role="region" tabindex="0"><table><caption>Top 50 practical Linux commands — # / Command / Common usage</caption>
 <thead>
 <tr>
-<th style="text-align:right">#</th>
-<th>Command</th>
-<th>Common usage</th>
-<th>What to remember</th>
+<th scope="col" style="text-align:right">#</th>
+<th scope="col">Command</th>
+<th scope="col">Common usage</th>
+<th scope="col">What to remember</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align:right">14</td>
+<th scope="row" style="text-align:right">14</th>
 <td><code>cat</code></td>
 <td><code>cat notes.txt</code></td>
 <td>Concatenate/display; avoid huge binary files in terminal.</td>
 </tr>
 <tr>
-<td style="text-align:right">15</td>
+<th scope="row" style="text-align:right">15</th>
 <td><code>less</code></td>
 <td><code>less /var/log/syslog</code></td>
 <td>Interactive pager; search with <code>/</code>, quit with <code>q</code>.</td>
 </tr>
 <tr>
-<td style="text-align:right">16</td>
+<th scope="row" style="text-align:right">16</th>
 <td><code>head</code></td>
 <td><code>head -n 5 app.log</code></td>
 <td>Start of a stream/file.</td>
 </tr>
 <tr>
-<td style="text-align:right">17</td>
+<th scope="row" style="text-align:right">17</th>
 <td><code>tail</code></td>
 <td><code>tail -f app.log</code></td>
 <td>End of file; <code>-f</code> follows appended data.</td>
 </tr>
 <tr>
-<td style="text-align:right">18</td>
+<th scope="row" style="text-align:right">18</th>
 <td><code>wc</code></td>
 <td><code>wc -l file.txt</code></td>
 <td>Count newlines (<code>-l</code>), words (<code>-w</code>), bytes (<code>-c</code>).</td>
 </tr>
 <tr>
-<td style="text-align:right">19</td>
+<th scope="row" style="text-align:right">19</th>
 <td><code>grep</code></td>
 <td><code>grep -nF 'ERROR' app.log</code></td>
 <td>Filter lines; <code>-F</code> literal, <code>-E</code> regex, <code>-n</code> line number.</td>
 </tr>
 <tr>
-<td style="text-align:right">20</td>
+<th scope="row" style="text-align:right">20</th>
 <td><code>sort</code></td>
 <td><code>sort -n numbers.txt</code></td>
 <td>Sort records; <code>-n</code> numeric, default lexicographic/locale-aware.</td>
 </tr>
 <tr>
-<td style="text-align:right">21</td>
+<th scope="row" style="text-align:right">21</th>
 <td><code>uniq</code></td>
 <td><code>sort x | uniq -c</code></td>
 <td>Only compares <strong>adjacent</strong> lines.</td>
 </tr>
 <tr>
-<td style="text-align:right">22</td>
+<th scope="row" style="text-align:right">22</th>
 <td><code>cut</code></td>
 <td><code>cut -d ':' -f 1 /etc/passwd</code></td>
 <td>Select delimited fields; not full CSV parser.</td>
 </tr>
 <tr>
-<td style="text-align:right">23</td>
+<th scope="row" style="text-align:right">23</th>
 <td><code>tr</code></td>
 <td><code>tr '[:lower:]' '[:upper:]'</code></td>
 <td>Translate/delete characters from stdin.</td>
 </tr>
 <tr>
-<td style="text-align:right">24</td>
+<th scope="row" style="text-align:right">24</th>
 <td><code>sed</code></td>
 <td><code>sed 's/old/new/g' file</code></td>
 <td>Stream-edit text; prints result by default.</td>
 </tr>
 <tr>
-<td style="text-align:right">25</td>
+<th scope="row" style="text-align:right">25</th>
 <td><code>awk</code></td>
 <td><code>awk '{sum+=$2} END {print sum}' x</code></td>
 <td>Record/field calculations and mini-programs.</td>
 </tr>
 <tr>
-<td style="text-align:right">26</td>
+<th scope="row" style="text-align:right">26</th>
 <td><code>tee</code></td>
 <td><code>cmd | tee results.txt</code></td>
 <td>Split stdin to stdout and a file; default overwrites.</td>
 </tr>
 <tr>
-<td style="text-align:right">27</td>
+<th scope="row" style="text-align:right">27</th>
 <td><code>xargs</code></td>
 <td><code>find . -print0 | xargs -0 -r ...</code></td>
 <td>Build command arguments from input safely with NUL delimiters.</td>
 </tr>
 <tr>
-<td style="text-align:right">28</td>
+<th scope="row" style="text-align:right">28</th>
 <td><code>diff</code></td>
 <td><code>diff -u old.txt new.txt</code></td>
 <td>Compare line-oriented files; output is a unified patch.</td>
@@ -652,159 +649,159 @@ bash report.sh input.txt           # explicitly run a Bash script
 </tbody>
 </table></div>
 <h3 id="73-shell-interaction-and-help-commands-2937">7.3 Shell interaction and help (commands 29–37)</h3>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Top 50 practical Linux commands — # / Command / Common usage" class="table-scroll obj-table" data-object="comparison" data-source="table-9" role="region" tabindex="0"><table><caption>Top 50 practical Linux commands — # / Command / Common usage</caption>
 <thead>
 <tr>
-<th style="text-align:right">#</th>
-<th>Command</th>
-<th>Common usage</th>
-<th>What to remember</th>
+<th scope="col" style="text-align:right">#</th>
+<th scope="col">Command</th>
+<th scope="col">Common usage</th>
+<th scope="col">What to remember</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align:right">29</td>
+<th scope="row" style="text-align:right">29</th>
 <td><code>printf</code></td>
-<td><code>printf '%s\n' &quot;$value&quot;</code></td>
+<td><code>printf '%s\n' "$value"</code></td>
 <td>Reliable formatted output; often better than <code>echo</code>.</td>
 </tr>
 <tr>
-<td style="text-align:right">30</td>
+<th scope="row" style="text-align:right">30</th>
 <td><code>echo</code></td>
 <td><code>echo 'hello'</code></td>
 <td>Convenient output; option/escape behavior varies by shell.</td>
 </tr>
 <tr>
-<td style="text-align:right">31</td>
+<th scope="row" style="text-align:right">31</th>
 <td><code>read</code></td>
 <td><code>IFS= read -r line</code></td>
 <td>Read input into variables without backslash processing.</td>
 </tr>
 <tr>
-<td style="text-align:right">32</td>
+<th scope="row" style="text-align:right">32</th>
 <td><code>export</code></td>
 <td><code>export MODE=dev</code></td>
 <td>Builtin: add variable to child-process environment.</td>
 </tr>
 <tr>
-<td style="text-align:right">33</td>
+<th scope="row" style="text-align:right">33</th>
 <td><code>command</code></td>
 <td><code>command -v python3</code></td>
 <td>Builtin: check command lookup without relying on <code>which</code>.</td>
 </tr>
 <tr>
-<td style="text-align:right">34</td>
+<th scope="row" style="text-align:right">34</th>
 <td><code>type</code></td>
 <td><code>type -a grep</code></td>
 <td>Builtin: discover aliases, functions, builtins, executables.</td>
 </tr>
 <tr>
-<td style="text-align:right">35</td>
+<th scope="row" style="text-align:right">35</th>
 <td><code>man</code></td>
 <td><code>man grep</code></td>
 <td>Browse manual pages; press <code>q</code> to exit.</td>
 </tr>
 <tr>
-<td style="text-align:right">36</td>
+<th scope="row" style="text-align:right">36</th>
 <td><code>history</code></td>
 <td><code>history | tail</code></td>
 <td>View interactive shell history; contents may be sensitive.</td>
 </tr>
 <tr>
-<td style="text-align:right">37</td>
+<th scope="row" style="text-align:right">37</th>
 <td><code>tar</code></td>
 <td><code>tar -czf backup.tar.gz folder/</code></td>
 <td>Archive + optional compression; list via <code>tar -tzf</code>.</td>
 </tr>
 </tbody>
 </table></div>
-<p><code>printf</code> is especially important because shell <code>echo</code> variants differ in their interpretation of <code>-n</code> and backslashes. For scripts, prefer <code>printf '%s\n' &quot;$value&quot;</code>.</p>
+<p><code>printf</code> is especially important because shell <code>echo</code> variants differ in their interpretation of <code>-n</code> and backslashes. For scripts, prefer <code>printf '%s\n' "$value"</code>.</p>
 <h3 id="74-system-and-network-basics-commands-3850">7.4 System and network basics (commands 38–50)</h3>
 <p>These are included because text tooling is frequently used to diagnose systems. Prior lessons cover processes and permissions in more depth. <strong>Observation commands are safe; administration commands require judgment.</strong></p>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Top 50 practical Linux commands — # / Command / Common usage" class="table-scroll obj-table" data-object="comparison" data-source="table-10" role="region" tabindex="0"><table><caption>Top 50 practical Linux commands — # / Command / Common usage</caption>
 <thead>
 <tr>
-<th style="text-align:right">#</th>
-<th>Command</th>
-<th>Common usage</th>
-<th>What to remember</th>
+<th scope="col" style="text-align:right">#</th>
+<th scope="col">Command</th>
+<th scope="col">Common usage</th>
+<th scope="col">What to remember</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align:right">38</td>
+<th scope="row" style="text-align:right">38</th>
 <td><code>df</code></td>
 <td><code>df -hT /</code></td>
 <td>Capacity and filesystem type at a mount point.</td>
 </tr>
 <tr>
-<td style="text-align:right">39</td>
+<th scope="row" style="text-align:right">39</th>
 <td><code>free</code></td>
 <td><code>free -h</code></td>
 <td>RAM/swap summary; <code>available</code> differs from <code>free</code>.</td>
 </tr>
 <tr>
-<td style="text-align:right">40</td>
+<th scope="row" style="text-align:right">40</th>
 <td><code>ps</code></td>
 <td><code>ps aux</code></td>
 <td>Process snapshot (Linux/procps form).</td>
 </tr>
 <tr>
-<td style="text-align:right">41</td>
+<th scope="row" style="text-align:right">41</th>
 <td><code>top</code></td>
 <td><code>top</code></td>
 <td>Live process/CPU/memory view; quit <code>q</code>.</td>
 </tr>
 <tr>
-<td style="text-align:right">42</td>
+<th scope="row" style="text-align:right">42</th>
 <td><code>kill</code></td>
 <td><code>kill -TERM PID</code></td>
 <td>Send signal, not necessarily “kill immediately.”</td>
 </tr>
 <tr>
-<td style="text-align:right">43</td>
+<th scope="row" style="text-align:right">43</th>
 <td><code>chmod</code></td>
 <td><code>chmod 640 private.txt</code></td>
 <td>Change mode bits; think file vs directory semantics.</td>
 </tr>
 <tr>
-<td style="text-align:right">44</td>
+<th scope="row" style="text-align:right">44</th>
 <td><code>id</code></td>
 <td><code>id</code></td>
 <td>Current UID, GID, supplementary groups.</td>
 </tr>
 <tr>
-<td style="text-align:right">45</td>
+<th scope="row" style="text-align:right">45</th>
 <td><code>sudo</code></td>
 <td><code>sudo some-command</code></td>
 <td>Run an authorized command with elevated privileges.</td>
 </tr>
 <tr>
-<td style="text-align:right">46</td>
+<th scope="row" style="text-align:right">46</th>
 <td><code>uname</code></td>
 <td><code>uname -a</code></td>
 <td>Kernel/system identifiers; not distribution release alone.</td>
 </tr>
 <tr>
-<td style="text-align:right">47</td>
+<th scope="row" style="text-align:right">47</th>
 <td><code>ip</code></td>
 <td><code>ip -brief addr</code></td>
 <td>Inspect/configure network interfaces (iproute2).</td>
 </tr>
 <tr>
-<td style="text-align:right">48</td>
+<th scope="row" style="text-align:right">48</th>
 <td><code>ss</code></td>
 <td><code>ss -tln</code></td>
 <td>Inspect listening TCP sockets; <code>-p</code> for processes when allowed.</td>
 </tr>
 <tr>
-<td style="text-align:right">49</td>
+<th scope="row" style="text-align:right">49</th>
 <td><code>curl</code></td>
 <td><code>curl -I https://example.com</code></td>
 <td>HTTP response headers; network access required.</td>
 </tr>
 <tr>
-<td style="text-align:right">50</td>
+<th scope="row" style="text-align:right">50</th>
 <td><code>ssh</code></td>
 <td><code>ssh user@host</code></td>
 <td>Encrypted remote shell; verify server identity/keys.</td>
@@ -813,19 +810,19 @@ bash report.sh input.txt           # explicitly run a Bash script
 </table></div>
 <p><strong>Useful commands beyond this finite list:</strong> <code>mktemp</code>, <code>date</code>, <code>test</code>/<code>[</code>, <code>env</code>, <code>gzip</code>, <code>systemctl</code>, <code>journalctl</code>, <code>ping</code>, <code>rsync</code>, <code>sha256sum</code>, <code>git</code>, and distribution package managers. The list is intentionally not a claim that any 50 commands cover all of Linux.</p>
 <h3 id="75-what-combinations-matter-more-than-memorization">7.5 What combinations matter more than memorization</h3>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0708-caption">
-<strong class="diagram-title">The 50-command map</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0708-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 456" width="680" height="456" role="img" aria-labelledby="v-diagram-0708-title v-diagram-0708-desc">
+<figure aria-labelledby="diagram-0708-caption" class="lesson-diagram vector-figure" data-object="custom" data-source="diagram-8">
+<strong class="diagram-title obj-label">The 50-command map</strong>
+<div aria-labelledby="diagram-0708-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0708-title v-diagram-0708-desc" class="vector-diagram obj-svg" height="456" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 456" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0708-title">The 50-command map</title><desc id="v-diagram-0708-desc">The 50-command map 01–13 · Files &amp; paths pwd · ls · cd · cp · find 14–28 · Text workflows grep · sort · awk · sed 29–37 · Shell &amp; help printf · read · man · tar 38–50 · System &amp; network ps · df · ip · curl · ssh A curated study list grouped by everyday purpose. Learn pipeline patterns; consult man / help for flags you do not remember. Fifty commands grouped by what they help you do</desc>
-<defs><marker id="v-diagram-0708-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<text x="20" y="24" class="v-tag" text-anchor="start">EVERYDAY OPERATIONAL PURPOSE</text><rect x="20" y="50" width="310" height="170" rx="12" class="v-panel"/><text x="36" y="86" class="v-tag" text-anchor="start">01–13</text><text x="36" y="129" class="v-label" text-anchor="start">Files &amp; paths</text><text x="36" y="176" class="v-mono" text-anchor="start">pwd · ls · cd · cp · find</text><rect x="350" y="50" width="310" height="170" rx="12" class="v-core"/><text x="366" y="86" class="v-tag" text-anchor="start">14–28</text><text x="366" y="129" class="v-label" text-anchor="start">Text workflows</text><text x="366" y="176" class="v-mono" text-anchor="start">grep · sort · awk · sed</text><rect x="20" y="260" width="310" height="170" rx="12" class="v-panel"/><text x="36" y="296" class="v-tag" text-anchor="start">29–37</text><text x="36" y="339" class="v-label" text-anchor="start">Shell &amp; help</text><text x="36" y="386" class="v-mono" text-anchor="start">printf · read · man · tar</text><rect x="350" y="260" width="310" height="170" rx="12" class="v-core"/><text x="366" y="296" class="v-tag" text-anchor="start">38–50</text><text x="366" y="339" class="v-label" text-anchor="start">System &amp; network</text><text x="366" y="386" class="v-mono" text-anchor="start">ps · df · ip · curl · ssh</text>
+<defs><marker id="v-diagram-0708-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<text class="v-tag" text-anchor="start" x="20" y="24">EVERYDAY OPERATIONAL PURPOSE</text><rect class="v-panel" height="170" rx="12" width="310" x="20" y="50"></rect><text class="v-tag" text-anchor="start" x="36" y="86">01–13</text><text class="v-label" text-anchor="start" x="36" y="129">Files &amp; paths</text><text class="v-mono" text-anchor="start" x="36" y="176">pwd · ls · cd · cp · find</text><rect class="v-core" height="170" rx="12" width="310" x="350" y="50"></rect><text class="v-tag" text-anchor="start" x="366" y="86">14–28</text><text class="v-label" text-anchor="start" x="366" y="129">Text workflows</text><text class="v-mono" text-anchor="start" x="366" y="176">grep · sort · awk · sed</text><rect class="v-panel" height="170" rx="12" width="310" x="20" y="260"></rect><text class="v-tag" text-anchor="start" x="36" y="296">29–37</text><text class="v-label" text-anchor="start" x="36" y="339">Shell &amp; help</text><text class="v-mono" text-anchor="start" x="36" y="386">printf · read · man · tar</text><rect class="v-core" height="170" rx="12" width="310" x="350" y="260"></rect><text class="v-tag" text-anchor="start" x="366" y="296">38–50</text><text class="v-label" text-anchor="start" x="366" y="339">System &amp; network</text><text class="v-mono" text-anchor="start" x="366" y="386">ps · df · ip · curl · ssh</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">A curated study list grouped by everyday purpose. Learn pipeline patterns; consult man / help for flags you do not remember.</p>
 <figcaption id="diagram-0708-caption">Fifty commands grouped by what they help you do</figcaption></figure>
 <p>Typical real tasks involve a small handful of commands in sequence:</p>
-<pre><code class="language-bash"># Count the most frequent log levels (requires simple, space-delimited logs)
+<div class="obj-code" data-object="code" data-source="code-11"><p class="obj-label">7.5 What combinations matter more than memorization — example 11</p><pre aria-label="7.5 What combinations matter more than memorization — example 11" tabindex="0"><code class="language-bash"># Count the most frequent log levels (requires simple, space-delimited logs)
 awk '{print $2}' app.log | sort | uniq -c | sort -nr
 
 # Investigate a port conflict (read-only)
@@ -836,11 +833,11 @@ find . -type f -printf '%s %p\n' | sort -nr | head -n 10
 
 # Read error output and still preserve it to a file
 some_command 2&gt;&amp;1 | tee run.log
-</code></pre>
+</code></pre></div>
 <p><code>some_command</code> is a placeholder, not a literal command to run. When pipe errors matter, enable <code>pipefail</code> in Bash and examine the exit status.</p>
-</section><section class="chapter" aria-labelledby="8-safety-principles-for-everyday-shell-use"><div class="chapter-number">SECTION 09</div><h2 id="8-safety-principles-for-everyday-shell-use">Safety principles for everyday shell use</h2><ol>
+</section><section aria-labelledby="8-safety-principles-for-everyday-shell-use" class="chapter"><h2 id="8-safety-principles-for-everyday-shell-use">Safety principles for everyday shell use</h2><ol>
 <li><strong>Look first:</strong> <code>pwd</code>, <code>ls -la</code>, <code>find</code>, <code>stat</code>, <code>file</code>, <code>df</code> before destructive operations.</li>
-<li><strong>Quote paths/variables:</strong> <code>&quot;$path&quot;</code>, and use <code>--</code> where available when filenames can begin with <code>-</code>.</li>
+<li><strong>Quote paths/variables:</strong> <code>"$path"</code>, and use <code>--</code> where available when filenames can begin with <code>-</code>.</li>
 <li><strong>Stage changes in a sandbox:</strong> use <code>mktemp -d</code> and a work directory; do not experiment in <code>/etc</code>, <code>/usr</code>, or important repositories.</li>
 <li><strong>Inspect before acting:</strong> print proposed file matches before adding <code>rm</code>, <code>chmod</code>, or <code>chown</code>.</li>
 <li><strong>Never run arbitrary downloaded scripts blindly:</strong> <code>curl URL | sh</code> executes remote code immediately, often without inspection.</li>
@@ -848,27 +845,27 @@ some_command 2&gt;&amp;1 | tee run.log
 <li><strong>Check return codes and stderr:</strong> a pipeline can show plausible output even if one stage fails.</li>
 <li><strong>Expect variations:</strong> GNU vs BusyBox implementations and container environments offer different flags and available tools.</li>
 </ol>
-<hr />
-</section><section class="chapter" aria-labelledby="guided-practice--theory-and-exercises-in-one-file"><div class="chapter-number">SECTION 10</div><h2 id="guided-practice--theory-and-exercises-in-one-file">Guided practice — theory and exercises in one file</h2><blockquote>
+<hr/>
+</section><section aria-labelledby="guided-practice--theory-and-exercises-in-one-file" class="chapter"><h2 id="guided-practice--theory-and-exercises-in-one-file">Guided practice — theory and exercises in one file</h2><blockquote>
 <p><strong>Rules:</strong> Use <strong>Bash on Linux</strong>, run the commands in the same shell unless explicitly told otherwise, and perform all file modifications inside a dedicated temporary workspace. No <code>sudo</code>. Expected outputs describe a fresh workspace; a different locale or system may vary.</p>
 </blockquote>
-</section><section class="chapter" aria-labelledby="lab-1--create-an-isolated-workspace"><div class="chapter-number">SECTION 11</div><h2 id="lab-1--create-an-isolated-workspace">Lab 1 — Create an isolated workspace</h2><pre><code class="language-bash">work_dir=$(mktemp -d) &amp;&amp; cd &quot;$work_dir&quot;
+</section><section aria-labelledby="lab-1--create-an-isolated-workspace" class="chapter"><h2 id="lab-1--create-an-isolated-workspace">Lab 1 — Create an isolated workspace</h2><div class="obj-code" data-object="code" data-source="code-12"><p class="obj-label">Lab 1 — Create an isolated workspace — example 12</p><pre aria-label="Lab 1 — Create an isolated workspace — example 12" tabindex="0"><code class="language-bash">work_dir=$(mktemp -d) &amp;&amp; cd "$work_dir"
 # If either step fails, stop the lab instead of running more commands.
-printf 'Workspace: %s\n' &quot;$PWD&quot;
-printf 'Shell: %s\n' &quot;$BASH_VERSION&quot;
+printf 'Workspace: %s\n' "$PWD"
+printf 'Shell: %s\n' "$BASH_VERSION"
 command -v grep sort awk tar
-</code></pre>
-<p><strong>Questions:</strong> Why quote <code>&quot;$work_dir&quot;</code>? What makes the directory name unpredictable? What is <code>PATH</code> used for? <code>mktemp</code> is an additional useful command beyond the top-50 table.</p>
-</section><section class="chapter" aria-labelledby="lab-2--quoting-expansion-and-the-environment"><div class="chapter-number">SECTION 12</div><h2 id="lab-2--quoting-expansion-and-the-environment">Lab 2 — Quoting, expansion, and the environment</h2><pre><code class="language-bash">lesson_name='Linux shell'
+</code></pre></div>
+<p><strong>Questions:</strong> Why quote <code>"$work_dir"</code>? What makes the directory name unpredictable? What is <code>PATH</code> used for? <code>mktemp</code> is an additional useful command beyond the top-50 table.</p>
+</section><section aria-labelledby="lab-2--quoting-expansion-and-the-environment" class="chapter"><h2 id="lab-2--quoting-expansion-and-the-environment">Lab 2 — Quoting, expansion, and the environment</h2><div class="obj-code" data-object="code" data-source="code-13"><p class="obj-label">Lab 2 — Quoting, expansion, and the environment — example 13</p><pre aria-label="Lab 2 — Quoting, expansion, and the environment — example 13" tabindex="0"><code class="language-bash">lesson_name='Linux shell'
 printf '&lt;%s&gt;\n' '$lesson_name'
-printf '&lt;%s&gt;\n' &quot;$lesson_name&quot;
+printf '&lt;%s&gt;\n' "$lesson_name"
 printf '&lt;%s&gt;\n' $lesson_name
-sh -c 'printf &quot;child: &lt;%s&gt;\n&quot; &quot;$lesson_name&quot;'
+sh -c 'printf "child: &lt;%s&gt;\n" "$lesson_name"'
 export lesson_name
-sh -c 'printf &quot;child: &lt;%s&gt;\n&quot; &quot;$lesson_name&quot;'
-</code></pre>
+sh -c 'printf "child: &lt;%s&gt;\n" "$lesson_name"'
+</code></pre></div>
 <p><strong>Predict:</strong> How many lines come from each <code>printf</code>? Why does the child see the variable only after <code>export</code>?</p>
-</section><section class="chapter" aria-labelledby="lab-3--files-filenames-and-overwrite-vs-append"><div class="chapter-number">SECTION 13</div><h2 id="lab-3--files-filenames-and-overwrite-vs-append">Lab 3 — Files, filenames, and overwrite vs append</h2><pre><code class="language-bash">printf '%s\n' alice bob alice carol bob &gt; names.txt
+</section><section aria-labelledby="lab-3--files-filenames-and-overwrite-vs-append" class="chapter"><h2 id="lab-3--files-filenames-and-overwrite-vs-append">Lab 3 — Files, filenames, and overwrite vs append</h2><div class="obj-code" data-object="code" data-source="code-14"><p class="obj-label">Lab 3 — Files, filenames, and overwrite vs append — example 14</p><pre aria-label="Lab 3 — Files, filenames, and overwrite vs append — example 14" tabindex="0"><code class="language-bash">printf '%s\n' alice bob alice carol bob &gt; names.txt
 printf '%s\n' dave &gt;&gt; names.txt
 printf '%s\n' 'spaces are allowed' &gt; 'lesson notes.txt'
 ls -lah
@@ -876,39 +873,39 @@ head -n 2 names.txt
 tail -n 2 names.txt
 wc -l &lt; names.txt
 printf '[%s]\n' ./*.txt
-</code></pre>
+</code></pre></div>
 <p><strong>Expected:</strong> <code>names.txt</code> has <strong>6 lines</strong>. Explain why <code>&gt;</code> and <code>&gt;&gt;</code> behave differently and why glob results with spaces remain single pathnames when expanded directly by the shell.</p>
-</section><section class="chapter" aria-labelledby="lab-4--standard-output-error-and-exit-codes"><div class="chapter-number">SECTION 14</div><h2 id="lab-4--standard-output-error-and-exit-codes">Lab 4 — Standard output, error, and exit codes</h2><pre><code class="language-bash">cat missing.txt &gt; output.txt 2&gt; errors.txt
+</section><section aria-labelledby="lab-4--standard-output-error-and-exit-codes" class="chapter"><h2 id="lab-4--standard-output-error-and-exit-codes">Lab 4 — Standard output, error, and exit codes</h2><div class="obj-code" data-object="code" data-source="code-15"><p class="obj-label">Lab 4 — Standard output, error, and exit codes — example 15</p><pre aria-label="Lab 4 — Standard output, error, and exit codes — example 15" tabindex="0"><code class="language-bash">cat missing.txt &gt; output.txt 2&gt; errors.txt
 status=$?
-printf 'cat exit code: %s\n' &quot;$status&quot;
+printf 'cat exit code: %s\n' "$status"
 wc -c output.txt
 cat errors.txt
 grep -F 'nobody' names.txt
-printf 'grep exit code: %s\n' &quot;$?&quot;
-</code></pre>
+printf 'grep exit code: %s\n' "$?"
+</code></pre></div>
 <p><strong>Expected:</strong> <code>output.txt</code> is empty, <code>errors.txt</code> contains the missing-file diagnostic, <code>cat</code> status is nonzero, and no-match <code>grep</code> normally returns <code>1</code>.</p>
 <p>Try safely reversing redirect order:</p>
-<pre><code class="language-bash">cat missing.txt 2&gt;&amp;1 &gt; other-output.txt
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-16"><p class="obj-label">Lab 4 — Standard output, error, and exit codes — example 16</p><pre aria-label="Lab 4 — Standard output, error, and exit codes — example 16" tabindex="0"><code class="language-bash">cat missing.txt 2&gt;&amp;1 &gt; other-output.txt
+</code></pre></div>
 <p><strong>Observe:</strong> Why is the error shown in the terminal rather than in <code>other-output.txt</code>?</p>
-</section><section class="chapter" aria-labelledby="lab-5--build-a-pipeline-step-by-step"><div class="chapter-number">SECTION 15</div><h2 id="lab-5--build-a-pipeline-step-by-step">Lab 5 — Build a pipeline step by step</h2><pre><code class="language-bash">grep -n '^a' names.txt
+</section><section aria-labelledby="lab-5--build-a-pipeline-step-by-step" class="chapter"><h2 id="lab-5--build-a-pipeline-step-by-step">Lab 5 — Build a pipeline step by step</h2><div class="obj-code" data-object="code" data-source="code-17"><p class="obj-label">Lab 5 — Build a pipeline step by step — example 17</p><pre aria-label="Lab 5 — Build a pipeline step by step — example 17" tabindex="0"><code class="language-bash">grep -n '^a' names.txt
 grep -F 'bob' names.txt | wc -l
 sort names.txt
 sort names.txt | uniq -c
 sort names.txt | uniq -c | sort -nr
-</code></pre>
+</code></pre></div>
 <p><strong>Expected:</strong> <code>bob</code> occurs twice; <code>alice</code> occurs twice. <code>uniq</code> without <code>sort</code> may miss duplicates separated by other lines.</p>
-</section><section class="chapter" aria-labelledby="lab-6--transform-text-without-destroying-the-original"><div class="chapter-number">SECTION 16</div><h2 id="lab-6--transform-text-without-destroying-the-original">Lab 6 — Transform text without destroying the original</h2><pre><code class="language-bash">sed 's/alice/ALICE/g' names.txt &gt; renamed.txt
+</section><section aria-labelledby="lab-6--transform-text-without-destroying-the-original" class="chapter"><h2 id="lab-6--transform-text-without-destroying-the-original">Lab 6 — Transform text without destroying the original</h2><div class="obj-code" data-object="code" data-source="code-18"><p class="obj-label">Lab 6 — Transform text without destroying the original — example 18</p><pre aria-label="Lab 6 — Transform text without destroying the original — example 18" tabindex="0"><code class="language-bash">sed 's/alice/ALICE/g' names.txt &gt; renamed.txt
 cat names.txt
 cat renamed.txt
 printf '%s\n' 'alice 10' 'bob 20' 'carol 15' &gt; scores.txt
 awk '{print $1}' scores.txt
 awk '{total += $2} END {print total}' scores.txt
 cut -d ' ' -f 2 scores.txt
-</code></pre>
+</code></pre></div>
 <p><strong>Expected:</strong> the sum is <strong>45</strong>. Explain why <code>renamed.txt</code> changes but <code>names.txt</code> does not. Why is the <code>awk</code> program quoted?</p>
-</section><section class="chapter" aria-labelledby="lab-7--analyze-realistic-log-data"><div class="chapter-number">SECTION 17</div><h2 id="lab-7--analyze-realistic-log-data">Lab 7 — Analyze realistic log data</h2><p>Create reproducible sample input:</p>
-<pre><code class="language-bash">cat &gt; app.log &lt;&lt;'LOG'
+</section><section aria-labelledby="lab-7--analyze-realistic-log-data" class="chapter"><h2 id="lab-7--analyze-realistic-log-data">Lab 7 — Analyze realistic log data</h2><p>Create reproducible sample input:</p>
+<div class="obj-code" data-object="code" data-source="code-19"><p class="obj-label">Lab 7 — Analyze realistic log data — example 19</p><pre aria-label="Lab 7 — Analyze realistic log data — example 19" tabindex="0"><code class="language-bash">cat &gt; app.log &lt;&lt;'LOG'
 2026-10-20 INFO api request-ok
 2026-10-20 ERROR db timeout
 2026-10-20 WARN api slow
@@ -917,38 +914,38 @@ cut -d ' ' -f 2 scores.txt
 2026-10-20 ERROR api bad-request
 2026-10-20 WARN worker retry
 LOG
-</code></pre>
+</code></pre></div>
 <p>Exercises:</p>
-<pre><code class="language-bash">grep -nE 'WARN|ERROR' app.log
+<div class="obj-code" data-object="code" data-source="code-20"><p class="obj-label">Lab 7 — Analyze realistic log data — example 20</p><pre aria-label="Lab 7 — Analyze realistic log data — example 20" tabindex="0"><code class="language-bash">grep -nE 'WARN|ERROR' app.log
 awk '{print $2}' app.log | sort | uniq -c | sort -nr
-awk '$2 == &quot;ERROR&quot; {print $3}' app.log | sort | uniq -c
-awk '$2 == &quot;ERROR&quot; {n++} END {print n+0}' app.log
-</code></pre>
+awk '$2 == "ERROR" {print $3}' app.log | sort | uniq -c
+awk '$2 == "ERROR" {n++} END {print n+0}' app.log
+</code></pre></div>
 <p><strong>Expected:</strong> <code>ERROR=3</code>, <code>WARN=2</code>, <code>INFO=2</code>, and among errors <code>db=2</code>, <code>api=1</code>. Why is counting <code>$2</code> appropriate <strong>only because</strong> the sample format is whitespace-delimited and stable?</p>
-</section><section class="chapter" aria-labelledby="lab-8--regex-vs-globs"><div class="chapter-number">SECTION 18</div><h2 id="lab-8--regex-vs-globs">Lab 8 — Regex vs globs</h2><pre><code class="language-bash">touch error.log access.log notes.txt
+</section><section aria-labelledby="lab-8--regex-vs-globs" class="chapter"><h2 id="lab-8--regex-vs-globs">Lab 8 — Regex vs globs</h2><div class="obj-code" data-object="code" data-source="code-21"><p class="obj-label">Lab 8 — Regex vs globs — example 21</p><pre aria-label="Lab 8 — Regex vs globs — example 21" tabindex="0"><code class="language-bash">touch error.log access.log notes.txt
 grep -E '^2026-10-20 (WARN|ERROR)' app.log
 find . -maxdepth 1 -type f -name '*.log'
 printf '%s\n' ./*.log
-</code></pre>
+</code></pre></div>
 <p><strong>Explain:</strong> Which expression matches <em>file paths</em>, which matches <em>file lines</em>, and why are quotation marks used differently?</p>
-</section><section class="chapter" aria-labelledby="lab-9--filenames-with-spaces-safe-selection"><div class="chapter-number">SECTION 19</div><h2 id="lab-9--filenames-with-spaces-safe-selection">Lab 9 — Filenames with spaces: safe selection</h2><pre><code class="language-bash">mkdir -p incoming
+</section><section aria-labelledby="lab-9--filenames-with-spaces-safe-selection" class="chapter"><h2 id="lab-9--filenames-with-spaces-safe-selection">Lab 9 — Filenames with spaces: safe selection</h2><div class="obj-code" data-object="code" data-source="code-22"><p class="obj-label">Lab 9 — Filenames with spaces: safe selection — example 22</p><pre aria-label="Lab 9 — Filenames with spaces: safe selection — example 22" tabindex="0"><code class="language-bash">mkdir -p incoming
 printf '%s\n' ERROR &gt; 'incoming/one file.log'
 printf '%s\n' INFO &gt; 'incoming/second file.log'
 find incoming -type f -name '*.log' -print0 |
   xargs -0 -r grep -lF 'ERROR'
-</code></pre>
+</code></pre></div>
 <p><strong>Expected:</strong> Only <code>incoming/one file.log</code> is printed. <code>-print0</code> and <code>-0</code> preserve filenames safely; <code>-r</code> is a GNU extension. Filenames can even contain newlines, which is why space/newline splitting is not safe here.</p>
-</section><section class="chapter" aria-labelledby="lab-10--inspect-local-process-and-network-state-read-only"><div class="chapter-number">SECTION 20</div><h2 id="lab-10--inspect-local-process-and-network-state-read-only">Lab 10 — Inspect local process and network state (read-only)</h2><pre><code class="language-bash">ps -p &quot;$$&quot; -o pid,ppid,stat,comm
+</section><section aria-labelledby="lab-10--inspect-local-process-and-network-state-read-only" class="chapter"><h2 id="lab-10--inspect-local-process-and-network-state-read-only">Lab 10 — Inspect local process and network state (read-only)</h2><div class="obj-code" data-object="code" data-source="code-23"><p class="obj-label">Lab 10 — Inspect local process and network state (read-only) — example 23</p><pre aria-label="Lab 10 — Inspect local process and network state (read-only) — example 23" tabindex="0"><code class="language-bash">ps -p "$$" -o pid,ppid,stat,comm
 uname -srm
 df -hT .
 free -h
-</code></pre>
+</code></pre></div>
 <p>Optionally, if installed:</p>
-<pre><code class="language-bash">ip -brief addr
+<div class="obj-code" data-object="code" data-source="code-24"><p class="obj-label">Lab 10 — Inspect local process and network state (read-only) — example 24</p><pre aria-label="Lab 10 — Inspect local process and network state (read-only) — example 24" tabindex="0"><code class="language-bash">ip -brief addr
 ss -tln
-</code></pre>
+</code></pre></div>
 <p><strong>Questions:</strong> Which output refers to a <strong>process</strong>, which to <strong>physical/virtual memory</strong>, and which to a <strong>filesystem</strong>? Container environments may have a small process list and missing networking tools.</p>
-</section><section class="chapter" aria-labelledby="lab-11--file-permissions-archive-inspection-extraction"><div class="chapter-number">SECTION 21</div><h2 id="lab-11--file-permissions-archive-inspection-extraction">Lab 11 — File permissions, archive inspection, extraction</h2><pre><code class="language-bash">mkdir -p data restored
+</section><section aria-labelledby="lab-11--file-permissions-archive-inspection-extraction" class="chapter"><h2 id="lab-11--file-permissions-archive-inspection-extraction">Lab 11 — File permissions, archive inspection, extraction</h2><div class="obj-code" data-object="code" data-source="code-25"><p class="obj-label">Lab 11 — File permissions, archive inspection, extraction — example 25</p><pre aria-label="Lab 11 — File permissions, archive inspection, extraction — example 25" tabindex="0"><code class="language-bash">mkdir -p data restored
 cp names.txt scores.txt data/
 chmod 600 data/names.txt
 stat data/names.txt
@@ -956,45 +953,45 @@ tar -czf data.tar.gz data
 tar -tzf data.tar.gz
 tar -xzf data.tar.gz -C restored
 find restored -type f
-</code></pre>
+</code></pre></div>
 <p><code>tar</code> bundles a directory tree and metadata; <code>gzip</code> compresses a byte stream. The <code>-z</code> flag combines those operations here. To inspect a standalone gzip stream without replacing the file, use <code>gzip -cd FILE.gz</code>; for a compressed tar archive, <code>tar -tzf</code> shows the member paths rather than dumping the raw tar stream. Listing alone does not make an untrusted archive safe: use your own archive for the lab and isolate untrusted contents.</p>
 <p><strong>Expected:</strong> the archive lists <code>data/</code>, <code>data/names.txt</code>, and <code>data/scores.txt</code>. The restored tree contains both files. Inspect archive paths before extracting an unfamiliar archive, and extract it into a dedicated directory.</p>
-</section><section class="chapter" aria-labelledby="lab-12--save-pipeline-output-while-viewing-it"><div class="chapter-number">SECTION 22</div><h2 id="lab-12--save-pipeline-output-while-viewing-it">Lab 12 — Save pipeline output while viewing it</h2><pre><code class="language-bash">awk '{print $2}' app.log | sort | uniq -c | tee level-counts.txt
+</section><section aria-labelledby="lab-12--save-pipeline-output-while-viewing-it" class="chapter"><h2 id="lab-12--save-pipeline-output-while-viewing-it">Lab 12 — Save pipeline output while viewing it</h2><div class="obj-code" data-object="code" data-source="code-26"><p class="obj-label">Lab 12 — Save pipeline output while viewing it — example 26</p><pre aria-label="Lab 12 — Save pipeline output while viewing it — example 26" tabindex="0"><code class="language-bash">awk '{print $2}' app.log | sort | uniq -c | tee level-counts.txt
 cat level-counts.txt
-</code></pre>
+</code></pre></div>
 <p><strong>Explain:</strong> Which operation writes the terminal? Which writes <code>level-counts.txt</code>? Why is <code>tee</code> preferable to redirecting the last stage if you want to see and save the output?</p>
-</section><section class="chapter" aria-labelledby="lab-13--a-small-bash-report-script"><div class="chapter-number">SECTION 23</div><h2 id="lab-13--a-small-bash-report-script">Lab 13 — A small Bash report script</h2><pre><code class="language-bash">cat &gt; report.sh &lt;&lt;'BASH'
+</section><section aria-labelledby="lab-13--a-small-bash-report-script" class="chapter"><h2 id="lab-13--a-small-bash-report-script">Lab 13 — A small Bash report script</h2><div class="obj-code" data-object="code" data-source="code-27"><p class="obj-label">Lab 13 — A small Bash report script — example 27</p><pre aria-label="Lab 13 — A small Bash report script — example 27" tabindex="0"><code class="language-bash">cat &gt; report.sh &lt;&lt;'BASH'
 #!/usr/bin/env bash
 set -o pipefail
 file=${1:?Usage: bash report.sh FILE}
-if [[ ! -r &quot;$file&quot; ]]; then
-  printf 'Cannot read %s\n' &quot;$file&quot; &gt;&amp;2
+if [[ ! -r "$file" ]]; then
+  printf 'Cannot read %s\n' "$file" &gt;&amp;2
   exit 2
 fi
 printf 'Levels by frequency:\n'
-awk '{print $2}' &quot;$file&quot; | sort | uniq -c | sort -nr
+awk '{print $2}' "$file" | sort | uniq -c | sort -nr
 BASH
 
 bash report.sh app.log
 bash report.sh missing.log
-printf 'Last status: %s\n' &quot;$?&quot;
-</code></pre>
+printf 'Last status: %s\n' "$?"
+</code></pre></div>
 <p><strong>Expected:</strong> the first run prints frequencies; the second exits <strong>2</strong> and prints an error to stderr. The script uses Bash because <code>[[ ... ]]</code> and <code>pipefail</code> are Bash features.</p>
-</section><section class="chapter" aria-labelledby="lab-14--explore-documentation-and-refine-understanding"><div class="chapter-number">SECTION 24</div><h2 id="lab-14--explore-documentation-and-refine-understanding">Lab 14 — Explore documentation and refine understanding</h2><pre><code class="language-bash">man grep
+</section><section aria-labelledby="lab-14--explore-documentation-and-refine-understanding" class="chapter"><h2 id="lab-14--explore-documentation-and-refine-understanding">Lab 14 — Explore documentation and refine understanding</h2><div class="obj-code" data-object="code" data-source="code-28"><p class="obj-label">Lab 14 — Explore documentation and refine understanding — example 28</p><pre aria-label="Lab 14 — Explore documentation and refine understanding — example 28" tabindex="0"><code class="language-bash">man grep
 man bash
 help cd
 command -v grep
 (type -a grep)  # Bash subshell group for display; parentheses are shell syntax
 history | tail -n 5
-</code></pre>
+</code></pre></div>
 <p><code>man</code> may be missing in minimal containers. If so, try the command's <code>--help</code> or <code>help</code> for shell builtins. <strong>Task:</strong> find the <code>grep</code> options for case-insensitive search, count of matching lines, and recursive search; explain which one is appropriate in a given problem.</p>
-<hr />
-</section><section class="chapter" aria-labelledby="self-check-20-questions"><div class="chapter-number">SECTION 25</div><h2 id="self-check-20-questions">Self-check: 20 questions</h2><ol>
+<hr/>
+</section><section aria-labelledby="self-check-20-questions" class="chapter"><h2 id="self-check-20-questions">Self-check: 20 questions</h2><ol>
 <li>What is the difference between a terminal and a shell?</li>
 <li>Why does <code>cd</code> need to run in the current shell?</li>
 <li>What is the role of <code>PATH</code>, and what happens when the command contains <code>/</code>?</li>
-<li>When does <code>'$HOME'</code> differ from <code>&quot;$HOME&quot;</code>?</li>
-<li>What happens when <code>&quot;$@&quot;</code> is expanded?</li>
+<li>When does <code>'$HOME'</code> differ from <code>"$HOME"</code>?</li>
+<li>What happens when <code>"$@"</code> is expanded?</li>
 <li>Is <code>*.log</code> a regular expression? How is it different from <code>\.log$</code>?</li>
 <li>Why should you write <code>find . -name '*.log'</code> rather than an unquoted pattern?</li>
 <li>What do file descriptors <code>0</code>, <code>1</code>, and <code>2</code> represent?</li>
@@ -1011,7 +1008,7 @@ history | tail -n 5
 <li>What is the difference between running <code>bash script.sh</code> and <code>sh script.sh</code>?</li>
 <li>Why should a script not blindly use <code>sudo</code> or pipe a remote download into <code>sh</code>?</li>
 </ol>
-<details>
+<details data-object="disclosure" data-source="disclosure-1">
 <summary><strong>Answer key — expand after attempting the questions</strong></summary>
 <ol>
 <li>Terminal handles an interactive text interface; shell parses/executes command language.</li>
@@ -1036,60 +1033,60 @@ history | tail -n 5
 <li>Both can execute unreviewed or overprivileged actions; inspect content, limit privileges, and check sources.</li>
 </ol>
 </details>
-</section><section class="chapter" aria-labelledby="compact-operator-and-syntax-reference-not-additional-commands"><div class="chapter-number">SECTION 26</div><h2 id="compact-operator-and-syntax-reference-not-additional-commands">Compact operator and syntax reference (not additional commands)</h2><div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+</section><section aria-labelledby="compact-operator-and-syntax-reference-not-additional-commands" class="chapter"><h2 id="compact-operator-and-syntax-reference-not-additional-commands">Compact operator and syntax reference (not additional commands)</h2><div aria-label="Compact operator and syntax reference (not additional commands) — Syntax / Meaning" class="table-scroll obj-table" data-object="comparison" data-source="table-11" role="region" tabindex="0"><table><caption>Compact operator and syntax reference (not additional commands) — Syntax / Meaning</caption>
 <thead>
 <tr>
-<th>Syntax</th>
-<th>Meaning</th>
+<th scope="col">Syntax</th>
+<th scope="col">Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>&gt;</code> / <code>&gt;&gt;</code> / <code>&lt;</code></td>
+<th scope="row"><code>&gt;</code> / <code>&gt;&gt;</code> / <code>&lt;</code></th>
 <td>Redirect stdout overwrite / append / stdin</td>
 </tr>
 <tr>
-<td><code>2&gt;</code> / <code>2&gt;&amp;1</code></td>
+<th scope="row"><code>2&gt;</code> / <code>2&gt;&amp;1</code></th>
 <td>stderr to file / duplicate stdout destination for stderr</td>
 </tr>
 <tr>
-<td><code>|</code></td>
+<th scope="row"><code>|</code></th>
 <td>stdout pipeline</td>
 </tr>
 <tr>
-<td><code>&amp;&amp;</code> / <code>||</code> / <code>;</code></td>
+<th scope="row"><code>&amp;&amp;</code> / <code>||</code> / <code>;</code></th>
 <td>conditional success / conditional nonzero / unconditional separator</td>
 </tr>
 <tr>
-<td><code>$(...)</code></td>
+<th scope="row"><code>$(...)</code></th>
 <td>command substitution, strips trailing newlines</td>
 </tr>
 <tr>
-<td><code>name=value</code></td>
+<th scope="row"><code>name=value</code></th>
 <td>shell assignment (no spaces around <code>=</code>)</td>
 </tr>
 <tr>
-<td><code>$?</code> / <code>$$</code> / <code>$!</code></td>
+<th scope="row"><code>$?</code> / <code>$$</code> / <code>$!</code></th>
 <td>previous status / shell PID / recent background job PID</td>
 </tr>
 <tr>
-<td><code>&quot;$@&quot;</code></td>
+<th scope="row"><code>"$@"</code></th>
 <td>each argument preserved separately</td>
 </tr>
 <tr>
-<td><code>*</code>, <code>?</code>, <code>[abc]</code></td>
+<th scope="row"><code>*</code>, <code>?</code>, <code>[abc]</code></th>
 <td>shell filename glob patterns</td>
 </tr>
 <tr>
-<td><code>[[ ... ]]</code></td>
+<th scope="row"><code>[[ ... ]]</code></th>
 <td>Bash conditional expression</td>
 </tr>
 <tr>
-<td><code>for ...; do ...; done</code></td>
+<th scope="row"><code>for ...; do ...; done</code></th>
 <td>shell loop</td>
 </tr>
 <tr>
-<td><code># ...</code></td>
+<th scope="row"><code># ...</code></th>
 <td>shell comment (outside quotes)</td>
 </tr>
 </tbody>

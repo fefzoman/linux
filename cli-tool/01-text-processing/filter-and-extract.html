@@ -1,125 +1,98 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Start by narrowing the input. Match whole lines with grep, take fixed fields with cut, and reach for awk when the decision depends on more than one field.">
-<meta name="theme-color" content="#f7f5ef">
-<title>Find lines and extract fields — Linux fieldnotes</title>
-<script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/lesson.css">
-<script src="../../assets/lesson.js" defer></script>
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout">
-<aside>
-<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
-<nav id="lesson-menu" aria-label="On this page"><ol>
-<li><a href="#grep"><span>01</span>grep</a></li>
-<li><a href="#cut"><span>02</span>cut</a></li>
-<li><a href="#awk"><span>03</span>awk</a></li>
-<li><a href="#head-tail"><span>04</span>head / tail</a></li>
-<li><a href="#wc"><span>05</span>wc</a></li>
-</ol></nav>
-</aside>
-<main id="main">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Start by narrowing the input. Match whole lines with grep, take fixed fields with cut, and reach for awk when the decision depends on more than one field."><meta name="theme-color" content="#f7f5ef"><title>Find lines and extract fields — Linux fieldnotes</title><script src="../../assets/theme.js"></script><link rel="stylesheet" href="../../assets/design-system.css"><link rel="stylesheet" href="../../assets/objects.css"><script src="../../assets/design-system.js" defer></script><script src="../../assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#grep"><span>01</span>grep</a></li><li><a href="#cut"><span>02</span>cut</a></li><li><a href="#awk"><span>03</span>awk</a></li><li><a href="#head-tail"><span>04</span>head / tail</a></li><li><a href="#wc"><span>05</span>wc</a></li></ol></nav></aside><main id="main">
 <header class="hero">
 <p class="eyebrow">Text processing and transformation</p>
 <h1>Find lines and extract fields</h1>
 <p class="lede">Start by narrowing the input. Match whole lines with grep, take fixed fields with cut, and reach for awk when the decision depends on more than one field.</p>
 </header>
 <p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
-<section class="chapter" aria-labelledby="grep">
+<section aria-labelledby="grep" class="chapter">
 <h2 id="grep"><code>grep</code></h2>
 <p><strong>Match patterns and regular expressions</strong> <span class="pill">Essential</span></p>
-<pre tabindex="0"><code class="language-bash">grep -nE '^[^,]+,error,' jobs.txt
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label">grep — example 1</p><pre aria-label="grep — example 1" tabindex="0"><code class="language-bash">grep -nE '^[^,]+,error,' jobs.txt
+</code></pre></div>
 <p>Shows the two failed jobs with their original line numbers. Use <code>-F</code> when the search string should be literal instead of a regular expression. For scripts, distinguish exit 1 (no matches) from an error.</p>
-<h3>More examples</h3>
-<ol>
-<li>Find a literal comma-delimited status<br><code>grep -F ',error,' jobs.txt</code></li>
-<li>Count matching lines, not occurrences<br><code>grep -cF ',error,' jobs.txt</code></li>
-<li>Keep rows that do not report an error<br><code>grep -vF ',error,' jobs.txt</code></li>
-<li>See one neighboring row on either side<br><code>grep -nC 1 '^worker,' jobs.txt</code></li>
-<li>Print just the matching numbers, one per line<br><code>grep -oE '[0-9]+$' jobs.txt</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-1"><summary>More examples — grep</summary><ol>
+<li>Find a literal comma-delimited status<br/><code>grep -F ',error,' jobs.txt</code></li>
+<li>Count matching lines, not occurrences<br/><code>grep -cF ',error,' jobs.txt</code></li>
+<li>Keep rows that do not report an error<br/><code>grep -vF ',error,' jobs.txt</code></li>
+<li>See one neighboring row on either side<br/><code>grep -nC 1 '^worker,' jobs.txt</code></li>
+<li>Print just the matching numbers, one per line<br/><code>grep -oE '[0-9]+$' jobs.txt</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="cut">
+<section aria-labelledby="cut" class="chapter">
 <h2 id="cut"><code>cut</code></h2>
 <p><strong>Extract columns and character ranges</strong> <span class="pill">Essential</span></p>
-<pre tabindex="0"><code class="language-bash">cut -d, -f1,3 jobs.txt
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-2"><p class="obj-label">cut — example 2</p><pre aria-label="cut — example 2" tabindex="0"><code class="language-bash">cut -d, -f1,3 jobs.txt
+</code></pre></div>
 <p>Emits the job and duration, such as <code>api,12</code>. This is delimiter splitting, not CSV parsing: a comma inside a quoted field is still a delimiter to cut.</p>
-<h3>More examples</h3>
-<ol>
-<li>Extract the status column, including duplicates<br><code>cut -d, -f2 jobs.txt</code></li>
-<li>Keep every field from the second onward<br><code>cut -d, -f2- jobs.txt</code></li>
-<li>Skip records without the delimiter; only api is printed<br><code>printf 'api,ok\ncomment\n' | cut -s -d, -f1</code></li>
-<li>Read fixed byte positions in ASCII input<br><code>cut -b 1-3 jobs.txt</code></li>
-<li>Select status and duration, using a tab in the output<br><code>cut -d, -f2,3 --output-delimiter=$'\t' jobs.txt</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-2"><summary>More examples — cut</summary><ol>
+<li>Extract the status column, including duplicates<br/><code>cut -d, -f2 jobs.txt</code></li>
+<li>Keep every field from the second onward<br/><code>cut -d, -f2- jobs.txt</code></li>
+<li>Skip records without the delimiter; only api is printed<br/><code>printf 'api,ok\ncomment\n' | cut -s -d, -f1</code></li>
+<li>Read fixed byte positions in ASCII input<br/><code>cut -b 1-3 jobs.txt</code></li>
+<li>Select status and duration, using a tab in the output<br/><code>cut -d, -f2,3 --output-delimiter=$'\t' jobs.txt</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="awk">
+<section aria-labelledby="awk" class="chapter">
 <h2 id="awk"><code>awk</code></h2>
 <p><strong>Filter, calculate, and aggregate fields</strong> <span class="pill">Essential</span></p>
-<pre tabindex="0"><code class="language-bash">awk -F, '$2 == "error" { n++; total += $3 } END { if (n) print total / n }' jobs.txt
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-3"><p class="obj-label">awk — example 3</p><pre aria-label="awk — example 3" tabindex="0"><code class="language-bash">awk -F, '$2 == "error" { n++; total += $3 } END { if (n) print total / n }' jobs.txt
+</code></pre></div>
 <p>Treats commas as field separators, tests the second field, and averages the third field across failed jobs. The result is <code>26.5</code>. The guard avoids division by zero if there are no failures.</p>
-<h3>More examples</h3>
-<ol>
-<li>Find jobs whose duration exceeds 20<br><code>awk -F, '$3 &gt; 20 { print $1, $3 }' jobs.txt</code></li>
-<li>Pass the search value as data, not program text<br><code>awk -F, -v job=api '$1 == job' jobs.txt</code></li>
-<li>Count jobs by status; array iteration order is unspecified<br><code>awk -F, '{ count[$2]++ } END { for (s in count) print s, count[s] }' jobs.txt</code></li>
-<li>Print a heading once before the selected columns<br><code>awk -F, 'BEGIN { print "JOB MS" } { printf "%-8s %3d\n", $1, $3 }' jobs.txt</code></li>
-<li>Preserve the original record number alongside each failed job<br><code>awk -F, '$2 == "error" { print NR, $0 }' jobs.txt</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-3"><summary>More examples — awk</summary><ol>
+<li>Find jobs whose duration exceeds 20<br/><code>awk -F, '$3 &gt; 20 { print $1, $3 }' jobs.txt</code></li>
+<li>Pass the search value as data, not program text<br/><code>awk -F, -v job=api '$1 == job' jobs.txt</code></li>
+<li>Count jobs by status; array iteration order is unspecified<br/><code>awk -F, '{ count[$2]++ } END { for (s in count) print s, count[s] }' jobs.txt</code></li>
+<li>Print a heading once before the selected columns<br/><code>awk -F, 'BEGIN { print "JOB MS" } { printf "%-8s %3d\n", $1, $3 }' jobs.txt</code></li>
+<li>Preserve the original record number alongside each failed job<br/><code>awk -F, '$2 == "error" { print NR, $0 }' jobs.txt</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="head-tail">
+<section aria-labelledby="head-tail" class="chapter">
 <h2 id="head-tail"><code>head / tail</code></h2>
 <p><strong>Read the first or last lines</strong> <span class="pill">Essential</span></p>
-<pre tabindex="0"><code class="language-bash">head -n 2 jobs.txt
+<div class="obj-code" data-object="code" data-source="code-4"><p class="obj-label">head / tail — example 4</p><pre aria-label="head / tail — example 4" tabindex="0"><code class="language-bash">head -n 2 jobs.txt
 tail -n 2 jobs.txt
-</code></pre>
+</code></pre></div>
 <p>The first call shows the start of the file; the second shows its latest two rows. For a log that rotates, GNU <code>tail -F</code> follows the name and retries; stop it with Ctrl+C.</p>
 <h3>More <code>head</code> examples</h3>
 <ol>
-<li>Preview just the first record<br><code>head -n 1 jobs.txt</code></li>
-<li>See the beginning of both snapshots with filename headings<br><code>head -n 1 before.txt after.txt</code></li>
-<li>Suppress headings when combining previews<br><code>head -q -n 1 before.txt after.txt</code></li>
-<li>Read a short byte prefix, which can end mid-line<br><code>head -c 6 jobs.txt</code></li>
-<li>Drop the final row without changing the file (GNU)<br><code>head -n -1 jobs.txt</code></li>
+<li>Preview just the first record<br/><code>head -n 1 jobs.txt</code></li>
+<li>See the beginning of both snapshots with filename headings<br/><code>head -n 1 before.txt after.txt</code></li>
+<li>Suppress headings when combining previews<br/><code>head -q -n 1 before.txt after.txt</code></li>
+<li>Read a short byte prefix, which can end mid-line<br/><code>head -c 6 jobs.txt</code></li>
+<li>Drop the final row without changing the file (GNU)<br/><code>head -n -1 jobs.txt</code></li>
 </ol>
 <h3>More <code>tail</code> examples</h3>
 <ol>
-<li>Read only the last record<br><code>tail -n 1 jobs.txt</code></li>
-<li>Start at record three and keep everything after it<br><code>tail -n +3 jobs.txt</code></li>
-<li>See the last line of both snapshots with filename headings<br><code>tail -n 1 before.txt after.txt</code></li>
-<li>Inspect a short suffix including the final newline<br><code>tail -c 5 jobs.txt</code></li>
-<li>Watch a scratch file for new lines; append from another terminal and stop with Ctrl+C<br><code>tail -n 0 -F jobs.txt</code></li>
+<li>Read only the last record<br/><code>tail -n 1 jobs.txt</code></li>
+<li>Start at record three and keep everything after it<br/><code>tail -n +3 jobs.txt</code></li>
+<li>See the last line of both snapshots with filename headings<br/><code>tail -n 1 before.txt after.txt</code></li>
+<li>Inspect a short suffix including the final newline<br/><code>tail -c 5 jobs.txt</code></li>
+<li>Watch a scratch file for new lines; append from another terminal and stop with Ctrl+C<br/><code>tail -n 0 -F jobs.txt</code></li>
 </ol>
 </section>
-<section class="chapter" aria-labelledby="wc">
+<section aria-labelledby="wc" class="chapter">
 <h2 id="wc"><code>wc</code></h2>
 <p><strong>Count lines, words, and bytes</strong> <span class="pill">Essential</span></p>
-<pre tabindex="0"><code class="language-bash">wc -l &lt; jobs.txt
+<div class="obj-code" data-object="code" data-source="code-5"><p class="obj-label">wc — example 5</p><pre aria-label="wc — example 5" tabindex="0"><code class="language-bash">wc -l &lt; jobs.txt
 wc -w -c jobs.txt
-</code></pre>
+</code></pre></div>
 <p>The first command prints <code>4</code> without a filename. <code>-l</code> counts newline characters, so it does not count an unterminated final record. <code>-c</code> counts bytes, not characters; use <code>-m</code> for characters.</p>
-<h3>More examples</h3>
-<ol>
-<li>Count failed records separate from the total<br><code>grep -F ',error,' jobs.txt | wc -l</code></li>
-<li>Compare line counts and see a combined total<br><code>wc -l before.txt after.txt</code></li>
-<li>Count characters rather than encoded bytes<br><code>wc -m &lt; jobs.txt</code></li>
-<li>Report the longest displayed line length (GNU)<br><code>wc -L jobs.txt</code></li>
-<li>See why a final newline matters: this reports zero lines<br><code>printf '%s' 'unfinished' | wc -l</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-6"><summary>More examples — wc</summary><ol>
+<li>Count failed records separate from the total<br/><code>grep -F ',error,' jobs.txt | wc -l</code></li>
+<li>Compare line counts and see a combined total<br/><code>wc -l before.txt after.txt</code></li>
+<li>Count characters rather than encoded bytes<br/><code>wc -m &lt; jobs.txt</code></li>
+<li>Report the longest displayed line length (GNU)<br/><code>wc -L jobs.txt</code></li>
+<li>See why a final newline matters: this reports zero lines<br/><code>printf '%s' 'unfinished' | wc -l</code></li>
+</ol></details>
+
 </section>
 <footer class="footer">
 <a href="index.html">Text processing and transformation</a> <a href="transform-and-compose.html">Next: Transform streams and pass them on</a>
 </footer>
-</main>
-</div>
-</body>
-</html>
+</main></div></body></html>

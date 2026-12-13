@@ -1,103 +1,77 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="A checksum can tell you whether bytes changed, but trust comes from where you got the expected value. Audit output answers a different question: what activity the kernel recorded.">
-<meta name="theme-color" content="#f7f5ef">
-<title>Verify content and read auditing state — Linux fieldnotes</title>
-<script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/lesson.css">
-<script src="../../assets/lesson.js" defer></script>
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout">
-<aside>
-<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
-<nav id="lesson-menu" aria-label="On this page"><ol>
-<li><a href="#sha256sum"><span>01</span>sha256sum</a></li>
-<li><a href="#gpg"><span>02</span>gpg</a></li>
-<li><a href="#auditctl"><span>03</span>auditctl</a></li>
-<li><a href="#ausearch"><span>04</span>ausearch</a></li>
-</ol></nav>
-</aside>
-<main id="main">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A checksum can tell you whether bytes changed, but trust comes from where you got the expected value. Audit output answers a different question: what activity the kernel recorded."><meta name="theme-color" content="#f7f5ef"><title>Verify content and read auditing state — Linux fieldnotes</title><script src="../../assets/theme.js"></script><link rel="stylesheet" href="../../assets/design-system.css"><link rel="stylesheet" href="../../assets/objects.css"><script src="../../assets/design-system.js" defer></script><script src="../../assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#sha256sum"><span>01</span>sha256sum</a></li><li><a href="#gpg"><span>02</span>gpg</a></li><li><a href="#auditctl"><span>03</span>auditctl</a></li><li><a href="#ausearch"><span>04</span>ausearch</a></li></ol></nav></aside><main id="main">
 <header class="hero">
 <p class="eyebrow">Security, permissions, and authentication</p>
 <h1>Verify content and read auditing state</h1>
 <p class="lede">A checksum can tell you whether bytes changed, but trust comes from where you got the expected value. Audit output answers a different question: what activity the kernel recorded.</p>
 </header>
 <p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
-<section class="chapter" aria-labelledby="sha256sum">
+<section aria-labelledby="sha256sum" class="chapter">
 <h2 id="sha256sum"><code>sha256sum</code></h2>
-<p><strong>Create and verify a file checksum</strong></p>
-<pre tabindex="0"><code class="language-bash">sha256sum memo.txt &gt; memo.sha256
+
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label"><strong>Create and verify a file checksum</strong></p><pre aria-label="Create and verify a file checksum" tabindex="0"><code class="language-bash">sha256sum memo.txt &gt; memo.sha256
 sha256sum -c memo.sha256
-</code></pre>
+</code></pre></div>
 <p>Expect <code>memo.txt: OK</code>. A checksum file obtained from the same untrusted source as the data is not proof of authenticity; use a trusted or signed manifest.</p>
-<h3>More examples</h3>
-<ol>
-<li>Print a digest without creating a manifest<br><code>sha256sum memo.txt</code></li>
-<li>Compare two copies; identical bytes produce identical digests<br><code>cp memo.txt memo-copy.txt &amp;&amp; sha256sum memo.txt memo-copy.txt</code></li>
-<li>Digest stdin without passing a filename<br><code>sha256sum &lt; memo.txt</code></li>
-<li>Keep a successful manifest check quiet<br><code>sha256sum --quiet -c memo.sha256</code></li>
-<li>Confirm that a deliberate edit to a scratch copy is detected<br><code>cp memo.txt hash-check.txt &amp;&amp; sha256sum hash-check.txt &gt; hash-check.sha256 &amp;&amp; printf 'changed\n' &gt;&gt; hash-check.txt &amp;&amp; sha256sum -c hash-check.sha256</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-1"><summary>More examples — sha256sum</summary><ol>
+<li>Print a digest without creating a manifest<br/><code>sha256sum memo.txt</code></li>
+<li>Compare two copies; identical bytes produce identical digests<br/><code>cp memo.txt memo-copy.txt &amp;&amp; sha256sum memo.txt memo-copy.txt</code></li>
+<li>Digest stdin without passing a filename<br/><code>sha256sum &lt; memo.txt</code></li>
+<li>Keep a successful manifest check quiet<br/><code>sha256sum --quiet -c memo.sha256</code></li>
+<li>Confirm that a deliberate edit to a scratch copy is detected<br/><code>cp memo.txt hash-check.txt &amp;&amp; sha256sum hash-check.txt &gt; hash-check.sha256 &amp;&amp; printf 'changed\n' &gt;&gt; hash-check.txt &amp;&amp; sha256sum -c hash-check.sha256</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="gpg">
+<section aria-labelledby="gpg" class="chapter">
 <h2 id="gpg"><code>gpg</code></h2>
-<p><strong>Encrypt and decrypt a file</strong></p>
-<pre tabindex="0"><code class="language-bash">gpg --no-symkey-cache --output memo.gpg --symmetric memo.txt &amp;&amp;
+
+<div class="obj-code" data-object="code" data-source="code-2"><p class="obj-label"><strong>Encrypt and decrypt a file</strong></p><pre aria-label="Encrypt and decrypt a file" tabindex="0"><code class="language-bash">gpg --no-symkey-cache --output memo.gpg --symmetric memo.txt &amp;&amp;
   gpg --no-symkey-cache --output recovered.txt --decrypt memo.gpg &amp;&amp;
   cmp memo.txt recovered.txt
-</code></pre>
+</code></pre></div>
 <p>Enter a throwaway passphrase in the pinentry prompt, never on the command line. Silent cmp output means the bytes match. Symmetric encryption uses a shared secret; public-key signing serves a different purpose, authenticating data with a trusted signing key.</p>
 <p>Use a throwaway passphrase for the scratch ciphertext. If you have a personal keyring, use a separate GPG home: <code>export GNUPGHOME=$(mktemp -d)</code> in a dedicated lab shell before using GPG.</p>
-<h3>More examples</h3>
-<ol>
-<li>Inspect available algorithms without touching keys<br><code>gpg --version</code></li>
-<li>Encrypt an ASCII-armored scratch copy for easy text transfer; enter a throwaway passphrase when prompted<br><code>gpg --no-symkey-cache --armor --output memo.asc --symmetric memo.txt</code></li>
-<li>Decrypt the lab ciphertext to stdout to verify it matches<br><code>(set -o pipefail; gpg --no-symkey-cache --decrypt memo.gpg | cmp memo.txt -)</code></li>
-<li>Inspect packet metadata for the lab ciphertext; GPG may prompt for the passphrase<br><code>gpg --list-packets memo.gpg</code></li>
-<li>Compute SHA-256 without requiring a key<br><code>gpg --print-md SHA256 memo.txt</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-2"><summary>More examples — gpg</summary><ol>
+<li>Inspect available algorithms without touching keys<br/><code>gpg --version</code></li>
+<li>Encrypt an ASCII-armored scratch copy for easy text transfer; enter a throwaway passphrase when prompted<br/><code>gpg --no-symkey-cache --armor --output memo.asc --symmetric memo.txt</code></li>
+<li>Decrypt the lab ciphertext to stdout to verify it matches<br/><code>(set -o pipefail; gpg --no-symkey-cache --decrypt memo.gpg | cmp memo.txt -)</code></li>
+<li>Inspect packet metadata for the lab ciphertext; GPG may prompt for the passphrase<br/><code>gpg --list-packets memo.gpg</code></li>
+<li>Compute SHA-256 without requiring a key<br/><code>gpg --print-md SHA256 memo.txt</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="auditctl">
+<section aria-labelledby="auditctl" class="chapter">
 <h2 id="auditctl"><code>auditctl</code></h2>
-<p><strong>Inspect kernel audit status</strong></p>
-<pre tabindex="0"><code class="language-bash">sudo auditctl -s
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-3"><p class="obj-label"><strong>Inspect kernel audit status</strong></p><pre aria-label="Inspect kernel audit status" tabindex="0"><code class="language-bash">sudo auditctl -s
+</code></pre></div>
 <p>On an authorized Linux VM with auditing support, look for the enabled state and the <code>lost</code> count. A nonzero lost count indicates missing records. This example does not change audit rules.</p>
-<h3>More examples</h3>
-<ol>
-<li>List loaded kernel audit rules without changing them<br><code>sudo auditctl -l</code></li>
-<li>Interpret syscall arguments while listing the loaded rules<br><code>sudo auditctl -l -i</code></li>
-<li>List rules associated with a lab key, if an administrator configured one<br><code>sudo auditctl -l -k cli-lab</code></li>
-<li>Read the lost-event counter so you know whether logs may have gaps<br><code>sudo auditctl -s | awk '$1 == "lost" { print $2 }'</code></li>
-<li>Read active state and backlog counters together<br><code>sudo auditctl -s | grep -E '^(enabled|backlog|backlog_limit|lost) '</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-3"><summary>More examples — auditctl</summary><ol>
+<li>List loaded kernel audit rules without changing them<br/><code>sudo auditctl -l</code></li>
+<li>Interpret syscall arguments while listing the loaded rules<br/><code>sudo auditctl -l -i</code></li>
+<li>List rules associated with a lab key, if an administrator configured one<br/><code>sudo auditctl -l -k cli-lab</code></li>
+<li>Read the lost-event counter so you know whether logs may have gaps<br/><code>sudo auditctl -s | awk '$1 == "lost" { print $2 }'</code></li>
+<li>Read active state and backlog counters together<br/><code>sudo auditctl -s | grep -E '^(enabled|backlog|backlog_limit|lost) '</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="ausearch">
+<section aria-labelledby="ausearch" class="chapter">
 <h2 id="ausearch"><code>ausearch</code></h2>
-<p><strong>Search audit events</strong></p>
-<pre tabindex="0"><code class="language-bash">sudo ausearch -ts today -m USER_LOGIN -i
-</code></pre>
-<p>Looks for login events since local midnight and interprets numeric fields. A machine can have no matching records or no readable audit log. Logs can contain sensitive account details; don&#x27;t copy them into public reports.</p>
-<h3>More examples</h3>
-<ol>
-<li>Filter recent events by audit rule key<br><code>sudo ausearch -ts recent -k cli-lab -i</code></li>
-<li>Read recent authentication events with IDs interpreted<br><code>sudo ausearch -ts recent -m USER_AUTH -i</code></li>
-<li>Find only failed authentication records since today<br><code>sudo ausearch -ts today -m USER_AUTH -sv no -i</code></li>
-<li>Print recent login events in raw form for a saved investigation<br><code>sudo ausearch -ts recent -m USER_LOGIN --raw</code></li>
-<li>Select a specific scratch path if it is being audited<br><code>sudo ausearch -ts today -f "$PWD/memo.txt" -i</code></li>
-</ol>
+
+<div class="obj-code" data-object="code" data-source="code-4"><p class="obj-label"><strong>Search audit events</strong></p><pre aria-label="Search audit events" tabindex="0"><code class="language-bash">sudo ausearch -ts today -m USER_LOGIN -i
+</code></pre></div>
+<p>Looks for login events since local midnight and interprets numeric fields. A machine can have no matching records or no readable audit log. Logs can contain sensitive account details; don't copy them into public reports.</p>
+<details data-object="disclosure" data-source="alternatives-4"><summary>More examples — ausearch</summary><ol>
+<li>Filter recent events by audit rule key<br/><code>sudo ausearch -ts recent -k cli-lab -i</code></li>
+<li>Read recent authentication events with IDs interpreted<br/><code>sudo ausearch -ts recent -m USER_AUTH -i</code></li>
+<li>Find only failed authentication records since today<br/><code>sudo ausearch -ts today -m USER_AUTH -sv no -i</code></li>
+<li>Print recent login events in raw form for a saved investigation<br/><code>sudo ausearch -ts recent -m USER_LOGIN --raw</code></li>
+<li>Select a specific scratch path if it is being audited<br/><code>sudo ausearch -ts today -f "$PWD/memo.txt" -i</code></li>
+</ol></details>
+
 </section>
 <footer class="footer">
 <a href="remote-access-and-keys.html">Previous: Use SSH and manage lab keys</a> <a href="index.html">Security, permissions, and authentication</a>
 </footer>
-</main>
-</div>
-</body>
-</html>
+</main></div></body></html>

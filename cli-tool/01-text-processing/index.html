@@ -1,93 +1,66 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="A log file is useful only if you can turn the lines into a question: which jobs failed, how often, and what changed between runs?">
-<meta name="theme-color" content="#f7f5ef">
-<title>Text processing and transformation — Linux fieldnotes</title>
-<script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/lesson.css">
-<script src="../../assets/lesson.js" defer></script>
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout">
-<aside>
-<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
-<nav id="lesson-menu" aria-label="On this page"><ol>
-<li><a href="#setup"><span>01</span>Prepare a scratch directory</a></li>
-<li><a href="#filter-and-extract"><span>02</span>Find lines and extract fields</a></li>
-<li><a href="#transform-and-compose"><span>03</span>Transform streams and pass them on</a></li>
-<li><a href="#sort-and-compare"><span>04</span>Sort, count, and compare</a></li>
-<li><a href="#check"><span>05</span>Self-check</a></li>
-</ol></nav>
-</aside>
-<main id="main">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A log file is useful only if you can turn the lines into a question: which jobs failed, how often, and what changed between runs?"><meta name="theme-color" content="#f7f5ef"><title>Text processing and transformation — Linux fieldnotes</title><script src="../../assets/theme.js"></script><link rel="stylesheet" href="../../assets/design-system.css"><link rel="stylesheet" href="../../assets/objects.css"><script src="../../assets/design-system.js" defer></script><script src="../../assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#setup"><span>01</span>Prepare a scratch directory</a></li><li><a href="#filter-and-extract"><span>02</span>Find lines and extract fields</a></li><li><a href="#transform-and-compose"><span>03</span>Transform streams and pass them on</a></li><li><a href="#sort-and-compare"><span>04</span>Sort, count, and compare</a></li><li><a href="#check"><span>05</span>Check your understanding</a></li></ol></nav></aside><main id="main">
 <header class="hero">
 <p class="eyebrow">CLI inventory / 01</p>
 <h1>Text processing and transformation</h1>
 <p class="lede">A log file is useful only if you can turn the lines into a question: which jobs failed, how often, and what changed between runs?</p>
 </header>
-<section class="chapter" aria-labelledby="setup">
+<section aria-labelledby="setup" class="chapter">
 <h2 id="setup">Prepare a scratch directory</h2>
 <p>Start in Bash on Linux. This block creates a private directory and changes into it. Use the same terminal for this topic unless an example says otherwise. If setup fails, stop before running the examples.</p>
-<pre tabindex="0"><code class="language-bash">lab=$(mktemp -d) &amp;&amp;
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label">Prepare a scratch directory — example 1</p><pre aria-label="Prepare a scratch directory — example 1" tabindex="0"><code class="language-bash">lab=$(mktemp -d) &amp;&amp;
   cd -- "$lab" &amp;&amp;
   printf 'api,ok,12\nworker,error,35\napi,error,18\napi,ok,7\n' &gt; jobs.txt &amp;&amp;
   printf 'api\nworker\n' &gt; before.txt &amp;&amp;
   printf 'api\nweb\n' &gt; after.txt &amp;&amp;
   pwd
-</code></pre>
+</code></pre></div>
 </section>
-<section class="chapter" aria-labelledby="filter-and-extract">
+<section aria-labelledby="filter-and-extract" class="chapter">
 <h2 id="filter-and-extract"><a href="filter-and-extract.html">Find lines and extract fields</a></h2>
-<div class="table-scroll" role="region" aria-labelledby="filter-and-extract" tabindex="0"><table>
+<div aria-label="Find lines and extract fields — Command / Use it to / Priority" aria-labelledby="filter-and-extract" class="table-scroll obj-table" data-object="comparison" data-source="table-1" role="region" tabindex="0"><table><caption>Find lines and extract fields — Command / Use it to / Priority</caption>
 <thead><tr><th scope="col">Command</th><th scope="col">Use it to</th><th scope="col">Priority</th></tr></thead>
 <tbody>
-<tr><td><a href="filter-and-extract.html#grep"><code>grep</code></a></td><td>Match patterns and regular expressions</td><td>Essential</td></tr>
-<tr><td><a href="filter-and-extract.html#cut"><code>cut</code></a></td><td>Extract columns and character ranges</td><td>Essential</td></tr>
-<tr><td><a href="filter-and-extract.html#awk"><code>awk</code></a></td><td>Filter, calculate, and aggregate fields</td><td>Essential</td></tr>
-<tr><td><a href="filter-and-extract.html#head-tail"><code>head / tail</code></a></td><td>Read the first or last lines</td><td>Essential</td></tr>
-<tr><td><a href="filter-and-extract.html#wc"><code>wc</code></a></td><td>Count lines, words, and bytes</td><td>Essential</td></tr>
+<tr><th scope="row"><a href="filter-and-extract.html#grep"><code>grep</code></a></th><td>Match patterns and regular expressions</td><td>Essential</td></tr>
+<tr><th scope="row"><a href="filter-and-extract.html#cut"><code>cut</code></a></th><td>Extract columns and character ranges</td><td>Essential</td></tr>
+<tr><th scope="row"><a href="filter-and-extract.html#awk"><code>awk</code></a></th><td>Filter, calculate, and aggregate fields</td><td>Essential</td></tr>
+<tr><th scope="row"><a href="filter-and-extract.html#head-tail"><code>head / tail</code></a></th><td>Read the first or last lines</td><td>Essential</td></tr>
+<tr><th scope="row"><a href="filter-and-extract.html#wc"><code>wc</code></a></th><td>Count lines, words, and bytes</td><td>Essential</td></tr>
 </tbody></table></div>
 </section>
-<section class="chapter" aria-labelledby="transform-and-compose">
+<section aria-labelledby="transform-and-compose" class="chapter">
 <h2 id="transform-and-compose"><a href="transform-and-compose.html">Transform streams and pass them on</a></h2>
-<div class="table-scroll" role="region" aria-labelledby="transform-and-compose" tabindex="0"><table>
+<div aria-label="Transform streams and pass them on — Command / Use it to / Priority" aria-labelledby="transform-and-compose" class="table-scroll obj-table" data-object="comparison" data-source="table-2" role="region" tabindex="0"><table><caption>Transform streams and pass them on — Command / Use it to / Priority</caption>
 <thead><tr><th scope="col">Command</th><th scope="col">Use it to</th><th scope="col">Priority</th></tr></thead>
 <tbody>
-<tr><td><a href="transform-and-compose.html#sed"><code>sed</code></a></td><td>Edit a text stream</td><td>Essential</td></tr>
-<tr><td><a href="transform-and-compose.html#tr"><code>tr</code></a></td><td>Translate or delete characters</td><td>Essential</td></tr>
-<tr><td><a href="transform-and-compose.html#tee"><code>tee</code></a></td><td>Write to a file and standard output</td><td>Essential</td></tr>
-<tr><td><a href="transform-and-compose.html#xargs"><code>xargs</code></a></td><td>Turn input into command arguments</td><td>Essential</td></tr>
-<tr><td><a href="transform-and-compose.html#envsubst"><code>envsubst</code></a></td><td>Substitute selected environment variables</td><td>Useful</td></tr>
-<tr><td><a href="transform-and-compose.html#split"><code>split</code></a></td><td>Split a file into smaller files</td><td>Useful</td></tr>
+<tr><th scope="row"><a href="transform-and-compose.html#sed"><code>sed</code></a></th><td>Edit a text stream</td><td>Essential</td></tr>
+<tr><th scope="row"><a href="transform-and-compose.html#tr"><code>tr</code></a></th><td>Translate or delete characters</td><td>Essential</td></tr>
+<tr><th scope="row"><a href="transform-and-compose.html#tee"><code>tee</code></a></th><td>Write to a file and standard output</td><td>Essential</td></tr>
+<tr><th scope="row"><a href="transform-and-compose.html#xargs"><code>xargs</code></a></th><td>Turn input into command arguments</td><td>Essential</td></tr>
+<tr><th scope="row"><a href="transform-and-compose.html#envsubst"><code>envsubst</code></a></th><td>Substitute selected environment variables</td><td>Useful</td></tr>
+<tr><th scope="row"><a href="transform-and-compose.html#split"><code>split</code></a></th><td>Split a file into smaller files</td><td>Useful</td></tr>
 </tbody></table></div>
 </section>
-<section class="chapter" aria-labelledby="sort-and-compare">
+<section aria-labelledby="sort-and-compare" class="chapter">
 <h2 id="sort-and-compare"><a href="sort-and-compare.html">Sort, count, and compare</a></h2>
-<div class="table-scroll" role="region" aria-labelledby="sort-and-compare" tabindex="0"><table>
+<div aria-label="Sort, count, and compare — Command / Use it to / Priority" aria-labelledby="sort-and-compare" class="table-scroll obj-table" data-object="comparison" data-source="table-3" role="region" tabindex="0"><table><caption>Sort, count, and compare — Command / Use it to / Priority</caption>
 <thead><tr><th scope="col">Command</th><th scope="col">Use it to</th><th scope="col">Priority</th></tr></thead>
 <tbody>
-<tr><td><a href="sort-and-compare.html#sort"><code>sort</code></a></td><td>Order lines by selected keys</td><td>Essential</td></tr>
-<tr><td><a href="sort-and-compare.html#uniq"><code>uniq</code></a></td><td>Deduplicate and count neighboring lines</td><td>Essential</td></tr>
-<tr><td><a href="sort-and-compare.html#diff"><code>diff</code></a></td><td>Compare files line by line</td><td>Essential</td></tr>
-<tr><td><a href="sort-and-compare.html#comm"><code>comm</code></a></td><td>Compare two sorted files</td><td>Useful</td></tr>
-<tr><td><a href="sort-and-compare.html#paste"><code>paste</code></a></td><td>Join files side by side</td><td>Useful</td></tr>
-<tr><td><a href="sort-and-compare.html#column"><code>column</code></a></td><td>Make delimited text easier to read</td><td>Useful</td></tr>
+<tr><th scope="row"><a href="sort-and-compare.html#sort"><code>sort</code></a></th><td>Order lines by selected keys</td><td>Essential</td></tr>
+<tr><th scope="row"><a href="sort-and-compare.html#uniq"><code>uniq</code></a></th><td>Deduplicate and count neighboring lines</td><td>Essential</td></tr>
+<tr><th scope="row"><a href="sort-and-compare.html#diff"><code>diff</code></a></th><td>Compare files line by line</td><td>Essential</td></tr>
+<tr><th scope="row"><a href="sort-and-compare.html#comm"><code>comm</code></a></th><td>Compare two sorted files</td><td>Useful</td></tr>
+<tr><th scope="row"><a href="sort-and-compare.html#paste"><code>paste</code></a></th><td>Join files side by side</td><td>Useful</td></tr>
+<tr><th scope="row"><a href="sort-and-compare.html#column"><code>column</code></a></th><td>Make delimited text easier to read</td><td>Useful</td></tr>
 </tbody></table></div>
 </section>
-<section class="chapter" aria-labelledby="check">
+<section aria-labelledby="check" class="chapter">
 <h2 id="check">Check your understanding</h2>
-<details><summary>Why might uniq report the same status twice?</summary>
+<details data-object="disclosure" data-source="disclosure-1"><summary>Why might uniq report the same status twice?</summary>
 <p>It merges adjacent equal lines. Sort the statuses first if ordering does not matter, then count them with uniq -c.</p></details>
 </section>
 <footer class="footer">
 <a href="../index.html">All CLI topics</a>
 </footer>
-</main>
-</div>
-</body>
-</html>
+</main></div></body></html>

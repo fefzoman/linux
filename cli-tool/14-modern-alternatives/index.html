@@ -1,39 +1,15 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Use newer tools when they make a search or a report easier to read. Keep the traditional command in reach for minimal servers, recovery shells, and existing scripts: these pairs solve similar problems, but their flags and output are not interchangeable.">
-<meta name="theme-color" content="#f7f5ef">
-<title>Modern alternatives to traditional utilities — Linux fieldnotes</title>
-<script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/lesson.css">
-<script src="../../assets/lesson.js" defer></script>
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout">
-<aside>
-<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
-<nav id="lesson-menu" aria-label="On this page"><ol>
-<li><a href="#setup"><span>01</span>Prepare a scratch directory</a></li>
-<li><a href="#search-and-navigation"><span>02</span>Search, read, and navigate</a></li>
-<li><a href="#resource-displays"><span>03</span>Read disk and process usage</a></li>
-<li><a href="#requests-and-diffs"><span>04</span>Read an API response or a code diff</a></li>
-<li><a href="#check"><span>05</span>Self-check</a></li>
-</ol></nav>
-</aside>
-<main id="main">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Use newer tools when they make a search or a report easier to read. Keep the traditional command in reach for minimal servers, recovery shells, and existing scripts: these pairs solve similar problems, but their flags and output are not interchangeable."><meta name="theme-color" content="#f7f5ef"><title>Modern alternatives to traditional utilities — Linux fieldnotes</title><script src="../../assets/theme.js"></script><link rel="stylesheet" href="../../assets/design-system.css"><link rel="stylesheet" href="../../assets/objects.css"><script src="../../assets/design-system.js" defer></script><script src="../../assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#setup"><span>01</span>Prepare a scratch directory</a></li><li><a href="#search-and-navigation"><span>02</span>Search, read, and navigate</a></li><li><a href="#resource-displays"><span>03</span>Read disk and process usage</a></li><li><a href="#requests-and-diffs"><span>04</span>Read an API response or a code diff</a></li><li><a href="#check"><span>05</span>Check your understanding</a></li></ol></nav></aside><main id="main">
 <header class="hero">
 <p class="eyebrow">CLI inventory / 14</p>
 <h1>Modern alternatives to traditional utilities</h1>
 <p class="lede">Use newer tools when they make a search or a report easier to read. Keep the traditional command in reach for minimal servers, recovery shells, and existing scripts: these pairs solve similar problems, but their flags and output are not interchangeable.</p>
 </header>
-<section class="chapter" aria-labelledby="setup">
+<section aria-labelledby="setup" class="chapter">
 <h2 id="setup">Prepare a scratch directory</h2>
 <p>Start in Bash on Linux. This block creates a private directory and changes into it. Use the same terminal for this topic unless an example says otherwise. If setup fails, stop before running the examples.</p>
-<pre tabindex="0"><code class="language-bash">lab=$(mktemp -d) &amp;&amp;
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label">Prepare a scratch directory — example 1</p><pre aria-label="Prepare a scratch directory — example 1" tabindex="0"><code class="language-bash">lab=$(mktemp -d) &amp;&amp;
   cd -- "$lab" &amp;&amp;
   mkdir -p project &amp;&amp;
   printf 'TODO: add a report\n' &gt; project/notes.txt &amp;&amp;
@@ -41,50 +17,47 @@
   printf 'const retries = 3;\n' &gt; changed.js &amp;&amp;
   printf '%s\n' '{"status":"ok"}' &gt; status.json &amp;&amp;
   pwd
-</code></pre>
+</code></pre></div>
 </section>
-<section class="chapter" aria-labelledby="search-and-navigation">
+<section aria-labelledby="search-and-navigation" class="chapter">
 <h2 id="search-and-navigation"><a href="search-and-navigation.html">Search, read, and navigate</a></h2>
-<div class="table-scroll" role="region" aria-labelledby="search-and-navigation" tabindex="0"><table>
+<div aria-label="Search, read, and navigate — Traditional / Alternative / What it adds" aria-labelledby="search-and-navigation" class="table-scroll obj-table" data-object="comparison" data-source="table-1" role="region" tabindex="0"><table><caption>Search, read, and navigate — Traditional / Alternative / What it adds</caption>
 <thead><tr><th scope="col">Traditional</th><th scope="col">Alternative</th><th scope="col">What it adds</th></tr></thead>
 <tbody>
-<tr><td><code>grep</code></td><td><a href="search-and-navigation.html#rg-to-grep"><code>rg</code></a></td><td>Recursive search with automatic filtering</td></tr>
-<tr><td><code>find</code></td><td><a href="search-and-navigation.html#fd-to-find"><code>fd</code></a></td><td>Concise filename search</td></tr>
-<tr><td><code>cat</code></td><td><a href="search-and-navigation.html#bat"><code>bat</code></a></td><td>Syntax highlighting and line numbers</td></tr>
-<tr><td><code>ls</code></td><td><a href="search-and-navigation.html#eza"><code>eza</code></a></td><td>A richer human-readable directory listing</td></tr>
-<tr><td><code>cd</code></td><td><a href="search-and-navigation.html#zoxide"><code>zoxide</code></a></td><td>Rank directories by visit frequency and recency</td></tr>
-<tr><td><code>man</code></td><td><a href="search-and-navigation.html#tldr"><code>tldr</code></a></td><td>Find a short, example-first command reference</td></tr>
+<tr><th scope="row"><code>grep</code></th><td><a href="search-and-navigation.html#rg-to-grep"><code>rg</code></a></td><td>Recursive search with automatic filtering</td></tr>
+<tr><th scope="row"><code>find</code></th><td><a href="search-and-navigation.html#fd-to-find"><code>fd</code></a></td><td>Concise filename search</td></tr>
+<tr><th scope="row"><code>cat</code></th><td><a href="search-and-navigation.html#bat"><code>bat</code></a></td><td>Syntax highlighting and line numbers</td></tr>
+<tr><th scope="row"><code>ls</code></th><td><a href="search-and-navigation.html#eza"><code>eza</code></a></td><td>A richer human-readable directory listing</td></tr>
+<tr><th scope="row"><code>cd</code></th><td><a href="search-and-navigation.html#zoxide"><code>zoxide</code></a></td><td>Rank directories by visit frequency and recency</td></tr>
+<tr><th scope="row"><code>man</code></th><td><a href="search-and-navigation.html#tldr"><code>tldr</code></a></td><td>Find a short, example-first command reference</td></tr>
 </tbody></table></div>
 </section>
-<section class="chapter" aria-labelledby="resource-displays">
+<section aria-labelledby="resource-displays" class="chapter">
 <h2 id="resource-displays"><a href="resource-displays.html">Read disk and process usage</a></h2>
-<div class="table-scroll" role="region" aria-labelledby="resource-displays" tabindex="0"><table>
+<div aria-label="Read disk and process usage — Traditional / Alternative / What it adds" aria-labelledby="resource-displays" class="table-scroll obj-table" data-object="comparison" data-source="table-2" role="region" tabindex="0"><table><caption>Read disk and process usage — Traditional / Alternative / What it adds</caption>
 <thead><tr><th scope="col">Traditional</th><th scope="col">Alternative</th><th scope="col">What it adds</th></tr></thead>
 <tbody>
-<tr><td><code>du</code></td><td><a href="resource-displays.html#dust"><code>dust</code></a></td><td>Visualize the largest directories</td></tr>
-<tr><td><code>df</code></td><td><a href="resource-displays.html#duf"><code>duf</code></a></td><td>Read filesystem capacity in a clearer table</td></tr>
-<tr><td><code>top</code></td><td><a href="resource-displays.html#btop-to-top"><code>btop</code></a></td><td>Visualize changing system and process activity</td></tr>
-<tr><td><code>ps</code></td><td><a href="resource-displays.html#procs"><code>procs</code></a></td><td>Read and filter process listings</td></tr>
+<tr><th scope="row"><code>du</code></th><td><a href="resource-displays.html#dust"><code>dust</code></a></td><td>Visualize the largest directories</td></tr>
+<tr><th scope="row"><code>df</code></th><td><a href="resource-displays.html#duf"><code>duf</code></a></td><td>Read filesystem capacity in a clearer table</td></tr>
+<tr><th scope="row"><code>top</code></th><td><a href="resource-displays.html#btop-to-top"><code>btop</code></a></td><td>Visualize changing system and process activity</td></tr>
+<tr><th scope="row"><code>ps</code></th><td><a href="resource-displays.html#procs"><code>procs</code></a></td><td>Read and filter process listings</td></tr>
 </tbody></table></div>
 </section>
-<section class="chapter" aria-labelledby="requests-and-diffs">
+<section aria-labelledby="requests-and-diffs" class="chapter">
 <h2 id="requests-and-diffs"><a href="requests-and-diffs.html">Read an API response or a code diff</a></h2>
-<div class="table-scroll" role="region" aria-labelledby="requests-and-diffs" tabindex="0"><table>
+<div aria-label="Read an API response or a code diff — Traditional / Alternative / What it adds" aria-labelledby="requests-and-diffs" class="table-scroll obj-table" data-object="comparison" data-source="table-3" role="region" tabindex="0"><table><caption>Read an API response or a code diff — Traditional / Alternative / What it adds</caption>
 <thead><tr><th scope="col">Traditional</th><th scope="col">Alternative</th><th scope="col">What it adds</th></tr></thead>
 <tbody>
-<tr><td><code>curl</code></td><td><a href="requests-and-diffs.html#httpie"><code>httpie</code></a></td><td>Send readable HTTP requests and view API responses</td></tr>
-<tr><td><code>diff</code></td><td><a href="requests-and-diffs.html#delta"><code>delta</code></a></td><td>Display highlighted diffs</td></tr>
+<tr><th scope="row"><code>curl</code></th><td><a href="requests-and-diffs.html#httpie"><code>httpie</code></a></td><td>Send readable HTTP requests and view API responses</td></tr>
+<tr><th scope="row"><code>diff</code></th><td><a href="requests-and-diffs.html#delta"><code>delta</code></a></td><td>Display highlighted diffs</td></tr>
 </tbody></table></div>
 </section>
-<section class="chapter" aria-labelledby="check">
+<section aria-labelledby="check" class="chapter">
 <h2 id="check">Check your understanding</h2>
-<details><summary>Why keep a traditional command in a script even if a newer one is nicer at your terminal?</summary>
+<details data-object="disclosure" data-source="disclosure-1"><summary>Why keep a traditional command in a script even if a newer one is nicer at your terminal?</summary>
 <p>The newer binary may not be installed on the target, and its defaults or output format can differ. Pick a dependency deliberately, not because its interactive output looks better.</p></details>
 </section>
 <footer class="footer">
 <a href="../index.html">All CLI topics</a>
 </footer>
-</main>
-</div>
-</body>
-</html>
+</main></div></body></html>

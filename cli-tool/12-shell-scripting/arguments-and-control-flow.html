@@ -1,150 +1,121 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Read these examples in Bash. Quotes affect what reaches the command, and a failed test is often a normal branch rather than an error.">
-<meta name="theme-color" content="#f7f5ef">
-<title>Handle arguments, environment, and decisions — Linux fieldnotes</title>
-<script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/lesson.css">
-<script src="../../assets/lesson.js" defer></script>
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout">
-<aside>
-<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
-<nav id="lesson-menu" aria-label="On this page"><ol>
-<li><a href="#bash"><span>01</span>bash</a></li>
-<li><a href="#env"><span>02</span>env</a></li>
-<li><a href="#printf"><span>03</span>printf</a></li>
-<li><a href="#test"><span>04</span>test</a></li>
-<li><a href="#seq"><span>05</span>seq</a></li>
-<li><a href="#date"><span>06</span>date</a></li>
-<li><a href="#getopt"><span>07</span>getopt</a></li>
-</ol></nav>
-</aside>
-<main id="main">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Read these examples in Bash. Quotes affect what reaches the command, and a failed test is often a normal branch rather than an error."><meta name="theme-color" content="#f7f5ef"><title>Handle arguments, environment, and decisions — Linux fieldnotes</title><script src="../../assets/theme.js"></script><link rel="stylesheet" href="../../assets/design-system.css"><link rel="stylesheet" href="../../assets/objects.css"><script src="../../assets/design-system.js" defer></script><script src="../../assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#bash"><span>01</span>bash</a></li><li><a href="#env"><span>02</span>env</a></li><li><a href="#printf"><span>03</span>printf</a></li><li><a href="#test"><span>04</span>test</a></li><li><a href="#seq"><span>05</span>seq</a></li><li><a href="#date"><span>06</span>date</a></li><li><a href="#getopt"><span>07</span>getopt</a></li></ol></nav></aside><main id="main">
 <header class="hero">
 <p class="eyebrow">Shell scripting and automation</p>
 <h1>Handle arguments, environment, and decisions</h1>
 <p class="lede">Read these examples in Bash. Quotes affect what reaches the command, and a failed test is often a normal branch rather than an error.</p>
 </header>
 <p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
-<section class="chapter" aria-labelledby="bash">
+<section aria-labelledby="bash" class="chapter">
 <h2 id="bash"><code>bash</code></h2>
-<p><strong>Run or syntax-check a Bash script</strong></p>
-<pre tabindex="0"><code class="language-bash">bash -n greet.sh &amp;&amp;
+
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label"><strong>Run or syntax-check a Bash script</strong></p><pre aria-label="Run or syntax-check a Bash script" tabindex="0"><code class="language-bash">bash -n greet.sh &amp;&amp;
   bash greet.sh 'Ada Lovelace'
-</code></pre>
+</code></pre></div>
 <p>Syntax-checks without executing, then runs the script with one argument containing a space. Expect <code>Hello, Ada Lovelace</code>. Syntax checking alone does not verify how code behaves.</p>
-<h3>More examples</h3>
-<ol>
-<li>Pass an argument containing spaces as one value<br><code>bash greet.sh 'Grace Hopper'</code></li>
-<li>Trace expansions while running only the harmless scratch example<br><code>bash -x greet.sh Ada</code></li>
-<li>Supply positional parameters to a short command string; lab becomes $0<br><code>bash -c 'printf "%s: %s\n" "$0" "$1"' lab 'Ada Lovelace'</code></li>
-<li>Catch an unset variable in a new shell without changing your current shell<br><code>bash -u -c 'unset EXAMPLE_NAME; printf "%s\n" "$EXAMPLE_NAME"'</code></li>
-<li>Show how a failed early pipeline stage changes the result under pipefail<br><code>bash -o pipefail -c 'false | true; printf "pipeline status=%s\n" "$?"'</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-1"><summary>More examples — bash</summary><ol>
+<li>Pass an argument containing spaces as one value<br/><code>bash greet.sh 'Grace Hopper'</code></li>
+<li>Trace expansions while running only the harmless scratch example<br/><code>bash -x greet.sh Ada</code></li>
+<li>Supply positional parameters to a short command string; lab becomes $0<br/><code>bash -c 'printf "%s: %s\n" "$0" "$1"' lab 'Ada Lovelace'</code></li>
+<li>Catch an unset variable in a new shell without changing your current shell<br/><code>bash -u -c 'unset EXAMPLE_NAME; printf "%s\n" "$EXAMPLE_NAME"'</code></li>
+<li>Show how a failed early pipeline stage changes the result under pipefail<br/><code>bash -o pipefail -c 'false | true; printf "pipeline status=%s\n" "$?"'</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="env">
+<section aria-labelledby="env" class="chapter">
 <h2 id="env"><code>env</code></h2>
-<p><strong>Run a command with a selected environment</strong></p>
-<pre tabindex="0"><code class="language-bash">env -i PATH=/usr/bin:/bin MODE=lab sh -c 'printf "%s\n" "$MODE"'
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-2"><p class="obj-label"><strong>Run a command with a selected environment</strong></p><pre aria-label="Run a command with a selected environment" tabindex="0"><code class="language-bash">env -i PATH=/usr/bin:/bin MODE=lab sh -c 'printf "%s\n" "$MODE"'
+</code></pre></div>
 <p>Starts with an empty environment and supplies a known <code>PATH</code> and <code>MODE</code>. The outer single quotes defer expansion of MODE to the child shell. Your original environment is unchanged.</p>
-<h3>More examples</h3>
-<ol>
-<li>Set a value for one command without exporting it in the current shell<br><code>env MODE=preview sh -c 'printf "%s\n" "$MODE"'</code></li>
-<li>Drop a single exported variable before running a command<br><code>MODE=prod env -u MODE sh -c 'if [ -z "$MODE" ]; then echo unset; fi'</code></li>
-<li>Run with just an explicitly provided search path<br><code>env -i PATH=/usr/bin:/bin sh -c 'command -v printf'</code></li>
-<li>Select the C locale for a reproducible sort<br><code>printf 'Z\na\n' | env LC_ALL=C sort</code></li>
-<li>Choose the child’s working directory without changing the current shell<br><code>env -C / pwd</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-2"><summary>More examples — env</summary><ol>
+<li>Set a value for one command without exporting it in the current shell<br/><code>env MODE=preview sh -c 'printf "%s\n" "$MODE"'</code></li>
+<li>Drop a single exported variable before running a command<br/><code>MODE=prod env -u MODE sh -c 'if [ -z "$MODE" ]; then echo unset; fi'</code></li>
+<li>Run with just an explicitly provided search path<br/><code>env -i PATH=/usr/bin:/bin sh -c 'command -v printf'</code></li>
+<li>Select the C locale for a reproducible sort<br/><code>printf 'Z\na\n' | env LC_ALL=C sort</code></li>
+<li>Choose the child’s working directory without changing the current shell<br/><code>env -C / pwd</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="printf">
+<section aria-labelledby="printf" class="chapter">
 <h2 id="printf"><code>printf</code></h2>
-<p><strong>Format values predictably</strong></p>
-<pre tabindex="0"><code class="language-bash">printf '%-8s %04d\n' api 7
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-3"><p class="obj-label"><strong>Format values predictably</strong></p><pre aria-label="Format values predictably" tabindex="0"><code class="language-bash">printf '%-8s %04d\n' api 7
+</code></pre></div>
 <p>Prints a left-aligned name and the zero-padded number <code>0007</code>. Use a literal format such as <code>%s\n</code> for arbitrary text; do not treat untrusted data as the format.</p>
-<h3>More examples</h3>
-<ol>
-<li>Pass user data as arguments so percent signs are not interpreted<br><code>printf '%s\n' 'completion: 75%'</code></li>
-<li>Print three values using one reused format string<br><code>printf '%s\n' api web worker</code></li>
-<li>Round a decimal value to two places without changing the input<br><code>LC_ALL=C printf '%.2f\n' 3.14159</code></li>
-<li>Write into a Bash variable instead of printing to stdout<br><code>printf -v label 'job-%03d' 4 &amp;&amp; printf '%s\n' "$label"</code></li>
-<li>Show how Bash quotes one argument for display<br><code>printf '%q\n' 'a file with spaces.txt'</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-3"><summary>More examples — printf</summary><ol>
+<li>Pass user data as arguments so percent signs are not interpreted<br/><code>printf '%s\n' 'completion: 75%'</code></li>
+<li>Print three values using one reused format string<br/><code>printf '%s\n' api web worker</code></li>
+<li>Round a decimal value to two places without changing the input<br/><code>LC_ALL=C printf '%.2f\n' 3.14159</code></li>
+<li>Write into a Bash variable instead of printing to stdout<br/><code>printf -v label 'job-%03d' 4 &amp;&amp; printf '%s\n' "$label"</code></li>
+<li>Show how Bash quotes one argument for display<br/><code>printf '%q\n' 'a file with spaces.txt'</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="test">
+<section aria-labelledby="test" class="chapter">
 <h2 id="test"><code>test</code></h2>
-<p><strong>Branch on a shell condition</strong></p>
-<pre tabindex="0"><code class="language-bash">if test -s greet.sh; then
+
+<div class="obj-code" data-object="code" data-source="code-4"><p class="obj-label"><strong>Branch on a shell condition</strong></p><pre aria-label="Branch on a shell condition" tabindex="0"><code class="language-bash">if test -s greet.sh; then
   printf '%s\n' 'script is nonempty'
 fi
-</code></pre>
-<p><code>-s</code> is true when the file exists and is nonempty. The shell&#x27;s <code>if</code> reads the exit status (zero for true), not text printed by test. Quote pathname variables.</p>
-<h3>More examples</h3>
-<ol>
-<li>Check that the fixture exists and is a regular file<br><code>test -f greet.sh &amp;&amp; printf 'regular file\n'</code></li>
-<li>Check whether the current user can read the script<br><code>test -r greet.sh &amp;&amp; printf 'readable\n'</code></li>
-<li>Compare two strings using quoted operands<br><code>name='Ada Lovelace'; test "$name" = 'Ada Lovelace' &amp;&amp; printf 'matched\n'</code></li>
-<li>Compare integers rather than strings<br><code>test 9 -lt 10 &amp;&amp; printf 'numeric comparison\n'</code></li>
-<li>Compare modification times on two scratch paths<br><code>touch -t 202501010000 older.txt &amp;&amp; touch -t 202501020000 newer.txt &amp;&amp; test newer.txt -nt older.txt &amp;&amp; printf 'newer.txt is newer\n'</code></li>
-</ol>
+</code></pre></div>
+<p><code>-s</code> is true when the file exists and is nonempty. The shell's <code>if</code> reads the exit status (zero for true), not text printed by test. Quote pathname variables.</p>
+<details data-object="disclosure" data-source="alternatives-4"><summary>More examples — test</summary><ol>
+<li>Check that the fixture exists and is a regular file<br/><code>test -f greet.sh &amp;&amp; printf 'regular file\n'</code></li>
+<li>Check whether the current user can read the script<br/><code>test -r greet.sh &amp;&amp; printf 'readable\n'</code></li>
+<li>Compare two strings using quoted operands<br/><code>name='Ada Lovelace'; test "$name" = 'Ada Lovelace' &amp;&amp; printf 'matched\n'</code></li>
+<li>Compare integers rather than strings<br/><code>test 9 -lt 10 &amp;&amp; printf 'numeric comparison\n'</code></li>
+<li>Compare modification times on two scratch paths<br/><code>touch -t 202501010000 older.txt &amp;&amp; touch -t 202501020000 newer.txt &amp;&amp; test newer.txt -nt older.txt &amp;&amp; printf 'newer.txt is newer\n'</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="seq">
+<section aria-labelledby="seq" class="chapter">
 <h2 id="seq"><code>seq</code></h2>
-<p><strong>Generate a numeric sequence</strong></p>
-<pre tabindex="0"><code class="language-bash">seq 2 2 8
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-5"><p class="obj-label"><strong>Generate a numeric sequence</strong></p><pre aria-label="Generate a numeric sequence" tabindex="0"><code class="language-bash">seq 2 2 8
+</code></pre></div>
 <p>Produces 2, 4, 6, and 8 on separate lines. The three arguments are first value, increment, and last bound. For arithmetic or array indexes within Bash, an arithmetic loop can avoid spawning a helper.</p>
-<h3>More examples</h3>
-<ol>
-<li>Generate a count from one to five<br><code>seq 5</code></li>
-<li>Count down by choosing a negative step<br><code>seq 5 -1 1</code></li>
-<li>Put generated values on one comma-separated line<br><code>seq -s ',' 1 4</code></li>
-<li>Pad values to the same width<br><code>seq -w 8 11</code></li>
-<li>Use a floating-point format for generated labels<br><code>seq -f 'job-%03.0f' 1 3</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-5"><summary>More examples — seq</summary><ol>
+<li>Generate a count from one to five<br/><code>seq 5</code></li>
+<li>Count down by choosing a negative step<br/><code>seq 5 -1 1</code></li>
+<li>Put generated values on one comma-separated line<br/><code>seq -s ',' 1 4</code></li>
+<li>Pad values to the same width<br/><code>seq -w 8 11</code></li>
+<li>Use a floating-point format for generated labels<br/><code>seq -f 'job-%03.0f' 1 3</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="date">
+<section aria-labelledby="date" class="chapter">
 <h2 id="date"><code>date</code></h2>
-<p><strong>Format a timestamp or convert a date</strong></p>
-<pre tabindex="0"><code class="language-bash">date -u -d '@0' '+%Y-%m-%dT%H:%M:%SZ'
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-6"><p class="obj-label"><strong>Format a timestamp or convert a date</strong></p><pre aria-label="Format a timestamp or convert a date" tabindex="0"><code class="language-bash">date -u -d '@0' '+%Y-%m-%dT%H:%M:%SZ'
+</code></pre></div>
 <p>GNU date formats Unix epoch zero as <code>1970-01-01T00:00:00Z</code>. The UTC flag makes the result independent of the local timezone. BSD implementations use different flags for conversion.</p>
-<h3>More examples</h3>
-<ol>
-<li>Print the current UTC time in an unambiguous format<br><code>date -u '+%Y-%m-%dT%H:%M:%SZ'</code></li>
-<li>Read Unix time in seconds for timestamp arithmetic<br><code>date +%s</code></li>
-<li>Convert an RFC-style input into a UTC display<br><code>date -u -d '2024-01-01T12:30:00+02:00' '+%F %T %Z'</code></li>
-<li>Read a file’s modification time rather than the system time<br><code>date -u -r greet.sh '+%F %T %Z'</code></li>
-<li>Advance a fixed date by one day without changing the system clock<br><code>date -u -d '2024-02-28 +1 day' +%F</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-6"><summary>More examples — date</summary><ol>
+<li>Print the current UTC time in an unambiguous format<br/><code>date -u '+%Y-%m-%dT%H:%M:%SZ'</code></li>
+<li>Read Unix time in seconds for timestamp arithmetic<br/><code>date +%s</code></li>
+<li>Convert an RFC-style input into a UTC display<br/><code>date -u -d '2024-01-01T12:30:00+02:00' '+%F %T %Z'</code></li>
+<li>Read a file’s modification time rather than the system time<br/><code>date -u -r greet.sh '+%F %T %Z'</code></li>
+<li>Advance a fixed date by one day without changing the system clock<br/><code>date -u -d '2024-02-28 +1 day' +%F</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="getopt">
+<section aria-labelledby="getopt" class="chapter">
 <h2 id="getopt"><code>getopt</code></h2>
-<p><strong>Normalize short and long CLI options</strong></p>
-<pre tabindex="0"><code class="language-bash">getopt -o n: -l name: -- --name 'Ada Lovelace' input.txt
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-7"><p class="obj-label"><strong>Normalize short and long CLI options</strong></p><pre aria-label="Normalize short and long CLI options" tabindex="0"><code class="language-bash">getopt -o n: -l name: -- --name 'Ada Lovelace' input.txt
+</code></pre></div>
 <p>With util-linux getopt, the colon requires a value. Inspect the normalized arguments and the <code>--</code> that separates options from operands. Do not pass arbitrary command output to <code>eval</code>; use Bash <code>getopts</code> when short options alone are enough.</p>
-<h3>More examples</h3>
-<ol>
-<li>Normalize a short option and its separate argument<br><code>getopt -o n: -- -n 'Ada Lovelace' input.txt</code></li>
-<li>Normalize bundled short flags before the non-option operands<br><code>getopt -o ab -- -ab input.txt</code></li>
-<li>Handle an optional long-option value supplied with an equals sign<br><code>getopt -o '' -l color:: -- --color=auto input.txt</code></li>
-<li>Use the argument terminator to keep a leading dash literal<br><code>getopt -o n: -- -n Ada -- -report.txt</code></li>
-<li>Show how an unknown option returns a nonzero status<br><code>(getopt -o n: -- --unknown; printf 'status=%s\n' "$?")</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-7"><summary>More examples — getopt</summary><ol>
+<li>Normalize a short option and its separate argument<br/><code>getopt -o n: -- -n 'Ada Lovelace' input.txt</code></li>
+<li>Normalize bundled short flags before the non-option operands<br/><code>getopt -o ab -- -ab input.txt</code></li>
+<li>Handle an optional long-option value supplied with an equals sign<br/><code>getopt -o '' -l color:: -- --color=auto input.txt</code></li>
+<li>Use the argument terminator to keep a leading dash literal<br/><code>getopt -o n: -- -n Ada -- -report.txt</code></li>
+<li>Show how an unknown option returns a nonzero status<br/><code>(getopt -o n: -- --unknown; printf 'status=%s\n' "$?")</code></li>
+</ol></details>
+
 </section>
 <footer class="footer">
 <a href="index.html">Shell scripting and automation</a> <a href="check-and-automate.html">Next: Check scripts and automate repeatable work</a>
 </footer>
-</main>
-</div>
-</body>
-</html>
+</main></div></body></html>

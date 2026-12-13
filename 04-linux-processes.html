@@ -1,72 +1,69 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="A command becomes a running process with an identity, memory, and connections. Follow its lifetime, then learn to inspect its state and stop your own work safely."><meta name="theme-color" content="#f7f5ef"><title>Lesson 05 — Linux Processes: From Command to Running Program</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/lesson.css"><script src="assets/lesson.js" defer></script></head>
-<body><a class="skip" href="#main">Skip to lesson</a><header class="site-header"><a class="brand" href="index.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 05</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Lesson sections"><ol><li><a href="#learning-outcomes"><span>01</span>Learning outcomes</a></li><li><a href="#1-what-exactly-is-a-process"><span>02</span>What exactly is a process?</a></li><li><a href="#2-how-linux-starts-a-process-fork-exec-and-wait"><span>03</span>How Linux starts a process: fork, exec and wait</a></li><li><a href="#3-the-process-tree-pid-1-and-process-identity"><span>04</span>The process tree, PID 1, and process identity</a></li><li><a href="#4-process-states-what-the-stat-column-means"><span>05</span>Process states: what the <code>STAT</code> column means</a></li><li><a href="#5-scheduler-cpu-time-context-switches-and-priority"><span>06</span>Scheduler, CPU time, context switches, and priority</a></li><li><a href="#6-process-memory-virtual-addresses-vsz-rss"><span>07</span>Process memory: virtual addresses, VSZ, RSS</a></li><li><a href="#7-file-descriptors-and-pipes-a-processs-connections"><span>08</span>File descriptors and pipes: a process's connections</a></li><li><a href="#8-foreground-jobs-background-jobs-and-terminal-control"><span>09</span>Foreground jobs, background jobs, and terminal control</a></li><li><a href="#9-signals-and-shutdown-behavior"><span>10</span>Signals and shutdown behavior</a></li><li><a href="#10-process-inspection-and-troubleshooting"><span>11</span>Process inspection and troubleshooting</a></li><li><a href="#hands-on-lab--observe-real-linux-processes"><span>12</span>Hands-on lab — observe real Linux processes</a></li><li><a href="#exercise-1--identify-the-current-shell-and-pid-1"><span>13</span>Exercise 1 — Identify the current shell and PID 1</a></li><li><a href="#exercise-2--observe-child-creation-and-the-parent-relationship"><span>14</span>Exercise 2 — Observe child creation and the parent relationship</a></li><li><a href="#exercise-3--read-process-information-from-proc"><span>15</span>Exercise 3 — Read process information from <code>/proc</code></a></li><li><a href="#exercise-4--stop-resume-terminate-and-reap-your-child"><span>16</span>Exercise 4 — Stop, resume, terminate and reap <strong>your</strong> child</a></li><li><a href="#exercise-5--interactive-job-control-run-commands-separately"><span>17</span>Exercise 5 — Interactive job control (run commands separately)</a></li><li><a href="#exercise-6--exit-codes-and-the-previous-commands-status"><span>18</span>Exercise 6 — Exit codes and the previous command's status</a></li><li><a href="#exercise-7--lower-the-scheduling-priority-of-your-own-process"><span>19</span>Exercise 7 — Lower the scheduling priority of your own process</a></li><li><a href="#exercise-8--see-stdin-stdout-stderr-and-a-pipeline"><span>20</span>Exercise 8 — See stdin, stdout, stderr and a pipeline</a></li><li><a href="#exercise-9--compare-a-process-snapshot-with-an-updating-view"><span>21</span>Exercise 9 — Compare a process snapshot with an updating view</a></li><li><a href="#exercise-10--optional-demonstrate-child-waiting-from-python"><span>22</span>Exercise 10 — Optional: demonstrate child waiting from Python</a></li><li><a href="#common-misconceptions"><span>23</span>Common misconceptions</a></li><li><a href="#self-assessment"><span>24</span>Self-assessment</a></li><li><a href="#command-reference"><span>25</span>Command reference</a></li><li><a href="#next-steps-and-authoritative-references"><span>26</span>Next steps and authoritative references</a></li></ol></nav></aside>
-<main id="main"><header class="hero"><div class="eyebrow">05 / Processes &amp; execution</div><h1>Programs run.<br><em>Processes make it happen.</em></h1><p class="lede">A command becomes a running process with an identity, memory, and connections. Follow its lifetime, then learn to inspect its state and stop your own work safely.</p>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A command becomes a running process with an identity, memory, and connections. Follow its lifetime, then learn to inspect its state and stop your own work safely."><meta name="theme-color" content="#f7f5ef"><title>Lesson 05 — Linux Processes: From Command to Running Program</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/design-system.css"><link rel="stylesheet" href="assets/objects.css"><script src="assets/design-system.js" defer></script><script src="assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="index.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 05</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#learning-outcomes"><span>01</span>Learning outcomes</a></li><li><a href="#1-what-exactly-is-a-process"><span>02</span>What exactly is a process?</a></li><li><a href="#2-how-linux-starts-a-process-fork-exec-and-wait"><span>03</span>How Linux starts a process: fork, exec and wait</a></li><li><a href="#3-the-process-tree-pid-1-and-process-identity"><span>04</span>The process tree, PID 1, and process identity</a></li><li><a href="#4-process-states-what-the-stat-column-means"><span>05</span>Process states: what the STAT column means</a></li><li><a href="#5-scheduler-cpu-time-context-switches-and-priority"><span>06</span>Scheduler, CPU time, context switches, and priority</a></li><li><a href="#6-process-memory-virtual-addresses-vsz-rss"><span>07</span>Process memory: virtual addresses, VSZ, RSS</a></li><li><a href="#7-file-descriptors-and-pipes-a-processs-connections"><span>08</span>File descriptors and pipes: a process&#x27;s connections</a></li><li><a href="#8-foreground-jobs-background-jobs-and-terminal-control"><span>09</span>Foreground jobs, background jobs, and terminal control</a></li><li><a href="#9-signals-and-shutdown-behavior"><span>10</span>Signals and shutdown behavior</a></li><li><a href="#10-process-inspection-and-troubleshooting"><span>11</span>Process inspection and troubleshooting</a></li><li><a href="#hands-on-lab--observe-real-linux-processes"><span>12</span>Hands-on lab — observe real Linux processes</a></li><li><a href="#exercise-1--identify-the-current-shell-and-pid-1"><span>13</span>Exercise 1 — Identify the current shell and PID 1</a></li><li><a href="#exercise-2--observe-child-creation-and-the-parent-relationship"><span>14</span>Exercise 2 — Observe child creation and the parent relationship</a></li><li><a href="#exercise-3--read-process-information-from-proc"><span>15</span>Exercise 3 — Read process information from /proc</a></li><li><a href="#exercise-4--stop-resume-terminate-and-reap-your-child"><span>16</span>Exercise 4 — Stop, resume, terminate and reap your child</a></li><li><a href="#exercise-5--interactive-job-control-run-commands-separately"><span>17</span>Exercise 5 — Interactive job control (run commands separately)</a></li><li><a href="#exercise-6--exit-codes-and-the-previous-commands-status"><span>18</span>Exercise 6 — Exit codes and the previous command&#x27;s status</a></li><li><a href="#exercise-7--lower-the-scheduling-priority-of-your-own-process"><span>19</span>Exercise 7 — Lower the scheduling priority of your own process</a></li><li><a href="#exercise-8--see-stdin-stdout-stderr-and-a-pipeline"><span>20</span>Exercise 8 — See stdin, stdout, stderr and a pipeline</a></li><li><a href="#exercise-9--compare-a-process-snapshot-with-an-updating-view"><span>21</span>Exercise 9 — Compare a process snapshot with an updating view</a></li><li><a href="#exercise-10--optional-demonstrate-child-waiting-from-python"><span>22</span>Exercise 10 — Optional: demonstrate child waiting from Python</a></li><li><a href="#common-misconceptions"><span>23</span>Common misconceptions</a></li><li><a href="#self-assessment"><span>24</span>Self-assessment</a></li><li><a href="#command-reference"><span>25</span>Command reference</a></li><li><a href="#next-steps-and-authoritative-references"><span>26</span>Next steps and authoritative references</a></li></ol></nav></aside><main id="main"><header class="hero"><div class="eyebrow">05 / Processes &amp; execution</div><h1>Programs run.<br/><em>Processes make it happen.</em></h1><p class="lede">A command becomes a running process with an identity, memory, and connections. Follow its lifetime, then learn to inspect its state and stop your own work safely.</p>
 </header>
-<section class="chapter" aria-labelledby="learning-outcomes"><div class="chapter-number">SECTION 01</div><h2 id="learning-outcomes">Learning outcomes</h2><p>By the end of this lesson, you should be able to explain <strong>program vs process vs thread</strong>, trace <strong>fork → exec → exit → wait</strong>, interpret PID/PPID and process states, distinguish <strong>CPU time from elapsed time</strong> and <strong>VSZ from RSS</strong>, use <code>/proc</code>, understand shell jobs and signals, and diagnose a process that is sleeping, stopped, using CPU, or has become a zombie.</p>
-<hr />
-</section><section class="chapter" aria-labelledby="1-what-exactly-is-a-process"><div class="chapter-number">SECTION 02</div><h2 id="1-what-exactly-is-a-process">What exactly is a process?</h2><p>A <strong>program</strong> is executable instructions stored on disk (for example, <code>/usr/bin/sleep</code>). A <strong>process</strong> is a <em>running instance</em> of a program, represented and managed by the Linux kernel. The same executable may be used by hundreds of independent processes.</p>
+<section aria-labelledby="learning-outcomes" class="chapter"><h2 id="learning-outcomes">Learning outcomes</h2><p>By the end of this lesson, you should be able to explain <strong>program vs process vs thread</strong>, trace <strong>fork → exec → exit → wait</strong>, interpret PID/PPID and process states, distinguish <strong>CPU time from elapsed time</strong> and <strong>VSZ from RSS</strong>, use <code>/proc</code>, understand shell jobs and signals, and diagnose a process that is sleeping, stopped, using CPU, or has become a zombie.</p>
+<hr/>
+</section><section aria-labelledby="1-what-exactly-is-a-process" class="chapter"><h2 id="1-what-exactly-is-a-process">What exactly is a process?</h2><p>A <strong>program</strong> is executable instructions stored on disk (for example, <code>/usr/bin/sleep</code>). A <strong>process</strong> is a <em>running instance</em> of a program, represented and managed by the Linux kernel. The same executable may be used by hundreds of independent processes.</p>
 <p>A process is <strong>more than its executable code</strong>. The kernel tracks its identity and execution context, which typically includes:</p>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="What exactly is a process? — Part / What it represents / How to inspect" class="table-scroll obj-table" data-object="comparison" data-source="table-1" role="region" tabindex="0"><table><caption>What exactly is a process? — Part / What it represents / How to inspect</caption>
 <thead>
 <tr>
-<th>Part</th>
-<th>What it represents</th>
-<th>How to inspect</th>
+<th scope="col">Part</th>
+<th scope="col">What it represents</th>
+<th scope="col">How to inspect</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>PID / PPID</td>
+<th scope="row">PID / PPID</th>
 <td>Process ID and parent process ID</td>
 <td><code>ps -o pid,ppid</code></td>
 </tr>
 <tr>
-<td>Credentials</td>
+<th scope="row">Credentials</th>
 <td>UID, GID, capabilities and access rights</td>
 <td><code>ps -o user,group</code>, <code>/proc/PID/status</code></td>
 </tr>
 <tr>
-<td>Virtual memory</td>
+<th scope="row">Virtual memory</th>
 <td>Mapped code, libraries, heap, stack, shared memory</td>
 <td><code>pmap PID</code> (if installed), <code>/proc/PID/maps</code></td>
 </tr>
 <tr>
-<td>File descriptors</td>
+<th scope="row">File descriptors</th>
 <td>Open files, pipes, sockets and terminal connections</td>
 <td><code>/proc/PID/fd/</code></td>
 </tr>
 <tr>
-<td>Working directory</td>
+<th scope="row">Working directory</th>
 <td>Directory used to resolve relative paths</td>
 <td><code>/proc/PID/cwd</code></td>
 </tr>
 <tr>
-<td>Environment / arguments</td>
+<th scope="row">Environment / arguments</th>
 <td>Parameters received at launch</td>
 <td><code>/proc/PID/cmdline</code>, <code>/proc/PID/environ</code> (access-controlled)</td>
 </tr>
 <tr>
-<td>Scheduling state</td>
+<th scope="row">Scheduling state</th>
 <td>Whether it can run or is waiting</td>
 <td><code>ps -o stat</code>, <code>/proc/PID/status</code></td>
 </tr>
 <tr>
-<td>Threads</td>
+<th scope="row">Threads</th>
 <td>Execution paths within a process</td>
 <td><code>ps -L -p PID</code></td>
 </tr>
 </tbody>
 </table></div>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0401-caption">
-<strong class="diagram-title">Program ≠ process</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0401-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 560" width="680" height="560" role="img" aria-labelledby="v-diagram-0401-title v-diagram-0401-desc">
+<figure aria-labelledby="diagram-0401-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-1">
+<strong class="diagram-title obj-label">Program ≠ process</strong>
+<div aria-labelledby="diagram-0401-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0401-title v-diagram-0401-desc" class="vector-diagram obj-svg" height="560" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 560" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0401-title">Program ≠ process</title><desc id="v-diagram-0401-desc">Program ≠ process Program on disk /usr/bin/sleep — executable instructions. Launches separate processes: Process A: PID 4102 PPID 4020 · UID 1000 FDs · virtual memory · state S (waiting) Process B: PID 4103 PPID 4020 · UID 1000 Independent descriptors · state S (waiting) Kernel tracks Process identity and parents · credentials / permissions · thread and scheduling state · open files and sockets · address-space mappings · exit status. A file is reusable code; each running instance has its own kernel-managed context. One program can back many processes, even while sharing read-only code pages. Program, process and kernel-managed resources</desc>
-<defs><marker id="v-diagram-0401-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<path d="M20 135H175L200 160V285H20Z" class="v-file"/><path d="M175 135V160H200" class="v-bracket"/><text x="34" y="185" class="v-label" text-anchor="start">sleep</text><text x="34" y="215" class="v-small" text-anchor="start">/usr/bin/sleep</text><text x="34" y="237" class="v-small" text-anchor="start">Executable code</text><path d="M202 210H257V85H307" class="v-wire " marker-end="url(#v-diagram-0401-arrow)"/><path d="M257 210V325H307" class="v-wire " marker-end="url(#v-diagram-0401-arrow)"/><rect x="311" y="20" width="349" height="130" rx="12" class="v-core"/><text x="325" y="48" class="v-label" text-anchor="start">Process A · PID 4102</text><text x="325" y="72" class="v-small" text-anchor="start">PPID 4020 · UID 1000</text><text x="325" y="93" class="v-small" text-anchor="start">FDs · virtual memory · state S</text><rect x="311" y="260" width="349" height="130" rx="12" class="v-core"/><text x="325" y="288" class="v-label" text-anchor="start">Process B · PID 4103</text><text x="325" y="312" class="v-small" text-anchor="start">PPID 4020 · UID 1000</text><text x="325" y="333" class="v-small" text-anchor="start">Independent descriptors · state S</text><rect x="20" y="432" width="640" height="105" rx="12" class="v-panel"/><text x="40" y="462" class="v-tag" text-anchor="start">KERNEL-MANAGED CONTEXT</text><text x="40" y="490" class="v-small" text-anchor="start">Identity / parents · credentials · scheduling · files / sockets</text><text x="40" y="515" class="v-small" text-anchor="start">Address-space mappings · exit status</text>
+<defs><marker id="v-diagram-0401-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<path class="v-file" d="M20 135H175L200 160V285H20Z"></path><path class="v-bracket" d="M175 135V160H200"></path><text class="v-label" text-anchor="start" x="34" y="185">sleep</text><text class="v-small" text-anchor="start" x="34" y="215">/usr/bin/sleep</text><text class="v-small" text-anchor="start" x="34" y="237">Executable code</text><path class="v-wire edge" d="M202 210H257V85H307" marker-end="url(#v-diagram-0401-arrow)"></path><path class="v-wire edge" d="M257 210V325H307" marker-end="url(#v-diagram-0401-arrow)"></path><rect class="v-core" height="130" rx="12" width="349" x="311" y="20"></rect><text class="v-label" text-anchor="start" x="325" y="48">Process A · PID 4102</text><text class="v-small" text-anchor="start" x="325" y="72">PPID 4020 · UID 1000</text><text class="v-small" text-anchor="start" x="325" y="93">FDs · virtual memory · state S</text><rect class="v-core" height="130" rx="12" width="349" x="311" y="260"></rect><text class="v-label" text-anchor="start" x="325" y="288">Process B · PID 4103</text><text class="v-small" text-anchor="start" x="325" y="312">PPID 4020 · UID 1000</text><text class="v-small" text-anchor="start" x="325" y="333">Independent descriptors · state S</text><rect class="v-panel" height="105" rx="12" width="640" x="20" y="432"></rect><text class="v-tag" text-anchor="start" x="40" y="462">KERNEL-MANAGED CONTEXT</text><text class="v-small" text-anchor="start" x="40" y="490">Identity / parents · credentials · scheduling · files / sockets</text><text class="v-small" text-anchor="start" x="40" y="515">Address-space mappings · exit status</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">A file is reusable code; each running instance has its own kernel-managed context. One program can back many processes, even while sharing read-only code pages.</p>
@@ -80,7 +77,7 @@
 <li><strong>Job:</strong> a <em>shell</em> abstraction, commonly a command or pipeline. A single job can consist of multiple processes.</li>
 </ul>
 <p><strong>Key distinction:</strong> A shell command is not necessarily a new process: shell builtins such as <code>cd</code> normally execute in the shell itself. An external command such as <code>/usr/bin/sleep</code> ordinarily executes in a separate process.</p>
-</section><section class="chapter" aria-labelledby="2-how-linux-starts-a-process-fork-exec-and-wait"><div class="chapter-number">SECTION 03</div><h2 id="2-how-linux-starts-a-process-fork-exec-and-wait">How Linux starts a process: fork, exec and wait</h2><p>For a typical external command, the shell performs a sequence conceptually like this:</p>
+</section><section aria-labelledby="2-how-linux-starts-a-process-fork-exec-and-wait" class="chapter"><h2 id="2-how-linux-starts-a-process-fork-exec-and-wait">How Linux starts a process: fork, exec and wait</h2><p>For a typical external command, the shell performs a sequence conceptually like this:</p>
 <ol>
 <li><strong>Parse the command:</strong> expand arguments, resolve executable through <code>PATH</code>, set up redirections or pipes.</li>
 <li><strong>Create a child:</strong> commonly using <code>fork()</code> or a related creation mechanism. The child initially inherits much of its parent's execution context.</li>
@@ -88,13 +85,13 @@
 <li><strong>Run:</strong> the scheduler gives the child CPU time as needed.</li>
 <li><strong>Exit and reap:</strong> the child ends with an exit status; its parent can call <code>wait()</code> / <code>waitpid()</code> (or use shell <code>wait</code>) to collect the status.</li>
 </ol>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0402-caption">
-<strong class="diagram-title">Typical external-command lifecycle</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0402-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 390" width="680" height="390" role="img" aria-labelledby="v-diagram-0402-title v-diagram-0402-desc">
+<figure aria-labelledby="diagram-0402-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-2">
+<strong class="diagram-title obj-label">Typical external-command lifecycle</strong>
+<div aria-labelledby="diagram-0402-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0402-title v-diagram-0402-desc" class="vector-diagram obj-svg" height="390" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 390" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0402-title">Typical external-command lifecycle</title><desc id="v-diagram-0402-desc">Typical external-command lifecycle 1. Shell Parse arguments and redirections. 2. fork() Create child PID 7102 with inherited context (copy-on-write pages). 3. execve() Load sleep. Child PID remains 7102: replace the image, not process identity. 4. Run / exit Scheduler runs child; exit(0). 5. wait() Parent collects child status; reaps it to avoid lingering zombies. Parent shell continues with the same PID. This is the conceptual Unix model; shells and libraries can use optimized spawn mechanisms. Typical shell fork, exec and wait sequence</desc>
-<defs><marker id="v-diagram-0402-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<text x="20" y="22" class="v-tag" text-anchor="start">PARENT SHELL · PID UNCHANGED</text><rect x="20" y="42" width="640" height="48" rx="8" class="v-soft"/><text x="40" y="73" class="v-mono" text-anchor="start">Parse arguments / redirections → create child → wait()</text><path d="M115 92V153" class="v-wire " marker-end="url(#v-diagram-0402-arrow)"/><text x="130" y="128" class="v-small" text-anchor="start">fork(): inherited context</text><rect x="20" y="157" width="180" height="110" rx="12" class="v-panel"/><text x="34" y="185" class="v-label" text-anchor="start">Child PID 7102</text><text x="34" y="209" class="v-small" text-anchor="start">Copy-on-write</text><text x="34" y="230" class="v-small" text-anchor="start">inherited pages.</text><rect x="250" y="157" width="180" height="110" rx="12" class="v-core"/><text x="264" y="185" class="v-label" text-anchor="start">execve()</text><text x="264" y="209" class="v-small" text-anchor="start">Load sleep;</text><text x="264" y="230" class="v-small" text-anchor="start">PID still 7102.</text><rect x="480" y="157" width="180" height="110" rx="12" class="v-panel"/><text x="494" y="185" class="v-label" text-anchor="start">Run / exit</text><text x="494" y="209" class="v-small" text-anchor="start">Scheduler runs child;</text><text x="494" y="230" class="v-small" text-anchor="start">exit(0).</text><path d="M202 212H246" class="v-wire " marker-end="url(#v-diagram-0402-arrow)"/><path d="M432 212H476" class="v-wire " marker-end="url(#v-diagram-0402-arrow)"/><path d="M662 212H674V66H664" class="v-wire " marker-end="url(#v-diagram-0402-arrow)"/><text x="570" y="363" class="v-small" text-anchor="end">wait() collects status; no lingering zombie.</text>
+<defs><marker id="v-diagram-0402-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<text class="v-tag" text-anchor="start" x="20" y="22">PARENT SHELL · PID UNCHANGED</text><rect class="v-soft" height="48" rx="8" width="640" x="20" y="42"></rect><text class="v-mono" text-anchor="start" x="40" y="73">Parse arguments / redirections → create child → wait()</text><path class="v-wire edge" d="M115 92V153" marker-end="url(#v-diagram-0402-arrow)"></path><text class="v-small" text-anchor="start" x="130" y="128">fork(): inherited context</text><rect class="v-panel" height="110" rx="12" width="180" x="20" y="157"></rect><text class="v-label" text-anchor="start" x="34" y="185">Child PID 7102</text><text class="v-small" text-anchor="start" x="34" y="209">Copy-on-write</text><text class="v-small" text-anchor="start" x="34" y="230">inherited pages.</text><rect class="v-core" height="110" rx="12" width="180" x="250" y="157"></rect><text class="v-label" text-anchor="start" x="264" y="185">execve()</text><text class="v-small" text-anchor="start" x="264" y="209">Load sleep;</text><text class="v-small" text-anchor="start" x="264" y="230">PID still 7102.</text><rect class="v-panel" height="110" rx="12" width="180" x="480" y="157"></rect><text class="v-label" text-anchor="start" x="494" y="185">Run / exit</text><text class="v-small" text-anchor="start" x="494" y="209">Scheduler runs child;</text><text class="v-small" text-anchor="start" x="494" y="230">exit(0).</text><path class="v-wire edge" d="M202 212H246" marker-end="url(#v-diagram-0402-arrow)"></path><path class="v-wire edge" d="M432 212H476" marker-end="url(#v-diagram-0402-arrow)"></path><path class="v-wire edge" d="M662 212H674V66H664" marker-end="url(#v-diagram-0402-arrow)"></path><text class="v-small" text-anchor="end" x="570" y="363">wait() collects status; no lingering zombie.</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">Parent shell continues with the same PID. This is the conceptual Unix model; shells and libraries can use optimized spawn mechanisms.</p>
@@ -108,31 +105,31 @@
 <li>Shell <strong>exit status</strong> is <code>0</code> for success by convention and nonzero for failure. Exit codes and signal termination need to be distinguished.</li>
 </ul>
 <p>For example:</p>
-<pre><code class="language-bash">sleep 2
-printf 'status=%s\n' &quot;$?&quot;    # usually status=0 after a normal sleep
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label">How Linux starts a process: fork, exec and wait — example 1</p><pre aria-label="How Linux starts a process: fork, exec and wait — example 1" tabindex="0"><code class="language-bash">sleep 2
+printf 'status=%s\n' "$?"    # usually status=0 after a normal sleep
+</code></pre></div>
 <p><code>$?</code> must be read <strong>immediately</strong>: it changes after subsequent commands.</p>
 <h3 id="process-inheritance-versus-persistent-state">Process inheritance versus persistent state</h3>
 <p>The child initially inherits environment variables, current working directory, and file descriptors, but changes to its own environment or working directory do <strong>not</strong> change the parent shell. This is why <code>cd</code> must normally be a shell builtin; an external <code>cd</code> process could not change the parent's current directory.</p>
-</section><section class="chapter" aria-labelledby="3-the-process-tree-pid-1-and-process-identity"><div class="chapter-number">SECTION 04</div><h2 id="3-the-process-tree-pid-1-and-process-identity">The process tree, PID 1, and process identity</h2><p>Every process has a <strong>PID</strong> (within its PID namespace). A process created as a child has a <strong>PPID</strong> pointing to its current parent. The kernel may <strong>reuse PID numbers</strong> after processes disappear; PID alone is not a durable identifier over time.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0403-caption">
-<strong class="diagram-title">Processes form a hierarchy</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0403-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 560" width="680" height="560" role="img" aria-labelledby="v-diagram-0403-title v-diagram-0403-desc">
+</section><section aria-labelledby="3-the-process-tree-pid-1-and-process-identity" class="chapter"><h2 id="3-the-process-tree-pid-1-and-process-identity">The process tree, PID 1, and process identity</h2><p>Every process has a <strong>PID</strong> (within its PID namespace). A process created as a child has a <strong>PPID</strong> pointing to its current parent. The kernel may <strong>reuse PID numbers</strong> after processes disappear; PID alone is not a durable identifier over time.</p>
+<figure aria-labelledby="diagram-0403-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-3">
+<strong class="diagram-title obj-label">Processes form a hierarchy</strong>
+<div aria-labelledby="diagram-0403-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0403-title v-diagram-0403-desc" class="vector-diagram obj-svg" height="560" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 560" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0403-title">Processes form a hierarchy</title><desc id="v-diagram-0403-desc">Processes form a hierarchy PID 1: init / systemd Login / session (e.g. display manager) Bash shell — PID 4020, PPID … sleep — PID 4102 grep — PID 4103 System service (e.g. sshd / database) PID and PPID identify parentage. PID 1 and PID values depend on the namespace: in a container, PID 1 might be your app or entrypoint. Orphans are adopted by a reaper; zombies are exited children awaiting status collection. Linux process tree with child processes and PID 1</desc>
-<defs><marker id="v-diagram-0403-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="225" y="20" width="230" height="80" rx="12" class="v-core"/><text x="239" y="48" class="v-label" text-anchor="start">PID 1: init / systemd</text><text x="239" y="72" class="v-small" text-anchor="start">Namespace-dependent.</text><path d="M340 102V135H170V169" class="v-wire " marker-end="url(#v-diagram-0403-arrow)"/><path d="M340 135H510V169" class="v-wire " marker-end="url(#v-diagram-0403-arrow)"/><rect x="20" y="173" width="300" height="90" rx="12" class="v-panel"/><text x="34" y="201" class="v-label" text-anchor="start">Login / session</text><text x="34" y="225" class="v-small" text-anchor="start">e.g. display manager</text><rect x="360" y="173" width="300" height="90" rx="12" class="v-panel"/><text x="374" y="201" class="v-label" text-anchor="start">System service</text><text x="374" y="225" class="v-small" text-anchor="start">e.g. sshd / database</text><path d="M170 265V310" class="v-wire " marker-end="url(#v-diagram-0403-arrow)"/><rect x="20" y="314" width="300" height="85" rx="12" class="v-panel"/><text x="34" y="342" class="v-label" text-anchor="start">Bash · PID 4020</text><text x="34" y="366" class="v-small" text-anchor="start">PPID points to parent.</text><path d="M170 401V431H100V467" class="v-wire " marker-end="url(#v-diagram-0403-arrow)"/><path d="M170 431H410V467" class="v-wire " marker-end="url(#v-diagram-0403-arrow)"/><rect x="20" y="471" width="180" height="65" rx="12" class="v-core"/><text x="34" y="499" class="v-label" text-anchor="start">sleep · PID 4102</text><rect x="320" y="471" width="180" height="65" rx="12" class="v-core"/><text x="334" y="499" class="v-label" text-anchor="start">grep · PID 4103</text><text x="360" y="332" class="v-small" text-anchor="start">Container PID 1 may be an app.</text><text x="360" y="359" class="v-small" text-anchor="start">PIDs can differ by namespace.</text>
+<defs><marker id="v-diagram-0403-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-core" height="80" rx="12" width="230" x="225" y="20"></rect><text class="v-label" text-anchor="start" x="239" y="48">PID 1: init / systemd</text><text class="v-small" text-anchor="start" x="239" y="72">Namespace-dependent.</text><path class="v-wire edge" d="M340 102V135H170V169" marker-end="url(#v-diagram-0403-arrow)"></path><path class="v-wire edge" d="M340 135H510V169" marker-end="url(#v-diagram-0403-arrow)"></path><rect class="v-panel" height="90" rx="12" width="300" x="20" y="173"></rect><text class="v-label" text-anchor="start" x="34" y="201">Login / session</text><text class="v-small" text-anchor="start" x="34" y="225">e.g. display manager</text><rect class="v-panel" height="90" rx="12" width="300" x="360" y="173"></rect><text class="v-label" text-anchor="start" x="374" y="201">System service</text><text class="v-small" text-anchor="start" x="374" y="225">e.g. sshd / database</text><path class="v-wire edge" d="M170 265V310" marker-end="url(#v-diagram-0403-arrow)"></path><rect class="v-panel" height="85" rx="12" width="300" x="20" y="314"></rect><text class="v-label" text-anchor="start" x="34" y="342">Bash · PID 4020</text><text class="v-small" text-anchor="start" x="34" y="366">PPID points to parent.</text><path class="v-wire edge" d="M170 401V431H100V467" marker-end="url(#v-diagram-0403-arrow)"></path><path class="v-wire edge" d="M170 431H410V467" marker-end="url(#v-diagram-0403-arrow)"></path><rect class="v-core" height="65" rx="12" width="180" x="20" y="471"></rect><text class="v-label" text-anchor="start" x="34" y="499">sleep · PID 4102</text><rect class="v-core" height="65" rx="12" width="180" x="320" y="471"></rect><text class="v-label" text-anchor="start" x="334" y="499">grep · PID 4103</text><text class="v-small" text-anchor="start" x="360" y="332">Container PID 1 may be an app.</text><text class="v-small" text-anchor="start" x="360" y="359">PIDs can differ by namespace.</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">PID and PPID identify parentage. PID 1 and PID values depend on the namespace: in a container, PID 1 might be your app or entrypoint. Orphans are adopted by a reaper; zombies are exited children awaiting status collection.</p>
 <figcaption id="diagram-0403-caption">Linux process tree with child processes and PID 1</figcaption></figure>
 <p>On a conventional Linux system, <strong>PID 1</strong> is the init process, frequently <code>systemd</code>. It starts or supervises services and participates in reaping orphaned descendants. In a container, PID 1 may be a shell or application, because containers can have <strong>separate PID namespaces</strong>. A process may therefore have different PID values inside versus outside a container.</p>
 <p>Inspect your system:</p>
-<pre><code class="language-bash">printf 'shell PID: %s\n' &quot;$$&quot;
-ps -p &quot;$$&quot; -o pid,ppid,user,stat,comm,args
+<div class="obj-code" data-object="code" data-source="code-2"><p class="obj-label">The process tree, PID 1, and process identity — example 2</p><pre aria-label="The process tree, PID 1, and process identity — example 2" tabindex="0"><code class="language-bash">printf 'shell PID: %s\n' "$$"
+ps -p "$$" -o pid,ppid,user,stat,comm,args
 ps -p 1 -o pid,ppid,comm,args
 ps -eo pid,ppid,comm --forest | head -35
-</code></pre>
+</code></pre></div>
 <p><code>$$</code> refers to the Bash shell PID in a normal interactive Bash session; <code>ps</code> shows a snapshot, not a continuous view. <code>--forest</code> is a convenient display option in Linux <code>procps</code> implementations.</p>
 <h3 id="orphans-and-zombies-are-not-the-same">Orphans and zombies are <strong>not</strong> the same</h3>
 <ul>
@@ -141,105 +138,105 @@ ps -eo pid,ppid,comm --forest | head -35
 <li>The parent reaps the zombie with <code>wait()</code> / <code>waitpid()</code>. If the parent exits, a reaper can adopt and reap it.</li>
 <li>Sending <code>SIGKILL</code> to a zombie does not help: the process is already dead. Investigate whether its parent is reaping children correctly.</li>
 </ul>
-</section><section class="chapter" aria-labelledby="4-process-states-what-the-stat-column-means"><div class="chapter-number">SECTION 05</div><h2 id="4-process-states-what-the-stat-column-means">Process states: what the <code>STAT</code> column means</h2><p>A process does not use a CPU continuously from creation until exit. It may be runnable, waiting, stopped, or finished.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0404-caption">
-<strong class="diagram-title">Process states: observe what the kernel sees</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0404-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 490" width="680" height="490" role="img" aria-labelledby="v-diagram-0404-title v-diagram-0404-desc">
+</section><section aria-labelledby="4-process-states-what-the-stat-column-means" class="chapter"><h2 id="4-process-states-what-the-stat-column-means">Process states: what the <code>STAT</code> column means</h2><p>A process does not use a CPU continuously from creation until exit. It may be runnable, waiting, stopped, or finished.</p>
+<figure aria-labelledby="diagram-0404-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-4">
+<strong class="diagram-title obj-label">Process states: observe what the kernel sees</strong>
+<div aria-labelledby="diagram-0404-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0404-title v-diagram-0404-desc" class="vector-diagram obj-svg" height="490" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 490" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0404-title">Process states: observe what the kernel sees</title><desc id="v-diagram-0404-desc">Process states: observe what the kernel sees State Meaning R — runnable On CPU or ready S — sleep Interruptible wait D — kernel wait Uninterruptible wait T — stopped Job-control stop Z — zombie Exited, not reaped From Event To R runnable Wait for input / timer S sleeping R runnable SIGSTOP or Ctrl+Z T stopped R running Exit; parent has not waited Z zombie S / T Wake / CONT R runnable Z Parent wait() Reaped State describes execution or waiting, not whether a shell job is foreground. A stalled D-state process is not necessarily a disk failure. Important Linux process states and transitions</desc>
-<defs><marker id="v-diagram-0404-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="245" y="20" width="190" height="90" rx="12" class="v-core"/><text x="259" y="48" class="v-label" text-anchor="start">R · runnable</text><text x="259" y="72" class="v-small" text-anchor="start">On CPU or ready.</text><path d="M437 65H555V175" class="v-wire " marker-end="url(#v-diagram-0404-arrow)"/><text x="460" y="130" class="v-small" text-anchor="start">wait / timer</text><rect x="460" y="179" width="200" height="90" rx="12" class="v-panel"/><text x="474" y="207" class="v-label" text-anchor="start">S · sleeping</text><text x="474" y="231" class="v-small" text-anchor="start">Interruptible wait.</text><path d="M555 271V319H675V10H340V16" class="v-wire " marker-end="url(#v-diagram-0404-arrow)"/><text x="570" y="309" class="v-mono" text-anchor="start">wake</text><path d="M243 65H230V224H224" class="v-wire " marker-end="url(#v-diagram-0404-arrow)"/><text x="20" y="130" class="v-mono" text-anchor="start">SIGSTOP / Ctrl+Z</text><rect x="20" y="179" width="200" height="90" rx="12" class="v-panel"/><text x="34" y="207" class="v-label" text-anchor="start">T · stopped</text><text x="34" y="231" class="v-small" text-anchor="start">Job-control stop.</text><path d="M110 271V319H5V10H340V16" class="v-wire " marker-end="url(#v-diagram-0404-arrow)"/><text x="133" y="309" class="v-mono" text-anchor="start">CONT</text><path d="M340 112V370" class="v-wire " marker-end="url(#v-diagram-0404-arrow)"/><text x="354" y="355" class="v-small" text-anchor="start">exit; parent has not waited</text><rect x="245" y="374" width="190" height="90" rx="12" class="v-focus"/><text x="259" y="402" class="v-label" text-anchor="start">Z · zombie</text><text x="259" y="426" class="v-small" text-anchor="start">Exited, not reaped.</text><path d="M437 419H474" class="v-wire " marker-end="url(#v-diagram-0404-arrow)"/><rect x="478" y="374" width="182" height="90" rx="12" class="v-panel"/><text x="492" y="402" class="v-label" text-anchor="start">wait()</text><text x="492" y="426" class="v-small" text-anchor="start">Parent reaps</text><text x="492" y="447" class="v-small" text-anchor="start">the child.</text><rect x="20" y="374" width="180" height="90" rx="12" class="v-panel"/><text x="34" y="402" class="v-label" text-anchor="start">D · kernel wait</text><text x="34" y="426" class="v-small" text-anchor="start">Uninterruptible</text><text x="34" y="447" class="v-small" text-anchor="start">wait.</text>
+<defs><marker id="v-diagram-0404-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-core" height="90" rx="12" width="190" x="245" y="20"></rect><text class="v-label" text-anchor="start" x="259" y="48">R · runnable</text><text class="v-small" text-anchor="start" x="259" y="72">On CPU or ready.</text><path class="v-wire edge" d="M437 65H555V175" marker-end="url(#v-diagram-0404-arrow)"></path><text class="v-small" text-anchor="start" x="460" y="130">wait / timer</text><rect class="v-panel" height="90" rx="12" width="200" x="460" y="179"></rect><text class="v-label" text-anchor="start" x="474" y="207">S · sleeping</text><text class="v-small" text-anchor="start" x="474" y="231">Interruptible wait.</text><path class="v-wire edge" d="M555 271V319H675V10H340V16" marker-end="url(#v-diagram-0404-arrow)"></path><text class="v-mono" text-anchor="start" x="570" y="309">wake</text><path class="v-wire edge" d="M243 65H230V224H224" marker-end="url(#v-diagram-0404-arrow)"></path><text class="v-mono" text-anchor="start" x="20" y="130">SIGSTOP / Ctrl+Z</text><rect class="v-panel" height="90" rx="12" width="200" x="20" y="179"></rect><text class="v-label" text-anchor="start" x="34" y="207">T · stopped</text><text class="v-small" text-anchor="start" x="34" y="231">Job-control stop.</text><path class="v-wire edge" d="M110 271V319H5V10H340V16" marker-end="url(#v-diagram-0404-arrow)"></path><text class="v-mono" text-anchor="start" x="133" y="309">CONT</text><path class="v-wire edge" d="M340 112V370" marker-end="url(#v-diagram-0404-arrow)"></path><text class="v-small" text-anchor="start" x="354" y="355">exit; parent has not waited</text><rect class="v-focus" height="90" rx="12" width="190" x="245" y="374"></rect><text class="v-label" text-anchor="start" x="259" y="402">Z · zombie</text><text class="v-small" text-anchor="start" x="259" y="426">Exited, not reaped.</text><path class="v-wire edge" d="M437 419H474" marker-end="url(#v-diagram-0404-arrow)"></path><rect class="v-panel" height="90" rx="12" width="182" x="478" y="374"></rect><text class="v-label" text-anchor="start" x="492" y="402">wait()</text><text class="v-small" text-anchor="start" x="492" y="426">Parent reaps</text><text class="v-small" text-anchor="start" x="492" y="447">the child.</text><rect class="v-panel" height="90" rx="12" width="180" x="20" y="374"></rect><text class="v-label" text-anchor="start" x="34" y="402">D · kernel wait</text><text class="v-small" text-anchor="start" x="34" y="426">Uninterruptible</text><text class="v-small" text-anchor="start" x="34" y="447">wait.</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">State describes execution or waiting, not whether a shell job is foreground. A stalled D-state process is not necessarily a disk failure.</p>
 <figcaption id="diagram-0404-caption">Important Linux process states and transitions</figcaption></figure>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Process states: what the STAT column means — Code / Meaning / Typical situation" class="table-scroll obj-table" data-object="comparison" data-source="table-2" role="region" tabindex="0"><table><caption>Process states: what the STAT column means — Code / Meaning / Typical situation</caption>
 <thead>
 <tr>
-<th>Code</th>
-<th>Meaning</th>
-<th>Typical situation</th>
+<th scope="col">Code</th>
+<th scope="col">Meaning</th>
+<th scope="col">Typical situation</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>R</code></td>
+<th scope="row"><code>R</code></th>
 <td>Running <strong>or runnable</strong> (waiting for CPU)</td>
 <td>CPU work, ready task</td>
 </tr>
 <tr>
-<td><code>S</code></td>
+<th scope="row"><code>S</code></th>
 <td>Interruptible sleep</td>
 <td><code>sleep</code>, waiting for input or a socket</td>
 </tr>
 <tr>
-<td><code>D</code></td>
+<th scope="row"><code>D</code></th>
 <td>Uninterruptible sleep</td>
 <td>Waiting for certain kernel I/O or synchronization operations</td>
 </tr>
 <tr>
-<td><code>T</code></td>
+<th scope="row"><code>T</code></th>
 <td>Stopped by job-control signal</td>
 <td>Ctrl+Z or <code>SIGSTOP</code></td>
 </tr>
 <tr>
-<td><code>t</code></td>
+<th scope="row"><code>t</code></th>
 <td>Stopped under tracing</td>
 <td>Debugger / tracing stop</td>
 </tr>
 <tr>
-<td><code>Z</code></td>
+<th scope="row"><code>Z</code></th>
 <td>Zombie</td>
 <td>Child exited; parent has not reaped it</td>
 </tr>
 <tr>
-<td><code>I</code></td>
+<th scope="row"><code>I</code></th>
 <td>Idle kernel thread (on supported kernels)</td>
 <td>Idle kernel worker</td>
 </tr>
 </tbody>
 </table></div>
 <p><code>D</code> is <strong>not a synonym for a broken disk</strong>, despite the historical “disk sleep” label. A process in <code>D</code> generally cannot immediately react to ordinary signals until the relevant wait ends. Some <code>ps</code> displays also show extra modifiers after the state character:</p>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Process states: what the STAT column means — Modifier / Meaning" class="table-scroll obj-table" data-object="comparison" data-source="table-3" role="region" tabindex="0"><table><caption>Process states: what the STAT column means — Modifier / Meaning</caption>
 <thead>
 <tr>
-<th>Modifier</th>
-<th>Meaning</th>
+<th scope="col">Modifier</th>
+<th scope="col">Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>+</code></td>
+<th scope="row"><code>+</code></th>
 <td>In the foreground process group of its controlling terminal</td>
 </tr>
 <tr>
-<td><code>s</code></td>
+<th scope="row"><code>s</code></th>
 <td>Session leader</td>
 </tr>
 <tr>
-<td><code>l</code></td>
+<th scope="row"><code>l</code></th>
 <td>Multithreaded (as reported by <code>ps</code>)</td>
 </tr>
 <tr>
-<td><code>&lt;</code> / <code>N</code></td>
+<th scope="row"><code>&lt;</code> / <code>N</code></th>
 <td>Higher / lower scheduling priority (nice-related)</td>
 </tr>
 </tbody>
 </table></div>
 <p>Example:</p>
-<pre><code class="language-bash">ps -p &quot;$$&quot; -o pid,ppid,stat,etime,time,comm
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-3"><p class="obj-label">Process states: what the STAT column means — example 3</p><pre aria-label="Process states: what the STAT column means — example 3" tabindex="0"><code class="language-bash">ps -p "$$" -o pid,ppid,stat,etime,time,comm
+</code></pre></div>
 <p><code>STAT=S+</code> can describe a sleeping shell in the foreground. State values can change between measurements; observing <code>R</code> in a one-time <code>ps</code> call is not guaranteed, even for busy processes.</p>
 <h3 id="zombie-process-lifecycle">Zombie process lifecycle</h3>
 <p>After exit, the child may briefly remain in <code>Z</code> until the parent retrieves its status. The parent's <code>wait</code> operation collects this status; the kernel then removes the zombie's remaining process entry. This is <strong>why waiting matters</strong> even when the program has finished executing.</p>
-</section><section class="chapter" aria-labelledby="5-scheduler-cpu-time-context-switches-and-priority"><div class="chapter-number">SECTION 06</div><h2 id="5-scheduler-cpu-time-context-switches-and-priority">Scheduler, CPU time, context switches, and priority</h2><p>The <strong>scheduler</strong> decides which runnable tasks receive CPU time. On a single CPU core, multiple runnable threads take turns; on a multicore machine, they can execute simultaneously. Switching between runnable tasks is a <strong>context switch</strong>: the kernel saves/restores the execution state needed to continue a task.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0405-caption">
-<strong class="diagram-title">Scheduler: who gets time on the CPU?</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0405-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 490" width="680" height="490" role="img" aria-labelledby="v-diagram-0405-title v-diagram-0405-desc">
+</section><section aria-labelledby="5-scheduler-cpu-time-context-switches-and-priority" class="chapter"><h2 id="5-scheduler-cpu-time-context-switches-and-priority">Scheduler, CPU time, context switches, and priority</h2><p>The <strong>scheduler</strong> decides which runnable tasks receive CPU time. On a single CPU core, multiple runnable threads take turns; on a multicore machine, they can execute simultaneously. Switching between runnable tasks is a <strong>context switch</strong>: the kernel saves/restores the execution state needed to continue a task.</p>
+<figure aria-labelledby="diagram-0405-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-5">
+<strong class="diagram-title obj-label">Scheduler: who gets time on the CPU?</strong>
+<div aria-labelledby="diagram-0405-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0405-title v-diagram-0405-desc" class="vector-diagram obj-svg" height="490" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 490" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0405-title">Scheduler: who gets time on the CPU?</title><desc id="v-diagram-0405-desc">Scheduler: who gets time on the CPU? Runnable queue Threads A, B and C compete for CPU time; context switches let tasks take turns. CPU core Time → (illustrative slots) 0 A → B → C → A → B → A 1 B → C → A → C → A → B Sleepers consume little or no CPU while waiting for an event. Elapsed lifetime ≠ accumulated CPU time. Nice alters relative preference, not a hard CPU limit. Threads can run concurrently on multiple cores; scheduling policy and cgroups also matter. Tasks taking turns on CPU cores</desc>
-<defs><marker id="v-diagram-0405-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<text x="20" y="24" class="v-tag" text-anchor="start">RUNNABLE QUEUE</text><rect x="20" y="48" width="150" height="65" rx="12" class="v-core"/><text x="34" y="76" class="v-label" text-anchor="start">Thread A</text><rect x="20" y="134" width="150" height="65" rx="12" class="v-panel"/><text x="34" y="162" class="v-label" text-anchor="start">Thread B</text><rect x="20" y="220" width="150" height="65" rx="12" class="v-core"/><text x="34" y="248" class="v-label" text-anchor="start">Thread C</text><path d="M172 166H228" class="v-wire " marker-end="url(#v-diagram-0405-arrow)"/><text x="255" y="24" class="v-tag" text-anchor="start">TIME →</text><text x="255" y="58" class="v-label" text-anchor="start">CPU core 0</text><rect x="255" y="78" width="62" height="64" rx="6" class="v-core"/><text x="286" y="117" class="v-label" text-anchor="middle">A</text><rect x="320" y="78" width="62" height="64" rx="6" class="v-panel"/><text x="351" y="117" class="v-label" text-anchor="middle">B</text><rect x="385" y="78" width="62" height="64" rx="6" class="v-focus"/><text x="416" y="117" class="v-label" text-anchor="middle">C</text><rect x="450" y="78" width="62" height="64" rx="6" class="v-core"/><text x="481" y="117" class="v-label" text-anchor="middle">A</text><rect x="515" y="78" width="62" height="64" rx="6" class="v-panel"/><text x="546" y="117" class="v-label" text-anchor="middle">B</text><rect x="580" y="78" width="62" height="64" rx="6" class="v-core"/><text x="611" y="117" class="v-label" text-anchor="middle">A</text><text x="255" y="198" class="v-label" text-anchor="start">CPU core 1</text><rect x="255" y="218" width="62" height="64" rx="6" class="v-panel"/><text x="286" y="257" class="v-label" text-anchor="middle">B</text><rect x="320" y="218" width="62" height="64" rx="6" class="v-focus"/><text x="351" y="257" class="v-label" text-anchor="middle">C</text><rect x="385" y="218" width="62" height="64" rx="6" class="v-core"/><text x="416" y="257" class="v-label" text-anchor="middle">A</text><rect x="450" y="218" width="62" height="64" rx="6" class="v-focus"/><text x="481" y="257" class="v-label" text-anchor="middle">C</text><rect x="515" y="218" width="62" height="64" rx="6" class="v-core"/><text x="546" y="257" class="v-label" text-anchor="middle">A</text><rect x="580" y="218" width="62" height="64" rx="6" class="v-panel"/><text x="611" y="257" class="v-label" text-anchor="middle">B</text><text x="255" y="329" class="v-small" text-anchor="start">Context switches between runnable tasks.</text><rect x="20" y="385" width="640" height="80" rx="12" class="v-panel"/><text x="34" y="413" class="v-label" text-anchor="start">Sleeping: waiting for an event</text><text x="34" y="437" class="v-small" text-anchor="start">Consumes little or no CPU while waiting.</text>
+<defs><marker id="v-diagram-0405-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<text class="v-tag" text-anchor="start" x="20" y="24">RUNNABLE QUEUE</text><rect class="v-core" height="65" rx="12" width="150" x="20" y="48"></rect><text class="v-label" text-anchor="start" x="34" y="76">Thread A</text><rect class="v-panel" height="65" rx="12" width="150" x="20" y="134"></rect><text class="v-label" text-anchor="start" x="34" y="162">Thread B</text><rect class="v-core" height="65" rx="12" width="150" x="20" y="220"></rect><text class="v-label" text-anchor="start" x="34" y="248">Thread C</text><path class="v-wire edge" d="M172 166H228" marker-end="url(#v-diagram-0405-arrow)"></path><text class="v-tag" text-anchor="start" x="255" y="24">TIME →</text><text class="v-label" text-anchor="start" x="255" y="58">CPU core 0</text><rect class="v-core" height="64" rx="6" width="62" x="255" y="78"></rect><text class="v-label" text-anchor="middle" x="286" y="117">A</text><rect class="v-panel" height="64" rx="6" width="62" x="320" y="78"></rect><text class="v-label" text-anchor="middle" x="351" y="117">B</text><rect class="v-focus" height="64" rx="6" width="62" x="385" y="78"></rect><text class="v-label" text-anchor="middle" x="416" y="117">C</text><rect class="v-core" height="64" rx="6" width="62" x="450" y="78"></rect><text class="v-label" text-anchor="middle" x="481" y="117">A</text><rect class="v-panel" height="64" rx="6" width="62" x="515" y="78"></rect><text class="v-label" text-anchor="middle" x="546" y="117">B</text><rect class="v-core" height="64" rx="6" width="62" x="580" y="78"></rect><text class="v-label" text-anchor="middle" x="611" y="117">A</text><text class="v-label" text-anchor="start" x="255" y="198">CPU core 1</text><rect class="v-panel" height="64" rx="6" width="62" x="255" y="218"></rect><text class="v-label" text-anchor="middle" x="286" y="257">B</text><rect class="v-focus" height="64" rx="6" width="62" x="320" y="218"></rect><text class="v-label" text-anchor="middle" x="351" y="257">C</text><rect class="v-core" height="64" rx="6" width="62" x="385" y="218"></rect><text class="v-label" text-anchor="middle" x="416" y="257">A</text><rect class="v-focus" height="64" rx="6" width="62" x="450" y="218"></rect><text class="v-label" text-anchor="middle" x="481" y="257">C</text><rect class="v-core" height="64" rx="6" width="62" x="515" y="218"></rect><text class="v-label" text-anchor="middle" x="546" y="257">A</text><rect class="v-panel" height="64" rx="6" width="62" x="580" y="218"></rect><text class="v-label" text-anchor="middle" x="611" y="257">B</text><text class="v-small" text-anchor="start" x="255" y="329">Context switches between runnable tasks.</text><rect class="v-panel" height="80" rx="12" width="640" x="20" y="385"></rect><text class="v-label" text-anchor="start" x="34" y="413">Sleeping: waiting for an event</text><text class="v-small" text-anchor="start" x="34" y="437">Consumes little or no CPU while waiting.</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">Sleepers consume little or no CPU while waiting for an event. Elapsed lifetime ≠ accumulated CPU time. Nice alters relative preference, not a hard CPU limit. Threads can run concurrently on multiple cores; scheduling policy and cgroups also matter.</p>
@@ -251,18 +248,18 @@ ps -eo pid,ppid,comm --forest | head -35
 <li><strong><code>%CPU</code></strong>: utilization estimate; definitions and averaging periods differ among tools. In some tools, a multithreaded process can exceed 100% when using multiple cores.</li>
 </ul>
 <p>Linux uses scheduling policies. For ordinary time-sharing workloads, the <strong>nice value</strong> is a relative priority hint, commonly from <strong><code>-20</code> (favor scheduling) to <code>19</code> (less favored)</strong>. Increasing a nice value is generally allowed for your own processes; decreasing it may require additional privileges. Nice is <strong>not a hard CPU limit</strong> or a reservation. Resource controls such as cgroups can also affect how much CPU a workload can consume.</p>
-<pre><code class="language-bash">ps -p &quot;$$&quot; -o pid,ni,pri,stat,etime,time,comm
+<div class="obj-code" data-object="code" data-source="code-4"><p class="obj-label">Scheduler, CPU time, context switches, and priority — example 4</p><pre aria-label="Scheduler, CPU time, context switches, and priority — example 4" tabindex="0"><code class="language-bash">ps -p "$$" -o pid,ni,pri,stat,etime,time,comm
 # nice -n 10 some-command
-</code></pre>
+</code></pre></div>
 <p><strong>Performance diagnosis:</strong> A process marked <code>S</code> is not necessarily slow or hung; it may be correctly waiting. A process with high <code>%CPU</code> might be productive, spinning, or doing expensive work. State + CPU + elapsed time + I/O context provide a better picture than any one number.</p>
-</section><section class="chapter" aria-labelledby="6-process-memory-virtual-addresses-vsz-rss"><div class="chapter-number">SECTION 07</div><h2 id="6-process-memory-virtual-addresses-vsz-rss">Process memory: virtual addresses, VSZ, RSS</h2><p>Each ordinary user-space process sees a <strong>virtual address space</strong> that the kernel maps to physical pages or other backing (files, swapped pages, etc.). This provides isolation and enables shared libraries, copy-on-write, and memory-mapped files.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0406-caption">
-<strong class="diagram-title">Process memory is virtual</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0406-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 460" width="680" height="460" role="img" aria-labelledby="v-diagram-0406-title v-diagram-0406-desc">
+</section><section aria-labelledby="6-process-memory-virtual-addresses-vsz-rss" class="chapter"><h2 id="6-process-memory-virtual-addresses-vsz-rss">Process memory: virtual addresses, VSZ, RSS</h2><p>Each ordinary user-space process sees a <strong>virtual address space</strong> that the kernel maps to physical pages or other backing (files, swapped pages, etc.). This provides isolation and enables shared libraries, copy-on-write, and memory-mapped files.</p>
+<figure aria-labelledby="diagram-0406-caption" class="lesson-diagram vector-figure" data-object="custom" data-source="diagram-6">
+<strong class="diagram-title obj-label">Process memory is virtual</strong>
+<div aria-labelledby="diagram-0406-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0406-title v-diagram-0406-desc" class="vector-diagram obj-svg" height="460" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 460" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0406-title">Process memory is virtual</title><desc id="v-diagram-0406-desc">Process memory is virtual Process virtual address space Thread stack · mapped libraries · heap allocations · executable code Page mappings → physical RAM / backing Mappings are not the same as resident physical pages. Shared pages may be mapped by many processes. Measure Meaning VSZ Total virtual mappings RSS Pages currently resident (some may be shared) Two processes may map the same physical page; RSS can double-count shared pages. Simplified virtual memory layout and physical RAM</desc>
-<defs><marker id="v-diagram-0406-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<text x="20" y="23" class="v-tag" text-anchor="start">VIRTUAL ADDRESS SPACE</text><text x="395" y="23" class="v-tag" text-anchor="start">PHYSICAL RAM / BACKING</text><rect x="20" y="43" width="260" height="310" rx="12" class="v-panel"/><rect x="40" y="64" width="220" height="48" rx="6" class="v-panel"/><text x="150" y="94" class="v-small" text-anchor="middle">Thread stack</text><rect x="40" y="132" width="220" height="48" rx="6" class="v-core"/><text x="150" y="162" class="v-small" text-anchor="middle">Mapped libraries</text><rect x="40" y="200" width="220" height="48" rx="6" class="v-focus"/><text x="150" y="230" class="v-small" text-anchor="middle">Heap allocations</text><rect x="40" y="268" width="220" height="48" rx="6" class="v-panel"/><text x="150" y="298" class="v-small" text-anchor="middle">Executable code</text><path d="M282 198H366" class="v-wire " marker-end="url(#v-diagram-0406-arrow)"/><text x="324" y="174" class="v-mono" text-anchor="middle">page</text><text x="324" y="228" class="v-mono" text-anchor="middle">mappings</text><rect x="370" y="43" width="290" height="310" rx="12" class="v-core"/><rect x="386" y="68" width="56" height="48" rx="5" class="v-panel"/><text x="414" y="97" class="v-mono" text-anchor="middle">page</text><rect x="451" y="68" width="56" height="48" rx="5" class="v-focus"/><text x="479" y="97" class="v-mono" text-anchor="middle">page</text><rect x="516" y="68" width="56" height="48" rx="5" class="v-surface"/><text x="544" y="97" class="v-mono" text-anchor="middle">page</text><rect x="581" y="68" width="56" height="48" rx="5" class="v-panel"/><text x="609" y="97" class="v-mono" text-anchor="middle">page</text><rect x="386" y="134" width="56" height="48" rx="5" class="v-focus"/><text x="414" y="163" class="v-mono" text-anchor="middle">page</text><rect x="451" y="134" width="56" height="48" rx="5" class="v-surface"/><text x="479" y="163" class="v-mono" text-anchor="middle">page</text><rect x="516" y="134" width="56" height="48" rx="5" class="v-panel"/><text x="544" y="163" class="v-mono" text-anchor="middle">page</text><rect x="581" y="134" width="56" height="48" rx="5" class="v-focus"/><text x="609" y="163" class="v-mono" text-anchor="middle">page</text><rect x="386" y="200" width="56" height="48" rx="5" class="v-surface"/><text x="414" y="229" class="v-mono" text-anchor="middle">page</text><rect x="451" y="200" width="56" height="48" rx="5" class="v-panel"/><text x="479" y="229" class="v-mono" text-anchor="middle">page</text><rect x="516" y="200" width="56" height="48" rx="5" class="v-focus"/><text x="544" y="229" class="v-mono" text-anchor="middle">page</text><rect x="581" y="200" width="56" height="48" rx="5" class="v-surface"/><text x="609" y="229" class="v-mono" text-anchor="middle">page</text><rect x="386" y="266" width="56" height="48" rx="5" class="v-panel"/><text x="414" y="295" class="v-mono" text-anchor="middle">page</text><rect x="451" y="266" width="56" height="48" rx="5" class="v-focus"/><text x="479" y="295" class="v-mono" text-anchor="middle">page</text><rect x="516" y="266" width="56" height="48" rx="5" class="v-surface"/><text x="544" y="295" class="v-mono" text-anchor="middle">page</text><rect x="581" y="266" width="56" height="48" rx="5" class="v-panel"/><text x="609" y="295" class="v-mono" text-anchor="middle">page</text><text x="20" y="403" class="v-mono" text-anchor="start">VSZ = total virtual mappings</text><text x="20" y="433" class="v-mono" text-anchor="start">RSS = resident pages; some may be shared.</text>
+<defs><marker id="v-diagram-0406-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<text class="v-tag" text-anchor="start" x="20" y="23">VIRTUAL ADDRESS SPACE</text><text class="v-tag" text-anchor="start" x="395" y="23">PHYSICAL RAM / BACKING</text><rect class="v-panel" height="310" rx="12" width="260" x="20" y="43"></rect><rect class="v-panel" height="48" rx="6" width="220" x="40" y="64"></rect><text class="v-small" text-anchor="middle" x="150" y="94">Thread stack</text><rect class="v-core" height="48" rx="6" width="220" x="40" y="132"></rect><text class="v-small" text-anchor="middle" x="150" y="162">Mapped libraries</text><rect class="v-focus" height="48" rx="6" width="220" x="40" y="200"></rect><text class="v-small" text-anchor="middle" x="150" y="230">Heap allocations</text><rect class="v-panel" height="48" rx="6" width="220" x="40" y="268"></rect><text class="v-small" text-anchor="middle" x="150" y="298">Executable code</text><path class="v-wire edge" d="M282 198H366" marker-end="url(#v-diagram-0406-arrow)"></path><text class="v-mono" text-anchor="middle" x="324" y="174">page</text><text class="v-mono" text-anchor="middle" x="324" y="228">mappings</text><rect class="v-core" height="310" rx="12" width="290" x="370" y="43"></rect><rect class="v-panel" height="48" rx="5" width="56" x="386" y="68"></rect><text class="v-mono" text-anchor="middle" x="414" y="97">page</text><rect class="v-focus" height="48" rx="5" width="56" x="451" y="68"></rect><text class="v-mono" text-anchor="middle" x="479" y="97">page</text><rect class="v-surface" height="48" rx="5" width="56" x="516" y="68"></rect><text class="v-mono" text-anchor="middle" x="544" y="97">page</text><rect class="v-panel" height="48" rx="5" width="56" x="581" y="68"></rect><text class="v-mono" text-anchor="middle" x="609" y="97">page</text><rect class="v-focus" height="48" rx="5" width="56" x="386" y="134"></rect><text class="v-mono" text-anchor="middle" x="414" y="163">page</text><rect class="v-surface" height="48" rx="5" width="56" x="451" y="134"></rect><text class="v-mono" text-anchor="middle" x="479" y="163">page</text><rect class="v-panel" height="48" rx="5" width="56" x="516" y="134"></rect><text class="v-mono" text-anchor="middle" x="544" y="163">page</text><rect class="v-focus" height="48" rx="5" width="56" x="581" y="134"></rect><text class="v-mono" text-anchor="middle" x="609" y="163">page</text><rect class="v-surface" height="48" rx="5" width="56" x="386" y="200"></rect><text class="v-mono" text-anchor="middle" x="414" y="229">page</text><rect class="v-panel" height="48" rx="5" width="56" x="451" y="200"></rect><text class="v-mono" text-anchor="middle" x="479" y="229">page</text><rect class="v-focus" height="48" rx="5" width="56" x="516" y="200"></rect><text class="v-mono" text-anchor="middle" x="544" y="229">page</text><rect class="v-surface" height="48" rx="5" width="56" x="581" y="200"></rect><text class="v-mono" text-anchor="middle" x="609" y="229">page</text><rect class="v-panel" height="48" rx="5" width="56" x="386" y="266"></rect><text class="v-mono" text-anchor="middle" x="414" y="295">page</text><rect class="v-focus" height="48" rx="5" width="56" x="451" y="266"></rect><text class="v-mono" text-anchor="middle" x="479" y="295">page</text><rect class="v-surface" height="48" rx="5" width="56" x="516" y="266"></rect><text class="v-mono" text-anchor="middle" x="544" y="295">page</text><rect class="v-panel" height="48" rx="5" width="56" x="581" y="266"></rect><text class="v-mono" text-anchor="middle" x="609" y="295">page</text><text class="v-mono" text-anchor="start" x="20" y="403">VSZ = total virtual mappings</text><text class="v-mono" text-anchor="start" x="20" y="433">RSS = resident pages; some may be shared.</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">Two processes may map the same physical page; RSS can double-count shared pages.</p>
@@ -275,260 +272,260 @@ ps -eo pid,ppid,comm --forest | head -35
 <li><strong>Mapped regions:</strong> shared libraries, mapped files and anonymous allocations.</li>
 </ul>
 <p>Common <code>ps</code> memory columns:</p>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Process memory: virtual addresses, VSZ, RSS — Metric / Meaning / Caveat" class="table-scroll obj-table" data-object="comparison" data-source="table-4" role="region" tabindex="0"><table><caption>Process memory: virtual addresses, VSZ, RSS — Metric / Meaning / Caveat</caption>
 <thead>
 <tr>
-<th>Metric</th>
-<th>Meaning</th>
-<th>Caveat</th>
+<th scope="col">Metric</th>
+<th scope="col">Meaning</th>
+<th scope="col">Caveat</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>VSZ</code></td>
+<th scope="row"><code>VSZ</code></th>
 <td>Total mapped <strong>virtual</strong> address space in KiB</td>
 <td><strong>Not</strong> equivalent to physical RAM usage</td>
 </tr>
 <tr>
-<td><code>RSS</code></td>
+<th scope="row"><code>RSS</code></th>
 <td>Resident memory pages currently counted for the process, in KiB</td>
 <td>Can include pages shared with other processes; totals double-count shared pages</td>
 </tr>
 <tr>
-<td><code>%MEM</code></td>
+<th scope="row"><code>%MEM</code></th>
 <td>RSS divided by system physical memory (as <code>ps</code> computes it)</td>
 <td>Not a measure of all resource usage</td>
 </tr>
 </tbody>
 </table></div>
-<pre><code class="language-bash">ps -p &quot;$$&quot; -o pid,vsz,rss,%mem,comm
-awk '/^(VmSize|VmRSS|Threads):/{print}' &quot;/proc/$$/status&quot;
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-5"><p class="obj-label">Process memory: virtual addresses, VSZ, RSS — example 5</p><pre aria-label="Process memory: virtual addresses, VSZ, RSS — example 5" tabindex="0"><code class="language-bash">ps -p "$$" -o pid,vsz,rss,%mem,comm
+awk '/^(VmSize|VmRSS|Threads):/{print}' "/proc/$$/status"
+</code></pre></div>
 <p>RSS, VSZ, and even <code>VmRSS</code> are snapshots and may be imperfect for precise accounting. Tools such as <code>smem</code> or <code>/proc/PID/smaps_rollup</code> can help with shared-memory attribution, subject to permissions and availability.</p>
-</section><section class="chapter" aria-labelledby="7-file-descriptors-and-pipes-a-processs-connections"><div class="chapter-number">SECTION 08</div><h2 id="7-file-descriptors-and-pipes-a-processs-connections">File descriptors and pipes: a process's connections</h2><p>A <strong>file descriptor (FD)</strong> is a small integer a process uses to refer to an open file, pipe, socket, or other kernel-managed open resource. The conventional initial descriptors are:</p>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+</section><section aria-labelledby="7-file-descriptors-and-pipes-a-processs-connections" class="chapter"><h2 id="7-file-descriptors-and-pipes-a-processs-connections">File descriptors and pipes: a process's connections</h2><p>A <strong>file descriptor (FD)</strong> is a small integer a process uses to refer to an open file, pipe, socket, or other kernel-managed open resource. The conventional initial descriptors are:</p>
+<div aria-label="File descriptors and pipes: a process's connections — FD / Stream / Typical destination" class="table-scroll obj-table" data-object="comparison" data-source="table-5" role="region" tabindex="0"><table><caption>File descriptors and pipes: a process's connections — FD / Stream / Typical destination</caption>
 <thead>
 <tr>
-<th>FD</th>
-<th>Stream</th>
-<th>Typical destination</th>
+<th scope="col">FD</th>
+<th scope="col">Stream</th>
+<th scope="col">Typical destination</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>0</code></td>
+<th scope="row"><code>0</code></th>
 <td>stdin</td>
 <td>Terminal input</td>
 </tr>
 <tr>
-<td><code>1</code></td>
+<th scope="row"><code>1</code></th>
 <td>stdout</td>
 <td>Terminal output</td>
 </tr>
 <tr>
-<td><code>2</code></td>
+<th scope="row"><code>2</code></th>
 <td>stderr</td>
 <td>Terminal error output</td>
 </tr>
 </tbody>
 </table></div>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0407-caption">
-<strong class="diagram-title">File descriptors connect processes to I/O</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0407-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 460" width="680" height="460" role="img" aria-labelledby="v-diagram-0407-title v-diagram-0407-desc">
+<figure aria-labelledby="diagram-0407-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-7">
+<strong class="diagram-title obj-label">File descriptors connect processes to I/O</strong>
+<div aria-labelledby="diagram-0407-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0407-title v-diagram-0407-desc" class="vector-diagram obj-svg" height="460" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 460" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0407-title">File descriptors connect processes to I/O</title><desc id="v-diagram-0407-desc">File descriptors connect processes to I/O 1. cat &lt; input.txt FD 0: input file FD 1: pipe write end FD 2: terminal 2. Pipe bytes → grep beta FD 0: pipe read end FD 1: terminal FD 2: terminal 3. Terminal stdout displayed; stderr displayed independently. stdin FD 0 stdout FD 1 stderr FD 2 The shell wires streams before execution. &gt; redirects stdout; 2&gt; redirects stderr; | connects stdout to the next stdin. A pipeline is usually one job with multiple processes. FDs can reference files, terminals, pipes and sockets, not only disk files. Standard streams, redirection, and pipeline</desc>
-<defs><marker id="v-diagram-0407-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<text x="20" y="24" class="v-mono" text-anchor="start">cat &lt; input.txt | grep beta</text><path d="M20 80H175L200 105V200H20Z" class="v-file"/><path d="M175 80V105H200" class="v-bracket"/><text x="34" y="130" class="v-label" text-anchor="start">input.txt</text><path d="M202 140H246" class="v-wire " marker-end="url(#v-diagram-0407-arrow)"/><rect x="250" y="80" width="180" height="120" rx="12" class="v-panel"/><text x="264" y="108" class="v-label" text-anchor="start">cat</text><text x="264" y="132" class="v-small" text-anchor="start">FD 0: input file</text><text x="264" y="153" class="v-small" text-anchor="start">FD 1: pipe write</text><text x="264" y="174" class="v-small" text-anchor="start">FD 2: terminal</text><path d="M340 202V260H120V310" class="v-wire " marker-end="url(#v-diagram-0407-arrow)"/><text x="142" y="250" class="v-mono" text-anchor="start">pipe bytes →</text><rect x="20" y="314" width="200" height="120" rx="12" class="v-panel"/><text x="34" y="342" class="v-label" text-anchor="start">grep beta</text><text x="34" y="366" class="v-small" text-anchor="start">FD 0: pipe read</text><text x="34" y="387" class="v-small" text-anchor="start">FD 1: terminal</text><text x="34" y="408" class="v-small" text-anchor="start">FD 2: terminal</text><path d="M222 374H476" class="v-wire " marker-end="url(#v-diagram-0407-arrow)"/><text x="330" y="359" class="v-mono" text-anchor="middle">stdout · FD 1</text><rect x="480" y="314" width="180" height="120" rx="12" class="v-terminal"/><text x="496" y="350" class="v-terminal-label" text-anchor="start">terminal</text><text x="496" y="380" class="v-terminal-label" text-anchor="start">stdout displayed</text><text x="496" y="406" class="v-terminal-label" text-anchor="start">stderr displayed</text><path d="M432 176H570V310" class="v-boundary"/><text x="550" y="230" class="v-mono" text-anchor="end">stderr · FD 2</text>
+<defs><marker id="v-diagram-0407-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<text class="v-mono" text-anchor="start" x="20" y="24">cat &lt; input.txt | grep beta</text><path class="v-file" d="M20 80H175L200 105V200H20Z"></path><path class="v-bracket" d="M175 80V105H200"></path><text class="v-label" text-anchor="start" x="34" y="130">input.txt</text><path class="v-wire edge" d="M202 140H246" marker-end="url(#v-diagram-0407-arrow)"></path><rect class="v-panel" height="120" rx="12" width="180" x="250" y="80"></rect><text class="v-label" text-anchor="start" x="264" y="108">cat</text><text class="v-small" text-anchor="start" x="264" y="132">FD 0: input file</text><text class="v-small" text-anchor="start" x="264" y="153">FD 1: pipe write</text><text class="v-small" text-anchor="start" x="264" y="174">FD 2: terminal</text><path class="v-wire edge" d="M340 202V260H120V310" marker-end="url(#v-diagram-0407-arrow)"></path><text class="v-mono" text-anchor="start" x="142" y="250">pipe bytes →</text><rect class="v-panel" height="120" rx="12" width="200" x="20" y="314"></rect><text class="v-label" text-anchor="start" x="34" y="342">grep beta</text><text class="v-small" text-anchor="start" x="34" y="366">FD 0: pipe read</text><text class="v-small" text-anchor="start" x="34" y="387">FD 1: terminal</text><text class="v-small" text-anchor="start" x="34" y="408">FD 2: terminal</text><path class="v-wire edge" d="M222 374H476" marker-end="url(#v-diagram-0407-arrow)"></path><text class="v-mono" text-anchor="middle" x="330" y="359">stdout · FD 1</text><rect class="v-terminal" height="120" rx="12" width="180" x="480" y="314"></rect><text class="v-terminal-label" text-anchor="start" x="496" y="350">terminal</text><text class="v-terminal-label" text-anchor="start" x="496" y="380">stdout displayed</text><text class="v-terminal-label" text-anchor="start" x="496" y="406">stderr displayed</text><path class="v-boundary" d="M432 176H570V310"></path><text class="v-mono" text-anchor="end" x="550" y="230">stderr · FD 2</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">The shell wires streams before execution. <code>&gt;</code> redirects stdout; <code>2&gt;</code> redirects stderr; <code>|</code> connects stdout to the next stdin. A pipeline is usually one job with multiple processes. FDs can reference files, terminals, pipes and sockets, not only disk files.</p>
 <figcaption id="diagram-0407-caption">Standard streams, redirection, and pipeline</figcaption></figure>
 <p>Shell redirections configure descriptors <strong>before</strong> launching an external program:</p>
-<pre><code class="language-bash">printf 'hello\n' &gt; output.txt          # fd 1 -&gt; file (overwrite)
+<div class="obj-code" data-object="code" data-source="code-6"><p class="obj-label">File descriptors and pipes: a process's connections — example 6</p><pre aria-label="File descriptors and pipes: a process's connections — example 6" tabindex="0"><code class="language-bash">printf 'hello\n' &gt; output.txt          # fd 1 -&gt; file (overwrite)
 ls /does-not-exist 2&gt; errors.txt      # fd 2 -&gt; file
 printf 'alpha\nbeta\n' | grep beta   # stdout of one process -&gt; stdin of another
-</code></pre>
+</code></pre></div>
 <p>A <strong>pipe</strong> transports bytes between processes; the commands on either side typically run concurrently. A pipeline is generally <strong>one shell job, potentially several processes</strong>. The pipeline's exit status is normally the last command's status unless options such as Bash <code>pipefail</code> change the rule.</p>
 <p>Inspect descriptors safely:</p>
-<pre><code class="language-bash">ls -l &quot;/proc/$$/fd&quot;
-readlink &quot;/proc/$$/cwd&quot;
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-7"><p class="obj-label">File descriptors and pipes: a process's connections — example 7</p><pre aria-label="File descriptors and pipes: a process's connections — example 7" tabindex="0"><code class="language-bash">ls -l "/proc/$$/fd"
+readlink "/proc/$$/cwd"
+</code></pre></div>
 <p>When a process keeps a deleted file open, the pathname may disappear while the underlying data remains allocated until open references are gone. This explains why removing a large log file does not always immediately recover disk space.</p>
-</section><section class="chapter" aria-labelledby="8-foreground-jobs-background-jobs-and-terminal-control"><div class="chapter-number">SECTION 09</div><h2 id="8-foreground-jobs-background-jobs-and-terminal-control">Foreground jobs, background jobs, and terminal control</h2><p>When you type <code>sleep 60</code>, the shell normally waits while that command is in the <strong>foreground</strong>. Add <code>&amp;</code> to launch a background job and regain the prompt immediately:</p>
-<pre><code class="language-bash">sleep 60 &amp;
+</section><section aria-labelledby="8-foreground-jobs-background-jobs-and-terminal-control" class="chapter"><h2 id="8-foreground-jobs-background-jobs-and-terminal-control">Foreground jobs, background jobs, and terminal control</h2><p>When you type <code>sleep 60</code>, the shell normally waits while that command is in the <strong>foreground</strong>. Add <code>&amp;</code> to launch a background job and regain the prompt immediately:</p>
+<div class="obj-code" data-object="code" data-source="code-8"><p class="obj-label">Foreground jobs, background jobs, and terminal control — example 8</p><pre aria-label="Foreground jobs, background jobs, and terminal control — example 8" tabindex="0"><code class="language-bash">sleep 60 &amp;
 demo_pid=$!           # PID of the last background job's last process
 jobs -l               # job number(s), process(es), and status
-ps -p &quot;$demo_pid&quot; -o pid,ppid,stat,comm
-</code></pre>
+ps -p "$demo_pid" -o pid,ppid,stat,comm
+</code></pre></div>
 <p>A <strong>job ID</strong> (for example <code>%1</code>) is local to the shell's job table. A <strong>PID</strong> is a kernel identifier within a PID namespace; <strong>PGID</strong> is the process group ID used for terminal job control. A pipeline may have several PIDs sharing a process group.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-0408-caption">
-<strong class="diagram-title">Terminal job control and signals</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-0408-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 440" width="680" height="440" role="img" aria-labelledby="v-diagram-0408-title v-diagram-0408-desc">
+<figure aria-labelledby="diagram-0408-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-8">
+<strong class="diagram-title obj-label">Terminal job control and signals</strong>
+<div aria-labelledby="diagram-0408-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-0408-title v-diagram-0408-desc" class="vector-diagram obj-svg" height="440" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 440" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-0408-title">Terminal job control and signals</title><desc id="v-diagram-0408-desc">Terminal job control and signals Interactive terminal → foreground process group Ctrl+C → SIGINT Ctrl+Z → SIGTSTP A command or pipeline receives terminal-generated signals. Background job Started with &amp; or bg. No foreground terminal control. Shell job table jobs -l · fg %+ · bg %+ Tracks job IDs (%1); pipelines may have several member PIDs. Signals kill -TERM PID → target process. SIGSTOP pauses; SIGCONT resumes; SIGTERM requests exit; SIGKILL forces termination. Foreground/background is a shell/terminal relationship; R/S/T are kernel states. Ctrl+C affects the controlling terminal’s foreground process group, not an arbitrary PID. Job control, terminal and process groups</desc>
-<defs><marker id="v-diagram-0408-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="20" y="35" width="240" height="130" rx="12" class="v-terminal"/><text x="36" y="68" class="v-terminal-label" text-anchor="start">INTERACTIVE TERMINAL</text><text x="36" y="106" class="v-terminal-label" text-anchor="start">Ctrl+C → SIGINT</text><text x="36" y="136" class="v-terminal-label" text-anchor="start">Ctrl+Z → SIGTSTP</text><path d="M262 100H366" class="v-wire " marker-end="url(#v-diagram-0408-arrow)"/><text x="310" y="82" class="v-mono" text-anchor="middle">to group</text><rect x="370" y="35" width="290" height="130" rx="12" class="v-core"/><text x="384" y="63" class="v-label" text-anchor="start">Foreground process group</text><text x="384" y="87" class="v-small" text-anchor="start">Command / pipeline</text><text x="384" y="108" class="v-small" text-anchor="start">Receives terminal signals.</text><rect x="20" y="250" width="300" height="110" rx="12" class="v-panel"/><text x="34" y="278" class="v-label" text-anchor="start">Background job</text><text x="34" y="302" class="v-small" text-anchor="start">Started with &amp; or bg.</text><text x="34" y="323" class="v-small" text-anchor="start">No foreground terminal control.</text><rect x="370" y="250" width="290" height="110" rx="12" class="v-panel"/><text x="384" y="278" class="v-label" text-anchor="start">Shell job table</text><text x="384" y="302" class="v-small" text-anchor="start">jobs -l · fg %+ · bg %+</text><text x="384" y="323" class="v-small" text-anchor="start">Job IDs (%1); several PIDs.</text><path d="M322 305H366" class="v-wire " marker-end="url(#v-diagram-0408-arrow)"/><path d="M515 167V246" class="v-wire " marker-end="url(#v-diagram-0408-arrow)"/><text x="20" y="413" class="v-mono" text-anchor="start">kill -TERM PID → a target process, not the job ID.</text>
+<defs><marker id="v-diagram-0408-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-terminal" height="130" rx="12" width="240" x="20" y="35"></rect><text class="v-terminal-label" text-anchor="start" x="36" y="68">INTERACTIVE TERMINAL</text><text class="v-terminal-label" text-anchor="start" x="36" y="106">Ctrl+C → SIGINT</text><text class="v-terminal-label" text-anchor="start" x="36" y="136">Ctrl+Z → SIGTSTP</text><path class="v-wire edge" d="M262 100H366" marker-end="url(#v-diagram-0408-arrow)"></path><text class="v-mono" text-anchor="middle" x="310" y="82">to group</text><rect class="v-core" height="130" rx="12" width="290" x="370" y="35"></rect><text class="v-label" text-anchor="start" x="384" y="63">Foreground process group</text><text class="v-small" text-anchor="start" x="384" y="87">Command / pipeline</text><text class="v-small" text-anchor="start" x="384" y="108">Receives terminal signals.</text><rect class="v-panel" height="110" rx="12" width="300" x="20" y="250"></rect><text class="v-label" text-anchor="start" x="34" y="278">Background job</text><text class="v-small" text-anchor="start" x="34" y="302">Started with &amp; or bg.</text><text class="v-small" text-anchor="start" x="34" y="323">No foreground terminal control.</text><rect class="v-panel" height="110" rx="12" width="290" x="370" y="250"></rect><text class="v-label" text-anchor="start" x="384" y="278">Shell job table</text><text class="v-small" text-anchor="start" x="384" y="302">jobs -l · fg %+ · bg %+</text><text class="v-small" text-anchor="start" x="384" y="323">Job IDs (%1); several PIDs.</text><path class="v-wire edge" d="M322 305H366" marker-end="url(#v-diagram-0408-arrow)"></path><path class="v-wire edge" d="M515 167V246" marker-end="url(#v-diagram-0408-arrow)"></path><text class="v-mono" text-anchor="start" x="20" y="413">kill -TERM PID → a target process, not the job ID.</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">Foreground/background is a shell/terminal relationship; R/S/T are kernel states. Ctrl+C affects the controlling terminal’s foreground process group, not an arbitrary PID.</p>
 <figcaption id="diagram-0408-caption">Job control, terminal and process groups</figcaption></figure>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Foreground jobs, background jobs, and terminal control — Action / Typical interactive Bash control / Effect" class="table-scroll obj-table" data-object="comparison" data-source="table-6" role="region" tabindex="0"><table><caption>Foreground jobs, background jobs, and terminal control — Action / Typical interactive Bash control / Effect</caption>
 <thead>
 <tr>
-<th>Action</th>
-<th>Typical interactive Bash control</th>
-<th>Effect</th>
+<th scope="col">Action</th>
+<th scope="col">Typical interactive Bash control</th>
+<th scope="col">Effect</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Run in background</td>
+<th scope="row">Run in background</th>
 <td><code>command &amp;</code></td>
 <td>Launch asynchronous job</td>
 </tr>
 <tr>
-<td>List jobs</td>
+<th scope="row">List jobs</th>
 <td><code>jobs -l</code></td>
 <td>View jobs tracked by <strong>this shell</strong></td>
 </tr>
 <tr>
-<td>Suspend foreground</td>
+<th scope="row">Suspend foreground</th>
 <td><code>Ctrl+Z</code></td>
 <td>Terminal sends <code>SIGTSTP</code> to foreground process group</td>
 </tr>
 <tr>
-<td>Resume background</td>
+<th scope="row">Resume background</th>
 <td><code>bg %+</code></td>
 <td>Resume current stopped job</td>
 </tr>
 <tr>
-<td>Bring to foreground</td>
+<th scope="row">Bring to foreground</th>
 <td><code>fg %+</code></td>
 <td>Put current job in foreground</td>
 </tr>
 <tr>
-<td>Interrupt foreground</td>
+<th scope="row">Interrupt foreground</th>
 <td><code>Ctrl+C</code></td>
 <td>Terminal sends <code>SIGINT</code> to foreground process group</td>
 </tr>
 </tbody>
 </table></div>
 <p><strong>Foreground ≠ running, and background ≠ sleeping.</strong> Foreground/background describes how the shell and controlling terminal manage a job; <code>R/S/T/...</code> describes kernel scheduling state. Background processes can use substantial CPU.</p>
-</section><section class="chapter" aria-labelledby="9-signals-and-shutdown-behavior"><div class="chapter-number">SECTION 10</div><h2 id="9-signals-and-shutdown-behavior">Signals and shutdown behavior</h2><p>A <strong>signal</strong> is an asynchronous notification to a process or thread. The <code>kill</code> command sends a signal; despite its name, it does <strong>not</strong> always terminate the process.</p>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+</section><section aria-labelledby="9-signals-and-shutdown-behavior" class="chapter"><h2 id="9-signals-and-shutdown-behavior">Signals and shutdown behavior</h2><p>A <strong>signal</strong> is an asynchronous notification to a process or thread. The <code>kill</code> command sends a signal; despite its name, it does <strong>not</strong> always terminate the process.</p>
+<div aria-label="Signals and shutdown behavior — Signal / Name / Default use / effect" class="table-scroll obj-table" data-object="comparison" data-source="table-7" role="region" tabindex="0"><table><caption>Signals and shutdown behavior — Signal / Name / Default use / effect</caption>
 <thead>
 <tr>
-<th>Signal</th>
-<th>Name</th>
-<th>Default use / effect</th>
+<th scope="col">Signal</th>
+<th scope="col">Name</th>
+<th scope="col">Default use / effect</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>SIGTERM</code> (<code>15</code>)</td>
+<th scope="row"><code>SIGTERM</code> (<code>15</code>)</th>
 <td>Termination request</td>
 <td>Default for <code>kill PID</code>; can be caught or handled</td>
 </tr>
 <tr>
-<td><code>SIGINT</code> (<code>2</code>)</td>
+<th scope="row"><code>SIGINT</code> (<code>2</code>)</th>
 <td>Interrupt</td>
 <td>Usually generated by Ctrl+C in terminal</td>
 </tr>
 <tr>
-<td><code>SIGTSTP</code></td>
+<th scope="row"><code>SIGTSTP</code></th>
 <td>Interactive stop</td>
 <td>Typically generated by Ctrl+Z; can be handled</td>
 </tr>
 <tr>
-<td><code>SIGSTOP</code></td>
+<th scope="row"><code>SIGSTOP</code></th>
 <td>Force stop</td>
 <td>Cannot be caught, ignored, or blocked</td>
 </tr>
 <tr>
-<td><code>SIGCONT</code></td>
+<th scope="row"><code>SIGCONT</code></th>
 <td>Continue</td>
 <td>Resume a stopped process</td>
 </tr>
 <tr>
-<td><code>SIGKILL</code> (<code>9</code>)</td>
+<th scope="row"><code>SIGKILL</code> (<code>9</code>)</th>
 <td>Force termination</td>
 <td>Cannot be caught or ignored; no user-space cleanup handler</td>
 </tr>
 <tr>
-<td><code>SIGHUP</code></td>
+<th scope="row"><code>SIGHUP</code></th>
 <td>Hangup</td>
 <td>Historically terminal disconnect; some daemons use it for reload</td>
 </tr>
 <tr>
-<td><code>SIGCHLD</code></td>
+<th scope="row"><code>SIGCHLD</code></th>
 <td>Child state change</td>
 <td>Notifies parent about child changes</td>
 </tr>
 </tbody>
 </table></div>
-<pre><code class="language-bash">kill -TERM &quot;$demo_pid&quot;   # request graceful termination
-kill -STOP &quot;$demo_pid&quot;   # pause (without terminating)
-kill -CONT &quot;$demo_pid&quot;   # resume
-# kill -KILL &quot;$demo_pid&quot; # last resort; no normal user-space cleanup
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-9"><p class="obj-label">Signals and shutdown behavior — example 9</p><pre aria-label="Signals and shutdown behavior — example 9" tabindex="0"><code class="language-bash">kill -TERM "$demo_pid"   # request graceful termination
+kill -STOP "$demo_pid"   # pause (without terminating)
+kill -CONT "$demo_pid"   # resume
+# kill -KILL "$demo_pid" # last resort; no normal user-space cleanup
+</code></pre></div>
 <p>Use <strong>TERM before KILL</strong>. <code>SIGKILL</code> cannot be caught, but it is not guaranteed to make every task disappear <em>instantaneously</em> (for example, some kernel waits may delay completion). Stop only processes you own and intend to control.</p>
 <p>A convention often seen in Bash is an exit status of <strong><code>128 + signal number</code></strong> when a job terminates from a signal (for example, <code>143</code> for <code>SIGTERM</code>); this is shell reporting behavior, not an explicit application exit code.</p>
 <h3 id="wait-is-important"><code>wait</code> is important</h3>
-<pre><code class="language-bash">sleep 120 &amp;
+<div class="obj-code" data-object="code" data-source="code-10"><p class="obj-label">wait is important — example 10</p><pre aria-label="wait is important — example 10" tabindex="0"><code class="language-bash">sleep 120 &amp;
 child=$!
-kill -TERM &quot;$child&quot;
-wait &quot;$child&quot;
+kill -TERM "$child"
+wait "$child"
 result=$?            # may be 143 in Bash
-printf 'wait status=%s\n' &quot;$result&quot;
-</code></pre>
+printf 'wait status=%s\n' "$result"
+</code></pre></div>
 <p>The <code>wait</code> builtin can retrieve the status of a shell child/job. It cannot generally wait for an arbitrary unrelated process. For reliably managing a service's lifetime, a service manager or supervisor is usually a better tool than an ad-hoc background shell job.</p>
-</section><section class="chapter" aria-labelledby="10-process-inspection-and-troubleshooting"><div class="chapter-number">SECTION 11</div><h2 id="10-process-inspection-and-troubleshooting">Process inspection and troubleshooting</h2><h3 id="quick-inspection-commands">Quick inspection commands</h3>
-<pre><code class="language-bash">ps -eo pid,ppid,user,stat,ni,%cpu,%mem,rss,etime,comm --sort=-%cpu | head -15
+</section><section aria-labelledby="10-process-inspection-and-troubleshooting" class="chapter"><h2 id="10-process-inspection-and-troubleshooting">Process inspection and troubleshooting</h2><h3 id="quick-inspection-commands">Quick inspection commands</h3>
+<div class="obj-code" data-object="code" data-source="code-11"><p class="obj-label">Quick inspection commands — example 11</p><pre aria-label="Quick inspection commands — example 11" tabindex="0"><code class="language-bash">ps -eo pid,ppid,user,stat,ni,%cpu,%mem,rss,etime,comm --sort=-%cpu | head -15
 ps -p 1 -o pid,ppid,args
 top                        # press q to quit
 pgrep -a sleep             # if pgrep is installed
-</code></pre>
+</code></pre></div>
 <p><code>ps</code> is a <strong>snapshot</strong>; <code>top</code> repeatedly refreshes. <code>ps -eo</code> requests a selected set of columns for all visible processes. Do not assume that every process is visible inside a container or with <code>/proc</code> access restrictions.</p>
 <h3 id="what-procpid-exposes">What <code>/proc/PID</code> exposes</h3>
 <p><code>/proc</code> is a <strong>virtual filesystem</strong>: files here are generated by the kernel rather than saved as normal persistent disk files. Examples (replace <code>PID</code> with a real PID):</p>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Process inspection and troubleshooting — Path / Information" class="table-scroll obj-table" data-object="comparison" data-source="table-8" role="region" tabindex="0"><table><caption>Process inspection and troubleshooting — Path / Information</caption>
 <thead>
 <tr>
-<th>Path</th>
-<th>Information</th>
+<th scope="col">Path</th>
+<th scope="col">Information</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>/proc/PID/status</code></td>
+<th scope="row"><code>/proc/PID/status</code></th>
 <td>Readable identity, states, threads, memory summary</td>
 </tr>
 <tr>
-<td><code>/proc/PID/cmdline</code></td>
+<th scope="row"><code>/proc/PID/cmdline</code></th>
 <td>NUL-separated process arguments</td>
 </tr>
 <tr>
-<td><code>/proc/PID/cwd</code></td>
+<th scope="row"><code>/proc/PID/cwd</code></th>
 <td>Symlink to current working directory</td>
 </tr>
 <tr>
-<td><code>/proc/PID/exe</code></td>
+<th scope="row"><code>/proc/PID/exe</code></th>
 <td>Symlink to executable (subject to permissions)</td>
 </tr>
 <tr>
-<td><code>/proc/PID/fd/</code></td>
+<th scope="row"><code>/proc/PID/fd/</code></th>
 <td>Open file descriptors</td>
 </tr>
 <tr>
-<td><code>/proc/PID/maps</code></td>
+<th scope="row"><code>/proc/PID/maps</code></th>
 <td>Virtual memory mappings</td>
 </tr>
 <tr>
-<td><code>/proc/PID/task/</code></td>
+<th scope="row"><code>/proc/PID/task/</code></th>
 <td>Per-thread entries</td>
 </tr>
 <tr>
-<td><code>/proc/PID/stat</code></td>
+<th scope="row"><code>/proc/PID/stat</code></th>
 <td>Machine-oriented process counters</td>
 </tr>
 </tbody>
@@ -539,202 +536,202 @@ pgrep -a sleep             # if pgrep is installed
 <p>Trace a short command you own: <code>strace -e trace=file -- ls .</code> shows kernel calls involving filenames; <code>ltrace -- /bin/true</code> can show dynamic library calls if the tool, program and architecture support it. An empty library trace doesn’t prove the program did no work. Tracing can change timings and expose data, so don’t attach to someone else’s or a sensitive process.</p>
 <p>On a cgroup v2 system, <code>cat /proc/self/cgroup</code> shows the caller’s group (a unified hierarchy entry begins <code>0::</code>). For a systemd service, <code>systemctl show -p ControlGroup SERVICE</code> gives its group; the corresponding directory under <code>/sys/fs/cgroup</code> can expose <code>cpu.stat</code>, <code>memory.current</code>, <code>memory.events</code> and <code>io.stat</code> when available. Group limits can explain throttling or kills even if the host has spare resources. Use systemd resource controls such as <code>CPUWeight=</code> for relative CPU shares and <code>MemoryMax=</code> for a memory ceiling; test only on a disposable unit and don’t edit manager-owned cgroup files by hand. See <a href="https://docs.kernel.org/admin-guide/cgroup-v2.html">the kernel’s cgroup v2 guide</a>.</p>
 <h3 id="a-practical-diagnosis-map">A practical diagnosis map</h3>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Process inspection and troubleshooting — Symptom / First thing to check / Likely direction" class="table-scroll obj-table" data-object="comparison" data-source="table-9" role="region" tabindex="0"><table><caption>Process inspection and troubleshooting — Symptom / First thing to check / Likely direction</caption>
 <thead>
 <tr>
-<th>Symptom</th>
-<th>First thing to check</th>
-<th>Likely direction</th>
+<th scope="col">Symptom</th>
+<th scope="col">First thing to check</th>
+<th scope="col">Likely direction</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Process seems unresponsive</td>
+<th scope="row">Process seems unresponsive</th>
 <td><code>ps -o stat,wchan:24 -p PID</code></td>
 <td>Sleeping, stopped, uninterruptible wait, or runnable?</td>
 </tr>
 <tr>
-<td>CPU usage unexpectedly high</td>
+<th scope="row">CPU usage unexpectedly high</th>
 <td><code>top -p PID</code>, <code>ps -o %cpu,time</code></td>
 <td>Busy threads, loop, workload pressure</td>
 </tr>
 <tr>
-<td>Disk space not recovered after deletion</td>
+<th scope="row">Disk space not recovered after deletion</th>
 <td><code>/proc/PID/fd/</code> (if process known), <code>lsof +L1</code> (optional)</td>
 <td>Deleted file still open</td>
 </tr>
 <tr>
-<td>Unexpected process disappearance</td>
+<th scope="row">Unexpected process disappearance</th>
 <td>Exit status, app logs, system journal</td>
 <td>Signal, error, crash, out-of-memory event</td>
 </tr>
 <tr>
-<td>Zombies accumulate</td>
+<th scope="row">Zombies accumulate</th>
 <td><code>ps -eo pid,ppid,stat,comm</code></td>
 <td>Parent not reaping children</td>
 </tr>
 <tr>
-<td>High memory number</td>
+<th scope="row">High memory number</th>
 <td>Compare <code>RSS</code> vs <code>VSZ</code>; mappings</td>
 <td>Mapped vs resident pages; shared memory</td>
 </tr>
 <tr>
-<td>Background job vanished on logout</td>
+<th scope="row">Background job vanished on logout</th>
 <td>Shell/session behavior; supervisor</td>
 <td>Consider <code>systemd --user</code>, system service, or other supervisor</td>
 </tr>
 </tbody>
 </table></div>
 <p>For managed services on a systemd machine:</p>
-<pre><code class="language-bash">systemctl status sshd       # service name can differ; may require permissions
+<div class="obj-code" data-object="code" data-source="code-12"><p class="obj-label">A practical diagnosis map — example 12</p><pre aria-label="A practical diagnosis map — example 12" tabindex="0"><code class="language-bash">systemctl status sshd       # service name can differ; may require permissions
 systemctl --user list-units --type=service --no-pager
-</code></pre>
+</code></pre></div>
 <p>Not every Linux environment has systemd, and commands may fail in stripped-down containers. <strong>Service</strong>, <strong>process</strong>, and <strong>shell job</strong> describe different management layers.</p>
 <h3 id="end-to-end-example-trace-one-shell-command-mentally">End-to-end example: trace one shell command mentally</h3>
 <p>Consider a real log-filtering command:</p>
-<pre><code class="language-bash">grep 'ERROR' application.log &gt; errors.log &amp;
+<div class="obj-code" data-object="code" data-source="code-13"><p class="obj-label">End-to-end example: trace one shell command mentally — example 13</p><pre aria-label="End-to-end example: trace one shell command mentally — example 13" tabindex="0"><code class="language-bash">grep 'ERROR' application.log &gt; errors.log &amp;
 filter_pid=$!
-</code></pre>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+</code></pre></div>
+<div aria-label="Process inspection and troubleshooting — Stage / What happens" class="table-scroll obj-table" data-object="comparison" data-source="table-10" role="region" tabindex="0"><table><caption>Process inspection and troubleshooting — Stage / What happens</caption>
 <thead>
 <tr>
-<th>Stage</th>
-<th>What happens</th>
+<th scope="col">Stage</th>
+<th scope="col">What happens</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>1. Shell parsing</td>
+<th scope="row">1. Shell parsing</th>
 <td>Bash recognizes <code>grep</code>, its arguments, output redirection <code>&gt;</code>, and <code>&amp;</code>.</td>
 </tr>
 <tr>
-<td>2. File preparation</td>
+<th scope="row">2. File preparation</th>
 <td>The output file is opened (created or truncated) and will become stdout (<code>FD 1</code>) for the command.</td>
 </tr>
 <tr>
-<td>3. Child launch</td>
+<th scope="row">3. Child launch</th>
 <td>Bash arranges for an external <code>grep</code> process, typically with fork/spawn then exec. <code>$!</code> records the asynchronous job's PID.</td>
 </tr>
 <tr>
-<td>4. File access</td>
+<th scope="row">4. File access</th>
 <td><code>grep</code> opens <code>application.log</code>; the kernel checks access permissions and supplies data through file-descriptor operations.</td>
 </tr>
 <tr>
-<td>5. Scheduling</td>
+<th scope="row">5. Scheduling</th>
 <td>The process alternates between CPU work and waiting for data, depending on caching and I/O.</td>
 </tr>
 <tr>
-<td>6. Completion</td>
+<th scope="row">6. Completion</th>
 <td><code>grep</code> exits with a status: for GNU grep, <code>0</code> means a match, <code>1</code> means no match, and <code>2</code> generally means an error.</td>
 </tr>
 <tr>
-<td>7. Reaping</td>
-<td>The shell can call <code>wait &quot;$filter_pid&quot;</code> to retrieve the job's status.</td>
+<th scope="row">7. Reaping</th>
+<td>The shell can call <code>wait "$filter_pid"</code> to retrieve the job's status.</td>
 </tr>
 </tbody>
 </table></div>
 <p>The kernel doesn't understand “filter log messages” as a special operation. It manages <strong>process creation, CPU scheduling, permissions, memory mappings, open file descriptors and exit reporting</strong>; <code>grep</code> implements the actual filtering logic in user space.</p>
 <p>If you later run a service (for example, a database or an HTTP server), the underlying mechanisms are the same. The major difference is usually <strong>lifetime and supervision</strong>: a service manager may restart the process, capture its output, limit its resources with cgroups, and send a termination signal during shutdown.</p>
-<hr />
-</section><section class="chapter" aria-labelledby="hands-on-lab--observe-real-linux-processes"><div class="chapter-number">SECTION 12</div><h2 id="hands-on-lab--observe-real-linux-processes">Hands-on lab — observe real Linux processes</h2><blockquote>
+<hr/>
+</section><section aria-labelledby="hands-on-lab--observe-real-linux-processes" class="chapter"><h2 id="hands-on-lab--observe-real-linux-processes">Hands-on lab — observe real Linux processes</h2><blockquote>
 <p><strong>Safety and setup:</strong> Use an ordinary account in an interactive <strong>Bash shell on Linux</strong>. All examples are intended to inspect your system or control a <code>sleep</code> process that <strong>you</strong> start. Keep commands for one exercise in the same shell so variables and job IDs are preserved. Expected PIDs, PPIDs and state codes vary. Do not run these examples with <code>sudo</code>.</p>
 </blockquote>
-</section><section class="chapter" aria-labelledby="exercise-1--identify-the-current-shell-and-pid-1"><div class="chapter-number">SECTION 13</div><h2 id="exercise-1--identify-the-current-shell-and-pid-1">Exercise 1 — Identify the current shell and PID 1</h2><pre><code class="language-bash">printf 'shell PID=%s\n' &quot;$$&quot;
-ps -p &quot;$$&quot; -o pid,ppid,user,stat,etime,comm,args
+</section><section aria-labelledby="exercise-1--identify-the-current-shell-and-pid-1" class="chapter"><h2 id="exercise-1--identify-the-current-shell-and-pid-1">Exercise 1 — Identify the current shell and PID 1</h2><div class="obj-code" data-object="code" data-source="code-14"><p class="obj-label">Exercise 1 — Identify the current shell and PID 1 — example 14</p><pre aria-label="Exercise 1 — Identify the current shell and PID 1 — example 14" tabindex="0"><code class="language-bash">printf 'shell PID=%s\n' "$$"
+ps -p "$$" -o pid,ppid,user,stat,etime,comm,args
 ps -p 1 -o pid,ppid,comm,args
-</code></pre>
+</code></pre></div>
 <p><strong>Observe:</strong> Which process started your shell? Is PID 1 <code>systemd</code>, a container entrypoint, or something else? Why can these answers differ?</p>
-</section><section class="chapter" aria-labelledby="exercise-2--observe-child-creation-and-the-parent-relationship"><div class="chapter-number">SECTION 14</div><h2 id="exercise-2--observe-child-creation-and-the-parent-relationship">Exercise 2 — Observe child creation and the parent relationship</h2><pre><code class="language-bash">sleep 180 &amp;
+</section><section aria-labelledby="exercise-2--observe-child-creation-and-the-parent-relationship" class="chapter"><h2 id="exercise-2--observe-child-creation-and-the-parent-relationship">Exercise 2 — Observe child creation and the parent relationship</h2><div class="obj-code" data-object="code" data-source="code-15"><p class="obj-label">Exercise 2 — Observe child creation and the parent relationship — example 15</p><pre aria-label="Exercise 2 — Observe child creation and the parent relationship — example 15" tabindex="0"><code class="language-bash">sleep 180 &amp;
 demo_pid=$!
-printf 'shell=%s  child=%s\n' &quot;$$&quot; &quot;$demo_pid&quot;
-ps -p &quot;$demo_pid&quot; -o pid,ppid,stat,etime,comm
+printf 'shell=%s  child=%s\n' "$$" "$demo_pid"
+ps -p "$demo_pid" -o pid,ppid,stat,etime,comm
 jobs -l
-</code></pre>
+</code></pre></div>
 <p><strong>Observe:</strong> Does the child's <code>PPID</code> equal your shell's <code>PID</code>? Is the child sleeping (<code>S</code>)? Why did the prompt immediately return? Leave this <code>sleep</code> running until Exercises 3 and 4.</p>
-</section><section class="chapter" aria-labelledby="exercise-3--read-process-information-from-proc"><div class="chapter-number">SECTION 15</div><h2 id="exercise-3--read-process-information-from-proc">Exercise 3 — Read process information from <code>/proc</code></h2><pre><code class="language-bash">cat &quot;/proc/$demo_pid/status&quot; | head -22
-readlink &quot;/proc/$demo_pid/exe&quot;
-readlink &quot;/proc/$demo_pid/cwd&quot;
-ls -l &quot;/proc/$demo_pid/fd&quot;
-ps -p &quot;$demo_pid&quot; -o pid,stat,vsz,rss,etime,time,comm
-</code></pre>
+</section><section aria-labelledby="exercise-3--read-process-information-from-proc" class="chapter"><h2 id="exercise-3--read-process-information-from-proc">Exercise 3 — Read process information from <code>/proc</code></h2><div class="obj-code" data-object="code" data-source="code-16"><p class="obj-label">Exercise 3 — Read process information from /proc — example 16</p><pre aria-label="Exercise 3 — Read process information from /proc — example 16" tabindex="0"><code class="language-bash">cat "/proc/$demo_pid/status" | head -22
+readlink "/proc/$demo_pid/exe"
+readlink "/proc/$demo_pid/cwd"
+ls -l "/proc/$demo_pid/fd"
+ps -p "$demo_pid" -o pid,stat,vsz,rss,etime,time,comm
+</code></pre></div>
 <p><strong>Observe:</strong> Find <code>Name</code>, <code>State</code>, <code>Pid</code>, <code>PPid</code>, <code>Threads</code>, <code>VmSize</code>, and <code>VmRSS</code>. Why does <code>ETIME</code> increase while accumulated CPU <code>TIME</code> stays almost unchanged?</p>
-</section><section class="chapter" aria-labelledby="exercise-4--stop-resume-terminate-and-reap-your-child"><div class="chapter-number">SECTION 16</div><h2 id="exercise-4--stop-resume-terminate-and-reap-your-child">Exercise 4 — Stop, resume, terminate and reap <strong>your</strong> child</h2><pre><code class="language-bash">kill -STOP &quot;$demo_pid&quot;
-ps -p &quot;$demo_pid&quot; -o pid,stat,comm   # expect a T state
-kill -CONT &quot;$demo_pid&quot;
-ps -p &quot;$demo_pid&quot; -o pid,stat,comm   # usually S again
-kill -TERM &quot;$demo_pid&quot;
-wait &quot;$demo_pid&quot;
+</section><section aria-labelledby="exercise-4--stop-resume-terminate-and-reap-your-child" class="chapter"><h2 id="exercise-4--stop-resume-terminate-and-reap-your-child">Exercise 4 — Stop, resume, terminate and reap <strong>your</strong> child</h2><div class="obj-code" data-object="code" data-source="code-17"><p class="obj-label">Exercise 4 — Stop, resume, terminate and reap your child — example 17</p><pre aria-label="Exercise 4 — Stop, resume, terminate and reap your child — example 17" tabindex="0"><code class="language-bash">kill -STOP "$demo_pid"
+ps -p "$demo_pid" -o pid,stat,comm   # expect a T state
+kill -CONT "$demo_pid"
+ps -p "$demo_pid" -o pid,stat,comm   # usually S again
+kill -TERM "$demo_pid"
+wait "$demo_pid"
 result=$?
-printf 'wait result=%s\n' &quot;$result&quot;
-ps -p &quot;$demo_pid&quot; -o pid,stat,comm   # should no longer show this child
-</code></pre>
+printf 'wait result=%s\n' "$result"
+ps -p "$demo_pid" -o pid,stat,comm   # should no longer show this child
+</code></pre></div>
 <p><strong>Observe:</strong> Which signals changed the state without exiting? Which caused exit? Why can a <code>wait</code> result be nonzero here? <code>ps</code> may race with a short-lived state transition.</p>
-</section><section class="chapter" aria-labelledby="exercise-5--interactive-job-control-run-commands-separately"><div class="chapter-number">SECTION 17</div><h2 id="exercise-5--interactive-job-control-run-commands-separately">Exercise 5 — Interactive job control (run commands separately)</h2><pre><code class="language-bash">sleep 90
-</code></pre>
+</section><section aria-labelledby="exercise-5--interactive-job-control-run-commands-separately" class="chapter"><h2 id="exercise-5--interactive-job-control-run-commands-separately">Exercise 5 — Interactive job control (run commands separately)</h2><div class="obj-code" data-object="code" data-source="code-18"><p class="obj-label">Exercise 5 — Interactive job control (run commands separately) — example 18</p><pre aria-label="Exercise 5 — Interactive job control (run commands separately) — example 18" tabindex="0"><code class="language-bash">sleep 90
+</code></pre></div>
 <p>While <code>sleep</code> is in the foreground: press <strong>Ctrl+Z</strong>, then:</p>
-<pre><code class="language-bash">jobs -l
+<div class="obj-code" data-object="code" data-source="code-19"><p class="obj-label">Exercise 5 — Interactive job control (run commands separately) — example 19</p><pre aria-label="Exercise 5 — Interactive job control (run commands separately) — example 19" tabindex="0"><code class="language-bash">jobs -l
 bg %+
 jobs -l
 fg %+
-</code></pre>
+</code></pre></div>
 <p>Once it returns to the foreground, press <strong>Ctrl+C</strong>. Then run <code>jobs</code>.</p>
 <p><strong>Observe:</strong> What changed when you pressed Ctrl+Z compared with Ctrl+C? Can a job be both <em>background</em> and <em>running</em>? Why do <code>fg</code> and <code>bg</code> take shell job IDs rather than requiring a PID?</p>
-</section><section class="chapter" aria-labelledby="exercise-6--exit-codes-and-the-previous-commands-status"><div class="chapter-number">SECTION 18</div><h2 id="exercise-6--exit-codes-and-the-previous-commands-status">Exercise 6 — Exit codes and the previous command's status</h2><pre><code class="language-bash">true
-printf 'true=%s\n' &quot;$?&quot;
+</section><section aria-labelledby="exercise-6--exit-codes-and-the-previous-commands-status" class="chapter"><h2 id="exercise-6--exit-codes-and-the-previous-commands-status">Exercise 6 — Exit codes and the previous command's status</h2><div class="obj-code" data-object="code" data-source="code-20"><p class="obj-label">Exercise 6 — Exit codes and the previous command's status — example 20</p><pre aria-label="Exercise 6 — Exit codes and the previous command's status — example 20" tabindex="0"><code class="language-bash">true
+printf 'true=%s\n' "$?"
 false
-printf 'false=%s\n' &quot;$?&quot;
+printf 'false=%s\n' "$?"
 ls /path-that-does-not-exist 2&gt;/dev/null
 code=$?
-printf 'failed ls=%s\n' &quot;$code&quot;
-</code></pre>
+printf 'failed ls=%s\n' "$code"
+</code></pre></div>
 <p><strong>Observe:</strong> Why must you capture <code>$?</code> before running another command? Why is every nonzero exit status not necessarily a signal-related failure?</p>
-</section><section class="chapter" aria-labelledby="exercise-7--lower-the-scheduling-priority-of-your-own-process"><div class="chapter-number">SECTION 19</div><h2 id="exercise-7--lower-the-scheduling-priority-of-your-own-process">Exercise 7 — Lower the scheduling priority of your own process</h2><pre><code class="language-bash">nice -n 10 sleep 120 &amp;
+</section><section aria-labelledby="exercise-7--lower-the-scheduling-priority-of-your-own-process" class="chapter"><h2 id="exercise-7--lower-the-scheduling-priority-of-your-own-process">Exercise 7 — Lower the scheduling priority of your own process</h2><div class="obj-code" data-object="code" data-source="code-21"><p class="obj-label">Exercise 7 — Lower the scheduling priority of your own process — example 21</p><pre aria-label="Exercise 7 — Lower the scheduling priority of your own process — example 21" tabindex="0"><code class="language-bash">nice -n 10 sleep 120 &amp;
 low_pid=$!
-ps -p &quot;$low_pid&quot; -o pid,ni,pri,stat,comm
-kill -TERM &quot;$low_pid&quot;
-wait &quot;$low_pid&quot; 2&gt;/dev/null || true
-</code></pre>
+ps -p "$low_pid" -o pid,ni,pri,stat,comm
+kill -TERM "$low_pid"
+wait "$low_pid" 2&gt;/dev/null || true
+</code></pre></div>
 <p><strong>Observe:</strong> Is <code>NI</code> higher than your shell's? Does a larger nice value indicate stronger or weaker preference to receive CPU time? Does a sleeping program demonstrate a meaningful CPU-performance difference? (No.)</p>
-</section><section class="chapter" aria-labelledby="exercise-8--see-stdin-stdout-stderr-and-a-pipeline"><div class="chapter-number">SECTION 20</div><h2 id="exercise-8--see-stdin-stdout-stderr-and-a-pipeline">Exercise 8 — See stdin, stdout, stderr and a pipeline</h2><pre><code class="language-bash">mkdir -p &quot;$HOME/linux-processes-lab&quot;
-cd &quot;$HOME/linux-processes-lab&quot;
+</section><section aria-labelledby="exercise-8--see-stdin-stdout-stderr-and-a-pipeline" class="chapter"><h2 id="exercise-8--see-stdin-stdout-stderr-and-a-pipeline">Exercise 8 — See stdin, stdout, stderr and a pipeline</h2><div class="obj-code" data-object="code" data-source="code-22"><p class="obj-label">Exercise 8 — See stdin, stdout, stderr and a pipeline — example 22</p><pre aria-label="Exercise 8 — See stdin, stdout, stderr and a pipeline — example 22" tabindex="0"><code class="language-bash">mkdir -p "$HOME/linux-processes-lab"
+cd "$HOME/linux-processes-lab"
 printf 'alpha\nbeta\ngamma\n' &gt; input.txt
 grep beta &lt; input.txt &gt; matches.txt
 ls /file-that-does-not-exist 2&gt; errors.txt
 cat matches.txt
 cat errors.txt
 printf 'a\nb\n' | grep b
-</code></pre>
+</code></pre></div>
 <p><strong>Observe:</strong> Which streams were redirected in each example? Why does a pipeline connect processes rather than simply concatenate commands? The files you created remain in <code>~/linux-processes-lab</code> until you choose to remove them.</p>
-</section><section class="chapter" aria-labelledby="exercise-9--compare-a-process-snapshot-with-an-updating-view"><div class="chapter-number">SECTION 21</div><h2 id="exercise-9--compare-a-process-snapshot-with-an-updating-view">Exercise 9 — Compare a process snapshot with an updating view</h2><pre><code class="language-bash">ps -eo pid,ppid,stat,%cpu,%mem,etime,comm --sort=-%cpu | head -12
+</section><section aria-labelledby="exercise-9--compare-a-process-snapshot-with-an-updating-view" class="chapter"><h2 id="exercise-9--compare-a-process-snapshot-with-an-updating-view">Exercise 9 — Compare a process snapshot with an updating view</h2><div class="obj-code" data-object="code" data-source="code-23"><p class="obj-label">Exercise 9 — Compare a process snapshot with an updating view — example 23</p><pre aria-label="Exercise 9 — Compare a process snapshot with an updating view — example 23" tabindex="0"><code class="language-bash">ps -eo pid,ppid,stat,%cpu,%mem,etime,comm --sort=-%cpu | head -12
 top
-</code></pre>
+</code></pre></div>
 <p>Press <code>q</code> to leave <code>top</code>. <strong>Observe:</strong> Why can the order and utilization values differ? What is the difference between elapsed time and CPU time?</p>
-</section><section class="chapter" aria-labelledby="exercise-10--optional-demonstrate-child-waiting-from-python"><div class="chapter-number">SECTION 22</div><h2 id="exercise-10--optional-demonstrate-child-waiting-from-python">Exercise 10 — Optional: demonstrate child waiting from Python</h2><p>Requires <code>python3</code> and runs only a harmless <code>sleep</code> process:</p>
-<pre><code class="language-bash">python3 - &lt;&lt;'PY'
+</section><section aria-labelledby="exercise-10--optional-demonstrate-child-waiting-from-python" class="chapter"><h2 id="exercise-10--optional-demonstrate-child-waiting-from-python">Exercise 10 — Optional: demonstrate child waiting from Python</h2><p>Requires <code>python3</code> and runs only a harmless <code>sleep</code> process:</p>
+<div class="obj-code" data-object="code" data-source="code-24"><p class="obj-label">Exercise 10 — Optional: demonstrate child waiting from Python — example 24</p><pre aria-label="Exercise 10 — Optional: demonstrate child waiting from Python — example 24" tabindex="0"><code class="language-bash">python3 - &lt;&lt;'PY'
 import os
 import subprocess
 
-print(&quot;parent PID:&quot;, os.getpid())
-child = subprocess.Popen([&quot;sleep&quot;, &quot;2&quot;])
-print(&quot;child PID:&quot;, child.pid)
+print("parent PID:", os.getpid())
+child = subprocess.Popen(["sleep", "2"])
+print("child PID:", child.pid)
 status = child.wait()
-print(&quot;child exit code:&quot;, status)
+print("child exit code:", status)
 PY
-</code></pre>
+</code></pre></div>
 <p><strong>Observe:</strong> Which Python call starts the child, and which waits for it? Why is the child PID different from the Python interpreter's PID? <code>subprocess</code> may use different underlying spawn mechanisms; the observable parent/child and wait relationship still applies.</p>
-<hr />
-</section><section class="chapter" aria-labelledby="common-misconceptions"><div class="chapter-number">SECTION 23</div><h2 id="common-misconceptions">Common misconceptions</h2><ol>
-<li><strong>&quot;One program = one process.&quot;</strong> An executable can have multiple simultaneous processes; each can have several threads.</li>
-<li><strong>&quot;<code>exec()</code> creates a new PID.&quot;</strong> No: successful <code>execve()</code> replaces the program image without changing the PID.</li>
-<li><strong>&quot;A sleeping process uses CPU.&quot;</strong> It may consume almost none while waiting; it remains a live process.</li>
-<li><strong>&quot;Foreground = running; background = sleeping.&quot;</strong> These refer to different concepts.</li>
-<li><strong>&quot;VSZ equals RAM consumption.&quot;</strong> Virtual mappings are not the same as resident physical pages.</li>
-<li><strong>&quot;<code>kill</code> always kills immediately.&quot;</strong> Default <code>SIGTERM</code> is a request; SIGKILL has stronger semantics but cleanup and kernel waits matter.</li>
-<li><strong>&quot;A zombie is stuck executing.&quot;</strong> A zombie has already exited; its parent must reap it.</li>
-<li><strong>&quot;Every Linux PID 1 is systemd.&quot;</strong> Minimal systems and PID namespaces may have a different PID 1.</li>
-<li><strong>&quot;Each command in a pipeline is one shell job and one process.&quot;</strong> A job may contain multiple processes.</li>
+<hr/>
+</section><section aria-labelledby="common-misconceptions" class="chapter"><h2 id="common-misconceptions">Common misconceptions</h2><ol>
+<li><strong>"One program = one process."</strong> An executable can have multiple simultaneous processes; each can have several threads.</li>
+<li><strong>"<code>exec()</code> creates a new PID."</strong> No: successful <code>execve()</code> replaces the program image without changing the PID.</li>
+<li><strong>"A sleeping process uses CPU."</strong> It may consume almost none while waiting; it remains a live process.</li>
+<li><strong>"Foreground = running; background = sleeping."</strong> These refer to different concepts.</li>
+<li><strong>"VSZ equals RAM consumption."</strong> Virtual mappings are not the same as resident physical pages.</li>
+<li><strong>"<code>kill</code> always kills immediately."</strong> Default <code>SIGTERM</code> is a request; SIGKILL has stronger semantics but cleanup and kernel waits matter.</li>
+<li><strong>"A zombie is stuck executing."</strong> A zombie has already exited; its parent must reap it.</li>
+<li><strong>"Every Linux PID 1 is systemd."</strong> Minimal systems and PID namespaces may have a different PID 1.</li>
+<li><strong>"Each command in a pipeline is one shell job and one process."</strong> A job may contain multiple processes.</li>
 </ol>
-</section><section class="chapter" aria-labelledby="self-assessment"><div class="chapter-number">SECTION 24</div><h2 id="self-assessment">Self-assessment</h2><p>Try answering without the lesson:</p>
+</section><section aria-labelledby="self-assessment" class="chapter"><h2 id="self-assessment">Self-assessment</h2><p>Try answering without the lesson:</p>
 <ol>
 <li>Why is <code>cd /tmp</code> usually a shell builtin instead of an independent executable?</li>
 <li>Which operation creates a child and which replaces its executable image? Does <code>exec</code> change PID?</li>
@@ -747,7 +744,7 @@ PY
 <li>What do file descriptors <code>0</code>, <code>1</code>, and <code>2</code> conventionally mean?</li>
 <li>Why can Ctrl+C affect an entire pipeline rather than just the last process?</li>
 </ol>
-<details>
+<details data-object="disclosure" data-source="disclosure-1">
 <summary>Concise answer key (expand after attempting the questions)</summary>
 <ol>
 <li>An external program cannot change the parent shell's working directory.</li>
@@ -762,77 +759,77 @@ PY
 <li>The terminal sends SIGINT to the foreground <strong>process group</strong>.</li>
 </ol>
 </details>
-</section><section class="chapter" aria-labelledby="command-reference"><div class="chapter-number">SECTION 25</div><h2 id="command-reference">Command reference</h2><div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+</section><section aria-labelledby="command-reference" class="chapter"><h2 id="command-reference">Command reference</h2><div aria-label="Command reference — Command / syntax / Use" class="table-scroll obj-table" data-object="comparison" data-source="table-11" role="region" tabindex="0"><table><caption>Command reference — Command / syntax / Use</caption>
 <thead>
 <tr>
-<th>Command / syntax</th>
-<th>Use</th>
+<th scope="col">Command / syntax</th>
+<th scope="col">Use</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>ps -p PID -o pid,ppid,stat,comm</code></td>
+<th scope="row"><code>ps -p PID -o pid,ppid,stat,comm</code></th>
 <td>Inspect a chosen process</td>
 </tr>
 <tr>
-<td><code>ps -eo ... --sort=-%cpu</code></td>
+<th scope="row"><code>ps -eo ... --sort=-%cpu</code></th>
 <td>Display selected columns for all visible processes</td>
 </tr>
 <tr>
-<td><code>top</code></td>
+<th scope="row"><code>top</code></th>
 <td>Updating process and CPU view (<code>q</code> quits)</td>
 </tr>
 <tr>
-<td><code>pgrep -a name</code></td>
+<th scope="row"><code>pgrep -a name</code></th>
 <td>Find processes by name and show command lines, if installed</td>
 </tr>
 <tr>
-<td><code>pstree -p</code></td>
+<th scope="row"><code>pstree -p</code></th>
 <td>Show hierarchy, if installed</td>
 </tr>
 <tr>
-<td><code>$$</code> / <code>$!</code> / <code>$?</code></td>
+<th scope="row"><code>$$</code> / <code>$!</code> / <code>$?</code></th>
 <td>Bash shell PID / most recent async-job PID / most recent exit status</td>
 </tr>
 <tr>
-<td><code>command &amp;</code> / <code>jobs -l</code></td>
+<th scope="row"><code>command &amp;</code> / <code>jobs -l</code></th>
 <td>Start background job / inspect shell jobs</td>
 </tr>
 <tr>
-<td><code>fg %+</code> / <code>bg %+</code></td>
+<th scope="row"><code>fg %+</code> / <code>bg %+</code></th>
 <td>Resume current shell job foreground / background</td>
 </tr>
 <tr>
-<td><code>kill -TERM PID</code></td>
+<th scope="row"><code>kill -TERM PID</code></th>
 <td>Request termination</td>
 </tr>
 <tr>
-<td><code>kill -STOP PID</code> / <code>kill -CONT PID</code></td>
+<th scope="row"><code>kill -STOP PID</code> / <code>kill -CONT PID</code></th>
 <td>Pause / resume a process</td>
 </tr>
 <tr>
-<td><code>wait PID</code></td>
+<th scope="row"><code>wait PID</code></th>
 <td>Collect exit status of a child of this shell</td>
 </tr>
 <tr>
-<td><code>nice -n 10 command</code></td>
+<th scope="row"><code>nice -n 10 command</code></th>
 <td>Start an ordinary program with lower scheduling preference</td>
 </tr>
 <tr>
-<td><code>ls -l /proc/PID/fd</code></td>
+<th scope="row"><code>ls -l /proc/PID/fd</code></th>
 <td>Inspect open descriptors subject to access permissions</td>
 </tr>
 <tr>
-<td><code>cat /proc/PID/status</code></td>
+<th scope="row"><code>cat /proc/PID/status</code></th>
 <td>Read process status from procfs</td>
 </tr>
 <tr>
-<td><code>systemctl status SERVICE</code></td>
+<th scope="row"><code>systemctl status SERVICE</code></th>
 <td>Inspect a systemd-managed service, if applicable</td>
 </tr>
 </tbody>
 </table></div>
-</section><section class="chapter" aria-labelledby="next-steps-and-authoritative-references"><div class="chapter-number">SECTION 26</div><h2 id="next-steps-and-authoritative-references">Next steps and authoritative references</h2><p>This lesson builds on <strong>Lesson 01 (Linux overview)</strong> and <strong>Lesson 04 (root directory tree)</strong>. A natural follow-up is <strong>process I/O and Linux permissions</strong>, then <strong>signals, systemd services, cgroups, and namespaces</strong> in greater depth.</p>
+</section><section aria-labelledby="next-steps-and-authoritative-references" class="chapter"><h2 id="next-steps-and-authoritative-references">Next steps and authoritative references</h2><p>This lesson builds on <strong>Lesson 01 (Linux overview)</strong> and <strong>Lesson 04 (root directory tree)</strong>. A natural follow-up is <strong>process I/O and Linux permissions</strong>, then <strong>signals, systemd services, cgroups, and namespaces</strong> in greater depth.</p>
 <ul>
 <li>Linux man-pages: <a href="https://man7.org/linux/man-pages/man2/fork.2.html">fork(2)</a>, <a href="https://man7.org/linux/man-pages/man2/execve.2.html">execve(2)</a>, <a href="https://man7.org/linux/man-pages/man2/wait.2.html">wait(2)</a></li>
 <li>Linux man-pages: <a href="https://man7.org/linux/man-pages/man5/proc_pid_status.5.html">proc_pid_status(5)</a>, <a href="https://man7.org/linux/man-pages/man5/proc_pid_stat.5.html">proc_pid_stat(5)</a>, <a href="https://man7.org/linux/man-pages/man7/signal.7.html">signal(7)</a></li>

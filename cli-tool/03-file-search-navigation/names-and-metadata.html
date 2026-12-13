@@ -1,147 +1,118 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Find by path and metadata before opening content. A long listing answers a quick question, but it is not a data format for scripts.">
-<meta name="theme-color" content="#f7f5ef">
-<title>Walk paths and inspect files — Linux fieldnotes</title>
-<script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/lesson.css">
-<script src="../../assets/lesson.js" defer></script>
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout">
-<aside>
-<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
-<nav id="lesson-menu" aria-label="On this page"><ol>
-<li><a href="#ls"><span>01</span>ls</a></li>
-<li><a href="#find"><span>02</span>find</a></li>
-<li><a href="#stat"><span>03</span>stat</a></li>
-<li><a href="#file"><span>04</span>file</a></li>
-<li><a href="#realpath"><span>05</span>realpath</a></li>
-<li><a href="#readlink"><span>06</span>readlink</a></li>
-<li><a href="#tree"><span>07</span>tree</a></li>
-</ol></nav>
-</aside>
-<main id="main">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Find by path and metadata before opening content. A long listing answers a quick question, but it is not a data format for scripts."><meta name="theme-color" content="#f7f5ef"><title>Walk paths and inspect files — Linux fieldnotes</title><script src="../../assets/theme.js"></script><link rel="stylesheet" href="../../assets/design-system.css"><link rel="stylesheet" href="../../assets/objects.css"><script src="../../assets/design-system.js" defer></script><script src="../../assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#ls"><span>01</span>ls</a></li><li><a href="#find"><span>02</span>find</a></li><li><a href="#stat"><span>03</span>stat</a></li><li><a href="#file"><span>04</span>file</a></li><li><a href="#realpath"><span>05</span>realpath</a></li><li><a href="#readlink"><span>06</span>readlink</a></li><li><a href="#tree"><span>07</span>tree</a></li></ol></nav></aside><main id="main">
 <header class="hero">
 <p class="eyebrow">File search and navigation</p>
 <h1>Walk paths and inspect files</h1>
 <p class="lede">Find by path and metadata before opening content. A long listing answers a quick question, but it is not a data format for scripts.</p>
 </header>
 <p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
-<section class="chapter" aria-labelledby="ls">
+<section aria-labelledby="ls" class="chapter">
 <h2 id="ls"><code>ls</code></h2>
 <p><strong>List directory entries</strong> <span class="pill">Essential</span></p>
-<pre tabindex="0"><code class="language-bash">ls -la -- project
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label">ls — example 1</p><pre aria-label="ls — example 1" tabindex="0"><code class="language-bash">ls -la -- project
+</code></pre></div>
 <p>Shows hidden entries, permissions, owners, and symlink targets in a human-readable listing. Do not parse this output to recover arbitrary filenames.</p>
-<h3>More examples</h3>
-<ol>
-<li>Inspect the directory itself instead of listing its contents<br><code>ls -ld project</code></li>
-<li>Sort entries by last modification, newest first<br><code>ls -lt project</code></li>
-<li>Show allocated blocks and human-readable sizes<br><code>ls -lsh project/docs</code></li>
-<li>Put a type indicator after each name<br><code>ls -F project</code></li>
-<li>Compare inode numbers after following a link<br><code>ls -iL project/current project/docs/notes.txt</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-1"><summary>More examples — ls</summary><ol>
+<li>Inspect the directory itself instead of listing its contents<br/><code>ls -ld project</code></li>
+<li>Sort entries by last modification, newest first<br/><code>ls -lt project</code></li>
+<li>Show allocated blocks and human-readable sizes<br/><code>ls -lsh project/docs</code></li>
+<li>Put a type indicator after each name<br/><code>ls -F project</code></li>
+<li>Compare inode numbers after following a link<br/><code>ls -iL project/current project/docs/notes.txt</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="find">
+<section aria-labelledby="find" class="chapter">
 <h2 id="find"><code>find</code></h2>
 <p><strong>Search live files by attributes</strong> <span class="pill">Essential</span></p>
-<pre tabindex="0"><code class="language-bash">find project -type f -name '*.txt' -print
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-2"><p class="obj-label">find — example 2</p><pre aria-label="find — example 2" tabindex="0"><code class="language-bash">find project -type f -name '*.txt' -print
+</code></pre></div>
 <p>Returns <code>project/docs/notes.txt</code>; quoting the glob lets find interpret it rather than the shell. Use <code>-print0</code> when passing arbitrary names to another tool.</p>
-<h3>More examples</h3>
-<ol>
-<li>Print paths to directories only<br><code>find project -type d -print</code></li>
-<li>Inspect one level without descending<br><code>find project -mindepth 1 -maxdepth 1 -print</code></li>
-<li>Find symbolic links without following them<br><code>find project -type l -print</code></li>
-<li>Exclude the documentation subtree before searching<br><code>find project -path project/docs -prune -o -type f -print</code></li>
-<li>Count lines in found files without splitting their names<br><code>find project -type f -exec wc -l -- {} +</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-2"><summary>More examples — find</summary><ol>
+<li>Print paths to directories only<br/><code>find project -type d -print</code></li>
+<li>Inspect one level without descending<br/><code>find project -mindepth 1 -maxdepth 1 -print</code></li>
+<li>Find symbolic links without following them<br/><code>find project -type l -print</code></li>
+<li>Exclude the documentation subtree before searching<br/><code>find project -path project/docs -prune -o -type f -print</code></li>
+<li>Count lines in found files without splitting their names<br/><code>find project -type f -exec wc -l -- {} +</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="stat">
+<section aria-labelledby="stat" class="chapter">
 <h2 id="stat"><code>stat</code></h2>
 <p><strong>Inspect individual file metadata</strong> <span class="pill">Essential</span></p>
-<pre tabindex="0"><code class="language-bash">stat -c '%n: %s bytes, mode %a' project/docs/notes.txt
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-3"><p class="obj-label">stat — example 3</p><pre aria-label="stat — example 3" tabindex="0"><code class="language-bash">stat -c '%n: %s bytes, mode %a' project/docs/notes.txt
+</code></pre></div>
 <p>GNU stat reports the name, logical size, and octal permissions. Logical bytes need not equal the disk space allocated to a sparse file.</p>
-<h3>More examples</h3>
-<ol>
-<li>Find a file’s numeric owner and group<br><code>stat -c '%u:%g %n' project/docs/notes.txt</code></li>
-<li>Compare link metadata with target metadata<br><code>stat -c '%F %n' project/current; stat -Lc '%F %n' project/current</code></li>
-<li>Read the last modification timestamp<br><code>stat -c '%y %n' project/docs/notes.txt</code></li>
-<li>Inspect the vocabulary of filesystem type and block sizes<br><code>stat -f project</code></li>
-<li>Show the link count and inode number together<br><code>stat -c '%h %i %n' project/docs/notes.txt</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-3"><summary>More examples — stat</summary><ol>
+<li>Find a file’s numeric owner and group<br/><code>stat -c '%u:%g %n' project/docs/notes.txt</code></li>
+<li>Compare link metadata with target metadata<br/><code>stat -c '%F %n' project/current; stat -Lc '%F %n' project/current</code></li>
+<li>Read the last modification timestamp<br/><code>stat -c '%y %n' project/docs/notes.txt</code></li>
+<li>Inspect the vocabulary of filesystem type and block sizes<br/><code>stat -f project</code></li>
+<li>Show the link count and inode number together<br/><code>stat -c '%h %i %n' project/docs/notes.txt</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="file">
+<section aria-labelledby="file" class="chapter">
 <h2 id="file"><code>file</code></h2>
 <p><strong>Identify content types</strong> <span class="pill">Essential</span></p>
-<pre tabindex="0"><code class="language-bash">file -h project/docs/notes.txt project/current
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-4"><p class="obj-label">file — example 4</p><pre aria-label="file — example 4" tabindex="0"><code class="language-bash">file -h project/docs/notes.txt project/current
+</code></pre></div>
 <p>Reports text for the first path and identifies the second as a symlink. <code>-h</code> inspects the link itself instead of following it. A filename extension alone is not proof of a file type.</p>
-<h3>More examples</h3>
-<ol>
-<li>Identify the JavaScript fixture by content heuristics<br><code>file project/src/start.js</code></li>
-<li>Follow the link and classify the destination<br><code>file -L project/current</code></li>
-<li>Print just the MIME type for deciding which parser to use<br><code>file -b --mime-type project/docs/notes.txt</code></li>
-<li>Classify a short stream without storing it<br><code>printf 'plain text\n' | file -</code></li>
-<li>Print type and encoding together<br><code>file -i project/docs/notes.txt</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-4"><summary>More examples — file</summary><ol>
+<li>Identify the JavaScript fixture by content heuristics<br/><code>file project/src/start.js</code></li>
+<li>Follow the link and classify the destination<br/><code>file -L project/current</code></li>
+<li>Print just the MIME type for deciding which parser to use<br/><code>file -b --mime-type project/docs/notes.txt</code></li>
+<li>Classify a short stream without storing it<br/><code>printf 'plain text\n' | file -</code></li>
+<li>Print type and encoding together<br/><code>file -i project/docs/notes.txt</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="realpath">
+<section aria-labelledby="realpath" class="chapter">
 <h2 id="realpath"><code>realpath</code></h2>
 <p><strong>Resolve a canonical absolute path</strong> <span class="pill">Useful</span></p>
-<pre tabindex="0"><code class="language-bash">realpath -e project/current
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-5"><p class="obj-label">realpath — example 5</p><pre aria-label="realpath — example 5" tabindex="0"><code class="language-bash">realpath -e project/current
+</code></pre></div>
 <p>Follows the symlink and prints the absolute path to <code>notes.txt</code>. GNU <code>-e</code> requires every component to exist.</p>
-<h3>More examples</h3>
-<ol>
-<li>Print the absolute path to the scratch tree<br><code>realpath project</code></li>
-<li>Resolve a link and keep the result relative to the scratch root<br><code>realpath --relative-to=. project/current</code></li>
-<li>Normalize dot segments without following links<br><code>realpath -s project/docs/../current</code></li>
-<li>Normalize a path even when its parent is missing<br><code>realpath -m project/not-created/report.txt</code></li>
-<li>Compute a relative path from the source directory to the notes<br><code>realpath --relative-to=project/src project/current</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-5"><summary>More examples — realpath</summary><ol>
+<li>Print the absolute path to the scratch tree<br/><code>realpath project</code></li>
+<li>Resolve a link and keep the result relative to the scratch root<br/><code>realpath --relative-to=. project/current</code></li>
+<li>Normalize dot segments without following links<br/><code>realpath -s project/docs/../current</code></li>
+<li>Normalize a path even when its parent is missing<br/><code>realpath -m project/not-created/report.txt</code></li>
+<li>Compute a relative path from the source directory to the notes<br/><code>realpath --relative-to=project/src project/current</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="readlink">
+<section aria-labelledby="readlink" class="chapter">
 <h2 id="readlink"><code>readlink</code></h2>
-<p><strong>Read a symlink&#x27;s stored target</strong> <span class="pill">Useful</span></p>
-<pre tabindex="0"><code class="language-bash">readlink project/current
-</code></pre>
-<p>Prints the literal <code>docs/notes.txt</code>. A relative symlink target is interpreted relative to the link&#x27;s directory, not the caller&#x27;s working directory.</p>
-<h3>More examples</h3>
-<ol>
-<li>Show exactly what is stored in the link<br><code>readlink -- project/current</code></li>
-<li>Resolve the target to an existing absolute path (GNU)<br><code>readlink -e project/current</code></li>
-<li>Canonicalize a not-yet-created file inside an existing directory<br><code>readlink -f project/docs/future.txt</code></li>
-<li>Normalize even if the parent does not exist (GNU)<br><code>readlink -m project/no-such-dir/future.txt</code></li>
-<li>Use the status to distinguish a symlink from a regular file<br><code>if readlink project/docs/notes.txt; then echo link; else echo 'not a link'; fi</code></li>
-</ol>
+<p><strong>Read a symlink's stored target</strong> <span class="pill">Useful</span></p>
+<div class="obj-code" data-object="code" data-source="code-6"><p class="obj-label">readlink — example 6</p><pre aria-label="readlink — example 6" tabindex="0"><code class="language-bash">readlink project/current
+</code></pre></div>
+<p>Prints the literal <code>docs/notes.txt</code>. A relative symlink target is interpreted relative to the link's directory, not the caller's working directory.</p>
+<details data-object="disclosure" data-source="alternatives-6"><summary>More examples — readlink</summary><ol>
+<li>Show exactly what is stored in the link<br/><code>readlink -- project/current</code></li>
+<li>Resolve the target to an existing absolute path (GNU)<br/><code>readlink -e project/current</code></li>
+<li>Canonicalize a not-yet-created file inside an existing directory<br/><code>readlink -f project/docs/future.txt</code></li>
+<li>Normalize even if the parent does not exist (GNU)<br/><code>readlink -m project/no-such-dir/future.txt</code></li>
+<li>Use the status to distinguish a symlink from a regular file<br/><code>if readlink project/docs/notes.txt; then echo link; else echo 'not a link'; fi</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="tree">
+<section aria-labelledby="tree" class="chapter">
 <h2 id="tree"><code>tree</code></h2>
 <p><strong>Show a directory hierarchy</strong> <span class="pill">Useful</span></p>
-<pre tabindex="0"><code class="language-bash">tree -L 2 project
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-7"><p class="obj-label">tree — example 7</p><pre aria-label="tree — example 7" tabindex="0"><code class="language-bash">tree -L 2 project
+</code></pre></div>
 <p>Shows the top two levels and makes the separation between source and docs visible. Use a depth limit on trees of unknown size.</p>
-<h3>More examples</h3>
-<ol>
-<li>Show only the directories<br><code>tree -d project</code></li>
-<li>Include hidden entries and show just one level<br><code>tree -a -L 1 project</code></li>
-<li>Display full relative paths in the tree<br><code>tree -f project</code></li>
-<li>Omit JavaScript files and prune directories that then become empty<br><code>tree -P '*.txt' --prune project</code></li>
-<li>Export a JSON tree for another program<br><code>tree -J project</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-7"><summary>More examples — tree</summary><ol>
+<li>Show only the directories<br/><code>tree -d project</code></li>
+<li>Include hidden entries and show just one level<br/><code>tree -a -L 1 project</code></li>
+<li>Display full relative paths in the tree<br/><code>tree -f project</code></li>
+<li>Omit JavaScript files and prune directories that then become empty<br/><code>tree -P '*.txt' --prune project</code></li>
+<li>Export a JSON tree for another program<br/><code>tree -J project</code></li>
+</ol></details>
+
 </section>
 <footer class="footer">
 <a href="index.html">File search and navigation</a> <a href="content-and-interactive-search.html">Next: Search content or choose a result</a>
 </footer>
-</main>
-</div>
-</body>
-</html>
+</main></div></body></html>

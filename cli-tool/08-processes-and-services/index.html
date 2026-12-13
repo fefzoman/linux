@@ -1,88 +1,61 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Before changing a service or signaling a process, identify what owns it and how it is supervised. A PID is useful only if it still refers to the process you meant.">
-<meta name="theme-color" content="#f7f5ef">
-<title>Process management and system services — Linux fieldnotes</title>
-<script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/lesson.css">
-<script src="../../assets/lesson.js" defer></script>
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout">
-<aside>
-<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
-<nav id="lesson-menu" aria-label="On this page"><ol>
-<li><a href="#setup"><span>01</span>Prepare a scratch directory</a></li>
-<li><a href="#systemd-and-scheduling"><span>02</span>Read service state and schedule work</a></li>
-<li><a href="#select-and-signal"><span>03</span>Select processes and send signals</a></li>
-<li><a href="#priorities-affinity-and-sessions"><span>04</span>Manage scheduling, sessions, and locks</a></li>
-<li><a href="#check"><span>05</span>Self-check</a></li>
-</ol></nav>
-</aside>
-<main id="main">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Before changing a service or signaling a process, identify what owns it and how it is supervised. A PID is useful only if it still refers to the process you meant."><meta name="theme-color" content="#f7f5ef"><title>Process management and system services — Linux fieldnotes</title><script src="../../assets/theme.js"></script><link rel="stylesheet" href="../../assets/design-system.css"><link rel="stylesheet" href="../../assets/objects.css"><script src="../../assets/design-system.js" defer></script><script src="../../assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#setup"><span>01</span>Prepare a scratch directory</a></li><li><a href="#systemd-and-scheduling"><span>02</span>Read service state and schedule work</a></li><li><a href="#select-and-signal"><span>03</span>Select processes and send signals</a></li><li><a href="#priorities-affinity-and-sessions"><span>04</span>Manage scheduling, sessions, and locks</a></li><li><a href="#check"><span>05</span>Check your understanding</a></li></ol></nav></aside><main id="main">
 <header class="hero">
 <p class="eyebrow">CLI inventory / 08</p>
 <h1>Process management and system services</h1>
 <p class="lede">Before changing a service or signaling a process, identify what owns it and how it is supervised. A PID is useful only if it still refers to the process you meant.</p>
 </header>
-<section class="chapter" aria-labelledby="setup">
+<section aria-labelledby="setup" class="chapter">
 <h2 id="setup">Prepare a scratch directory</h2>
 <p>Start in Bash on Linux. This block creates a private directory and changes into it. Use the same terminal for this topic unless an example says otherwise. If setup fails, stop before running the examples.</p>
-<pre tabindex="0"><code class="language-bash">lab=$(mktemp -d) &amp;&amp;
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label">Prepare a scratch directory — example 1</p><pre aria-label="Prepare a scratch directory — example 1" tabindex="0"><code class="language-bash">lab=$(mktemp -d) &amp;&amp;
   cd -- "$lab" &amp;&amp;
   pwd
-</code></pre>
+</code></pre></div>
 </section>
-<section class="chapter" aria-labelledby="systemd-and-scheduling">
+<section aria-labelledby="systemd-and-scheduling" class="chapter">
 <h2 id="systemd-and-scheduling"><a href="systemd-and-scheduling.html">Read service state and schedule work</a></h2>
-<div class="table-scroll" role="region" aria-labelledby="systemd-and-scheduling" tabindex="0"><table>
+<div aria-label="Read service state and schedule work — Command / Use it to" aria-labelledby="systemd-and-scheduling" class="table-scroll obj-table" data-object="comparison" data-source="table-1" role="region" tabindex="0"><table><caption>Read service state and schedule work — Command / Use it to</caption>
 <thead><tr><th scope="col">Command</th><th scope="col">Use it to</th></tr></thead>
 <tbody>
-<tr><td><a href="systemd-and-scheduling.html#systemctl"><code>systemctl</code></a></td><td>Inspect systemd units and service state</td></tr>
-<tr><td><a href="systemd-and-scheduling.html#journalctl"><code>journalctl</code></a></td><td>Query the systemd journal</td></tr>
-<tr><td><a href="systemd-and-scheduling.html#systemd-run"><code>systemd-run</code></a></td><td>Run a command in a transient systemd unit</td></tr>
-<tr><td><a href="systemd-and-scheduling.html#crontab"><code>crontab</code></a></td><td>Inspect or schedule user cron jobs</td></tr>
+<tr><th scope="row"><a href="systemd-and-scheduling.html#systemctl"><code>systemctl</code></a></th><td>Inspect systemd units and service state</td></tr>
+<tr><th scope="row"><a href="systemd-and-scheduling.html#journalctl"><code>journalctl</code></a></th><td>Query the systemd journal</td></tr>
+<tr><th scope="row"><a href="systemd-and-scheduling.html#systemd-run"><code>systemd-run</code></a></th><td>Run a command in a transient systemd unit</td></tr>
+<tr><th scope="row"><a href="systemd-and-scheduling.html#crontab"><code>crontab</code></a></th><td>Inspect or schedule user cron jobs</td></tr>
 </tbody></table></div>
 </section>
-<section class="chapter" aria-labelledby="select-and-signal">
+<section aria-labelledby="select-and-signal" class="chapter">
 <h2 id="select-and-signal"><a href="select-and-signal.html">Select processes and send signals</a></h2>
-<div class="table-scroll" role="region" aria-labelledby="select-and-signal" tabindex="0"><table>
+<div aria-label="Select processes and send signals — Command / Use it to" aria-labelledby="select-and-signal" class="table-scroll obj-table" data-object="comparison" data-source="table-2" role="region" tabindex="0"><table><caption>Select processes and send signals — Command / Use it to</caption>
 <thead><tr><th scope="col">Command</th><th scope="col">Use it to</th></tr></thead>
 <tbody>
-<tr><td><a href="select-and-signal.html#pgrep"><code>pgrep</code></a></td><td>Find processes matching criteria</td></tr>
-<tr><td><a href="select-and-signal.html#kill"><code>kill</code></a></td><td>Send a signal to a known process</td></tr>
-<tr><td><a href="select-and-signal.html#pkill"><code>pkill</code></a></td><td>Select and signal processes by matching rules</td></tr>
-<tr><td><a href="select-and-signal.html#timeout"><code>timeout</code></a></td><td>Put a time limit on a command</td></tr>
+<tr><th scope="row"><a href="select-and-signal.html#pgrep"><code>pgrep</code></a></th><td>Find processes matching criteria</td></tr>
+<tr><th scope="row"><a href="select-and-signal.html#kill"><code>kill</code></a></th><td>Send a signal to a known process</td></tr>
+<tr><th scope="row"><a href="select-and-signal.html#pkill"><code>pkill</code></a></th><td>Select and signal processes by matching rules</td></tr>
+<tr><th scope="row"><a href="select-and-signal.html#timeout"><code>timeout</code></a></th><td>Put a time limit on a command</td></tr>
 </tbody></table></div>
 </section>
-<section class="chapter" aria-labelledby="priorities-affinity-and-sessions">
+<section aria-labelledby="priorities-affinity-and-sessions" class="chapter">
 <h2 id="priorities-affinity-and-sessions"><a href="priorities-affinity-and-sessions.html">Manage scheduling, sessions, and locks</a></h2>
-<div class="table-scroll" role="region" aria-labelledby="priorities-affinity-and-sessions" tabindex="0"><table>
+<div aria-label="Manage scheduling, sessions, and locks — Command / Use it to" aria-labelledby="priorities-affinity-and-sessions" class="table-scroll obj-table" data-object="comparison" data-source="table-3" role="region" tabindex="0"><table><caption>Manage scheduling, sessions, and locks — Command / Use it to</caption>
 <thead><tr><th scope="col">Command</th><th scope="col">Use it to</th></tr></thead>
 <tbody>
-<tr><td><a href="priorities-affinity-and-sessions.html#nice-renice"><code>nice / renice</code></a></td><td>Adjust CPU scheduling priority</td></tr>
-<tr><td><a href="priorities-affinity-and-sessions.html#ionice"><code>ionice</code></a></td><td>Inspect or set I/O scheduling priority</td></tr>
-<tr><td><a href="priorities-affinity-and-sessions.html#taskset"><code>taskset</code></a></td><td>Inspect CPU affinity</td></tr>
-<tr><td><a href="priorities-affinity-and-sessions.html#chrt"><code>chrt</code></a></td><td>Inspect scheduling policy and priority</td></tr>
-<tr><td><a href="priorities-affinity-and-sessions.html#nohup"><code>nohup</code></a></td><td>Protect a command from hangup</td></tr>
-<tr><td><a href="priorities-affinity-and-sessions.html#tmux"><code>tmux</code></a></td><td>Keep a terminal session alive while detached</td></tr>
-<tr><td><a href="priorities-affinity-and-sessions.html#flock"><code>flock</code></a></td><td>Use an advisory file lock</td></tr>
+<tr><th scope="row"><a href="priorities-affinity-and-sessions.html#nice-renice"><code>nice / renice</code></a></th><td>Adjust CPU scheduling priority</td></tr>
+<tr><th scope="row"><a href="priorities-affinity-and-sessions.html#ionice"><code>ionice</code></a></th><td>Inspect or set I/O scheduling priority</td></tr>
+<tr><th scope="row"><a href="priorities-affinity-and-sessions.html#taskset"><code>taskset</code></a></th><td>Inspect CPU affinity</td></tr>
+<tr><th scope="row"><a href="priorities-affinity-and-sessions.html#chrt"><code>chrt</code></a></th><td>Inspect scheduling policy and priority</td></tr>
+<tr><th scope="row"><a href="priorities-affinity-and-sessions.html#nohup"><code>nohup</code></a></th><td>Protect a command from hangup</td></tr>
+<tr><th scope="row"><a href="priorities-affinity-and-sessions.html#tmux"><code>tmux</code></a></th><td>Keep a terminal session alive while detached</td></tr>
+<tr><th scope="row"><a href="priorities-affinity-and-sessions.html#flock"><code>flock</code></a></th><td>Use an advisory file lock</td></tr>
 </tbody></table></div>
 </section>
-<section class="chapter" aria-labelledby="check">
+<section aria-labelledby="check" class="chapter">
 <h2 id="check">Check your understanding</h2>
-<details><summary>When would you read journalctl instead of relying on systemctl status?</summary>
+<details data-object="disclosure" data-source="disclosure-1"><summary>When would you read journalctl instead of relying on systemctl status?</summary>
 <p>Status shows the current state and a short tail; journalctl can filter a larger history by unit, boot, or time window.</p></details>
 </section>
 <footer class="footer">
 <a href="../index.html">All CLI topics</a>
 </footer>
-</main>
-</div>
-</body>
-</html>
+</main></div></body></html>

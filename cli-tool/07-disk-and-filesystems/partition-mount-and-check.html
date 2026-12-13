@@ -1,120 +1,94 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Use an ordinary image file for writes. Do not substitute host devices for the named scratch image. Mounting needs an authorized VM with loop-device support.">
-<meta name="theme-color" content="#f7f5ef">
-<title>Inspect partitions, mounts, and filesystem consistency — Linux fieldnotes</title>
-<script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/lesson.css">
-<script src="../../assets/lesson.js" defer></script>
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout">
-<aside>
-<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
-<nav id="lesson-menu" aria-label="On this page"><ol>
-<li><a href="#fdisk"><span>01</span>fdisk</a></li>
-<li><a href="#parted"><span>02</span>parted</a></li>
-<li><a href="#mount-umount"><span>03</span>mount / umount</a></li>
-<li><a href="#fsck"><span>04</span>fsck</a></li>
-</ol></nav>
-</aside>
-<main id="main">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Use an ordinary image file for writes. Do not substitute host devices for the named scratch image. Mounting needs an authorized VM with loop-device support."><meta name="theme-color" content="#f7f5ef"><title>Inspect partitions, mounts, and filesystem consistency — Linux fieldnotes</title><script src="../../assets/theme.js"></script><link rel="stylesheet" href="../../assets/design-system.css"><link rel="stylesheet" href="../../assets/objects.css"><script src="../../assets/design-system.js" defer></script><script src="../../assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#fdisk"><span>01</span>fdisk</a></li><li><a href="#parted"><span>02</span>parted</a></li><li><a href="#mount-umount"><span>03</span>mount / umount</a></li><li><a href="#fsck"><span>04</span>fsck</a></li></ol></nav></aside><main id="main">
 <header class="hero">
 <p class="eyebrow">Disk and filesystem management</p>
 <h1>Inspect partitions, mounts, and filesystem consistency</h1>
 <p class="lede">Use an ordinary image file for writes. Do not substitute host devices for the named scratch image. Mounting needs an authorized VM with loop-device support.</p>
 </header>
 <p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
-<section class="chapter" aria-labelledby="fdisk">
+<section aria-labelledby="fdisk" class="chapter">
 <h2 id="fdisk"><code>fdisk</code></h2>
-<p><strong>Inspect partition tables</strong></p>
-<pre tabindex="0"><code class="language-bash">fdisk -l
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label"><strong>Inspect partition tables</strong></p><pre aria-label="Inspect partition tables" tabindex="0"><code class="language-bash">fdisk -l
+</code></pre></div>
 <p>List accessible disk geometry and partitions without opening the interactive editor. If no devices are visible, use lsblk in the VM and check permissions. No partition table is written.</p>
 <p>For the image-only examples here and under <code>parted</code>, first make a GPT partition table on a new regular file. Do not substitute a device path.</p>
-<pre tabindex="0"><code class="language-bash">(set -o noclobber; : &gt; demo-disk.img) &amp;&amp;
+<div class="obj-code" data-object="code" data-source="code-2"><p class="obj-label">fdisk — example 2</p><pre aria-label="fdisk — example 2" tabindex="0"><code class="language-bash">(set -o noclobber; : &gt; demo-disk.img) &amp;&amp;
   truncate -s 32M demo-disk.img &amp;&amp;
   printf 'label: gpt\nsize=8MiB\n' | sfdisk demo-disk.img
-</code></pre>
-<h3>More examples</h3>
-<ol>
-<li>Show sector boundaries and human-readable sizes together<br><code>sudo fdisk -l -o Device,Start,End,Sectors,Size</code></li>
-<li>Display partition types alongside each path<br><code>sudo fdisk -l -o Device,Type</code></li>
-<li>Inspect the table of a regular scratch disk image after creating one with a partition table<br><code>fdisk -l demo-disk.img</code></li>
-<li>Display the size and GPT partition UUID for the scratch image<br><code>fdisk -l -o Device,Size,UUID demo-disk.img</code></li>
-<li>List partition tables on visible devices without opening an editor<br><code>sudo fdisk -l</code></li>
-</ol>
+</code></pre></div>
+<details data-object="disclosure" data-source="alternatives-1"><summary>More examples — fdisk</summary><ol>
+<li>Show sector boundaries and human-readable sizes together<br/><code>sudo fdisk -l -o Device,Start,End,Sectors,Size</code></li>
+<li>Display partition types alongside each path<br/><code>sudo fdisk -l -o Device,Type</code></li>
+<li>Inspect the table of a regular scratch disk image after creating one with a partition table<br/><code>fdisk -l demo-disk.img</code></li>
+<li>Display the size and GPT partition UUID for the scratch image<br/><code>fdisk -l -o Device,Size,UUID demo-disk.img</code></li>
+<li>List partition tables on visible devices without opening an editor<br/><code>sudo fdisk -l</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="parted">
+<section aria-labelledby="parted" class="chapter">
 <h2 id="parted"><code>parted</code></h2>
-<p><strong>Read partition geometry</strong></p>
-<pre tabindex="0"><code class="language-bash">parted --list
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-3"><p class="obj-label"><strong>Read partition geometry</strong></p><pre aria-label="Read partition geometry" tabindex="0"><code class="language-bash">parted --list
+</code></pre></div>
 <p>Lists accessible block devices and partition tables. Compare reported start/end positions with fdisk. This is a listing, not a partitioning recipe; partition edits can make filesystems inaccessible.</p>
-<h3>More examples</h3>
-<ol>
-<li>Print the disk labels and partitions visible in the authorized VM<br><code>sudo parted --list</code></li>
-<li>Get colon-delimited output suitable for comparison<br><code>sudo parted --machine --list</code></li>
-<li>Inspect only a regular scratch image with a partition table<br><code>parted --script demo-disk.img print</code></li>
-<li>Report partition boundaries in sectors on that image<br><code>parted --script demo-disk.img unit s print</code></li>
-<li>Inspect partition boundaries and unallocated space on the same image<br><code>parted --script demo-disk.img unit MiB print free</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-2"><summary>More examples — parted</summary><ol>
+<li>Print the disk labels and partitions visible in the authorized VM<br/><code>sudo parted --list</code></li>
+<li>Get colon-delimited output suitable for comparison<br/><code>sudo parted --machine --list</code></li>
+<li>Inspect only a regular scratch image with a partition table<br/><code>parted --script demo-disk.img print</code></li>
+<li>Report partition boundaries in sectors on that image<br/><code>parted --script demo-disk.img unit s print</code></li>
+<li>Inspect partition boundaries and unallocated space on the same image<br/><code>parted --script demo-disk.img unit MiB print free</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="mount-umount">
+<section aria-labelledby="mount-umount" class="chapter">
 <h2 id="mount-umount"><code>mount / umount</code></h2>
-<p><strong>Attach and detach a filesystem</strong></p>
-<pre tabindex="0"><code class="language-bash">if truncate -s 32M mount-demo.img &amp;&amp;
+
+<div class="obj-code" data-object="code" data-source="code-4"><p class="obj-label"><strong>Attach and detach a filesystem</strong></p><pre aria-label="Attach and detach a filesystem" tabindex="0"><code class="language-bash">if truncate -s 32M mount-demo.img &amp;&amp;
    mkfs.ext4 -q -F mount-demo.img &amp;&amp;
    sudo mount -o loop,ro,nodev,nosuid,noexec "$PWD/mount-demo.img" "$PWD/mountpoint"; then
   findmnt --mountpoint "$PWD/mountpoint"
   sudo umount "$PWD/mountpoint"
 fi
-</code></pre>
+</code></pre></div>
 <p>Use only the fresh scratch file and empty mountpoint. <code>mkfs.ext4</code> writes the image; <code>mount</code> attaches it read-only. Check that mounting succeeds before inspecting and unmounting. Unmount while your terminal is outside the mountpoint; do not delete the image while mounted.</p>
 <p>The following mount commands are alternatives. Use only the image made above and the empty <code>mountpoint</code> in the lab. After each successful mount, choose one of the unmount commands before trying another mount. If unmount fails because the target is busy, leave the directory in any open terminals and retry; do not remove the image while mounted.</p>
 <h3>More <code>mount</code> examples</h3>
 <ol>
-<li>Read the current mount table without making a new mount<br><code>mount</code></li>
-<li>List just ext4 mounts<br><code>mount -t ext4</code></li>
-<li>Include filesystem labels when available<br><code>mount -l</code></li>
-<li>Mount the existing scratch image with a verbose report in the VM<br><code>sudo mount -v -t ext4 -o loop,ro,nodev,nosuid,noexec "$PWD/mount-demo.img" "$PWD/mountpoint"</code></li>
-<li>Mount the same image by relative path from the scratch directory instead<br><code>sudo mount -o loop,ro,nodev,nosuid,noexec ./mount-demo.img ./mountpoint</code></li>
+<li>Read the current mount table without making a new mount<br/><code>mount</code></li>
+<li>List just ext4 mounts<br/><code>mount -t ext4</code></li>
+<li>Include filesystem labels when available<br/><code>mount -l</code></li>
+<li>Mount the existing scratch image with a verbose report in the VM<br/><code>sudo mount -v -t ext4 -o loop,ro,nodev,nosuid,noexec "$PWD/mount-demo.img" "$PWD/mountpoint"</code></li>
+<li>Mount the same image by relative path from the scratch directory instead<br/><code>sudo mount -o loop,ro,nodev,nosuid,noexec ./mount-demo.img ./mountpoint</code></li>
 </ol>
 <h3>More <code>umount</code> examples</h3>
 <ol>
-<li>Unmount the scratch image and ask for a confirmation in the output<br><code>sudo umount -v "$PWD/mountpoint"</code></li>
-<li>Request loop-device detachment along with unmounting; modern loop mounts usually do this automatically<br><code>sudo umount --detach-loop "$PWD/mountpoint"</code></li>
-<li>Unmount using the kernel operation without invoking filesystem helpers<br><code>sudo umount --internal-only "$PWD/mountpoint"</code></li>
-<li>Unmount by relative name while standing in the lab root, not in the mount<br><code>sudo umount ./mountpoint</code></li>
-<li>Verify the lab target is mounted before asking to unmount it<br><code>findmnt --mountpoint "$PWD/mountpoint" &amp;&amp; sudo umount "$PWD/mountpoint"</code></li>
+<li>Unmount the scratch image and ask for a confirmation in the output<br/><code>sudo umount -v "$PWD/mountpoint"</code></li>
+<li>Request loop-device detachment along with unmounting; modern loop mounts usually do this automatically<br/><code>sudo umount --detach-loop "$PWD/mountpoint"</code></li>
+<li>Unmount using the kernel operation without invoking filesystem helpers<br/><code>sudo umount --internal-only "$PWD/mountpoint"</code></li>
+<li>Unmount by relative name while standing in the lab root, not in the mount<br/><code>sudo umount ./mountpoint</code></li>
+<li>Verify the lab target is mounted before asking to unmount it<br/><code>findmnt --mountpoint "$PWD/mountpoint" &amp;&amp; sudo umount "$PWD/mountpoint"</code></li>
 </ol>
 </section>
-<section class="chapter" aria-labelledby="fsck">
+<section aria-labelledby="fsck" class="chapter">
 <h2 id="fsck"><code>fsck</code></h2>
-<p><strong>Check an unmounted filesystem image</strong></p>
-<pre tabindex="0"><code class="language-bash">truncate -s 32M check-demo.img &amp;&amp;
+
+<div class="obj-code" data-object="code" data-source="code-5"><p class="obj-label"><strong>Check an unmounted filesystem image</strong></p><pre aria-label="Check an unmounted filesystem image" tabindex="0"><code class="language-bash">truncate -s 32M check-demo.img &amp;&amp;
 mkfs.ext4 -q -F check-demo.img &amp;&amp;
 fsck -t ext4 -n "$PWD/check-demo.img"
-</code></pre>
-<p>This separate ext4 image is never mounted. Pass an absolute path so <code>fsck</code> treats it as a device argument. For ext4, <code>-n</code> declines repairs. Look for the image name and a clean result. For real storage, unmount and consult the filesystem checker&#x27;s documentation before attempting repair.</p>
-<h3>More examples</h3>
-<ol>
-<li>Show which checker would run without actually starting it<br><code>fsck -N -t ext4 "$PWD/check-demo.img"</code></li>
-<li>Use verbose output when invoking the read-only ext4 check<br><code>fsck -V -t ext4 -n "$PWD/check-demo.img"</code></li>
-<li>Force ext4 to perform its full read-only check even if the image is marked clean<br><code>fsck -t ext4 -n "$PWD/check-demo.img" -f</code></li>
-<li>Print a summary of image usage along with the read-only check<br><code>fsck -t ext4 -n "$PWD/check-demo.img" -v</code></li>
-<li>Inspect the check result as a shell status rather than parsing prose<br><code>(fsck -t ext4 -n "$PWD/check-demo.img"; printf 'fsck status: %s\n' "$?")</code></li>
-</ol>
+</code></pre></div>
+<p>This separate ext4 image is never mounted. Pass an absolute path so <code>fsck</code> treats it as a device argument. For ext4, <code>-n</code> declines repairs. Look for the image name and a clean result. For real storage, unmount and consult the filesystem checker's documentation before attempting repair.</p>
+<details data-object="disclosure" data-source="alternatives-5"><summary>More examples — fsck</summary><ol>
+<li>Show which checker would run without actually starting it<br/><code>fsck -N -t ext4 "$PWD/check-demo.img"</code></li>
+<li>Use verbose output when invoking the read-only ext4 check<br/><code>fsck -V -t ext4 -n "$PWD/check-demo.img"</code></li>
+<li>Force ext4 to perform its full read-only check even if the image is marked clean<br/><code>fsck -t ext4 -n "$PWD/check-demo.img" -f</code></li>
+<li>Print a summary of image usage along with the read-only check<br/><code>fsck -t ext4 -n "$PWD/check-demo.img" -v</code></li>
+<li>Inspect the check result as a shell status rather than parsing prose<br/><code>(fsck -t ext4 -n "$PWD/check-demo.img"; printf 'fsck status: %s\n' "$?")</code></li>
+</ol></details>
+
 </section>
 <footer class="footer">
 <a href="capacity-and-layout.html">Previous: Read capacity and map devices</a> <a href="index.html">Disk and filesystem management</a> <a href="benchmark-and-health.html">Next: Check performance, health, and storage layers</a>
 </footer>
-</main>
-</div>
-</body>
-</html>
+</main></div></body></html>

@@ -1,106 +1,80 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Inspect a selection before sending anything. The worked examples only stop sleep or Bash processes created inside their own snippet.">
-<meta name="theme-color" content="#f7f5ef">
-<title>Select processes and send signals — Linux fieldnotes</title>
-<script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/lesson.css">
-<script src="../../assets/lesson.js" defer></script>
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout">
-<aside>
-<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
-<nav id="lesson-menu" aria-label="On this page"><ol>
-<li><a href="#pgrep"><span>01</span>pgrep</a></li>
-<li><a href="#kill"><span>02</span>kill</a></li>
-<li><a href="#pkill"><span>03</span>pkill</a></li>
-<li><a href="#timeout"><span>04</span>timeout</a></li>
-</ol></nav>
-</aside>
-<main id="main">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Inspect a selection before sending anything. The worked examples only stop sleep or Bash processes created inside their own snippet."><meta name="theme-color" content="#f7f5ef"><title>Select processes and send signals — Linux fieldnotes</title><script src="../../assets/theme.js"></script><link rel="stylesheet" href="../../assets/design-system.css"><link rel="stylesheet" href="../../assets/objects.css"><script src="../../assets/design-system.js" defer></script><script src="../../assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#pgrep"><span>01</span>pgrep</a></li><li><a href="#kill"><span>02</span>kill</a></li><li><a href="#pkill"><span>03</span>pkill</a></li><li><a href="#timeout"><span>04</span>timeout</a></li></ol></nav></aside><main id="main">
 <header class="hero">
 <p class="eyebrow">Process management and system services</p>
 <h1>Select processes and send signals</h1>
 <p class="lede">Inspect a selection before sending anything. The worked examples only stop sleep or Bash processes created inside their own snippet.</p>
 </header>
 <p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
-<section class="chapter" aria-labelledby="pgrep">
+<section aria-labelledby="pgrep" class="chapter">
 <h2 id="pgrep"><code>pgrep</code></h2>
-<p><strong>Find processes matching criteria</strong></p>
-<pre tabindex="0"><code class="language-bash">ps -p "$$" -o pid,comm
+
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label"><strong>Find processes matching criteria</strong></p><pre aria-label="Find processes matching criteria" tabindex="0"><code class="language-bash">ps -p "$$" -o pid,comm
 pgrep -a -P "$$"
-</code></pre>
+</code></pre></div>
 <p>Shows your shell and asks for its immediate children. No output is normal when the shell has no background work; exit 1 means no match.</p>
-<h3>More examples</h3>
-<ol>
-<li>Find child PIDs without showing their command text<br><code>pgrep -P "$$"</code></li>
-<li>Show the names of processes owned by your account<br><code>pgrep -l -u "$(id -u)" .</code></li>
-<li>Select only processes with the current shell’s exact name<br><code>pgrep -ax "$(ps -p "$$" -o comm=)"</code></li>
-<li>Find a scratch child and show its full arguments<br><code>(sleep 2 &amp; pgrep -a -P "$BASHPID" -x sleep; wait "$!")</code></li>
-<li>Count how many processes match a name rather than signaling them<br><code>pgrep -c -x sleep</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-1"><summary>More examples — pgrep</summary><ol>
+<li>Find child PIDs without showing their command text<br/><code>pgrep -P "$$"</code></li>
+<li>Show the names of processes owned by your account<br/><code>pgrep -l -u "$(id -u)" .</code></li>
+<li>Select only processes with the current shell’s exact name<br/><code>pgrep -ax "$(ps -p "$$" -o comm=)"</code></li>
+<li>Find a scratch child and show its full arguments<br/><code>(sleep 2 &amp; pgrep -a -P "$BASHPID" -x sleep; wait "$!")</code></li>
+<li>Count how many processes match a name rather than signaling them<br/><code>pgrep -c -x sleep</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="kill">
+<section aria-labelledby="kill" class="chapter">
 <h2 id="kill"><code>kill</code></h2>
-<p><strong>Send a signal to a known process</strong></p>
-<pre tabindex="0"><code class="language-bash">(sleep 30 &amp; child=$!; kill -TERM "$child"; wait "$child")
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-2"><p class="obj-label"><strong>Send a signal to a known process</strong></p><pre aria-label="Send a signal to a known process" tabindex="0"><code class="language-bash">(sleep 30 &amp; child=$!; kill -TERM "$child"; wait "$child")
+</code></pre></div>
 <p>Signals only the newly started child, then waits for it to exit. The shell can print <code>Terminated</code>, and wait returning nonzero is expected for a process ended by a signal. Start with TERM so a program has a chance to clean up.</p>
-<h3>More examples</h3>
-<ol>
-<li>List recognized signal names without touching any process<br><code>kill -l</code></li>
-<li>Translate signal number 15 into its name<br><code>kill -l 15</code></li>
-<li>Check whether a known child is present and signalable without delivering a signal<br><code>(sleep 1 &amp; child=$!; kill -0 "$child"; wait "$child")</code></li>
-<li>Pause and resume only the scratch child<br><code>(sleep 2 &amp; child=$!; kill -STOP "$child"; kill -CONT "$child"; wait "$child")</code></li>
-<li>Handle USR1 with a trap in a disposable Bash subshell<br><code>(trap 'printf "received USR1\n"' USR1; kill -USR1 "$BASHPID")</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-2"><summary>More examples — kill</summary><ol>
+<li>List recognized signal names without touching any process<br/><code>kill -l</code></li>
+<li>Translate signal number 15 into its name<br/><code>kill -l 15</code></li>
+<li>Check whether a known child is present and signalable without delivering a signal<br/><code>(sleep 1 &amp; child=$!; kill -0 "$child"; wait "$child")</code></li>
+<li>Pause and resume only the scratch child<br/><code>(sleep 2 &amp; child=$!; kill -STOP "$child"; kill -CONT "$child"; wait "$child")</code></li>
+<li>Handle USR1 with a trap in a disposable Bash subshell<br/><code>(trap 'printf "received USR1\n"' USR1; kill -USR1 "$BASHPID")</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="pkill">
+<section aria-labelledby="pkill" class="chapter">
 <h2 id="pkill"><code>pkill</code></h2>
-<p><strong>Select and signal processes by matching rules</strong></p>
-<pre tabindex="0"><code class="language-bash">(
+
+<div class="obj-code" data-object="code" data-source="code-3"><p class="obj-label"><strong>Select and signal processes by matching rules</strong></p><pre aria-label="Select and signal processes by matching rules" tabindex="0"><code class="language-bash">(
   parent=$BASHPID
   sleep 5 &amp; child=$!
   pgrep -a -P "$parent" -x sleep &amp;&amp;
     pkill -TERM -P "$parent" -x sleep
   wait "$child"
 )
-</code></pre>
+</code></pre></div>
 <p><code>-P</code> restricts the selection to children of the live Bash subshell, and <code>-x</code> requires an exact process name. Avoid broad patterns that can match unrelated processes.</p>
-<h3>More examples</h3>
-<ol>
-<li>Use the default TERM on an exact-name child of the scratch subshell<br><code>(sleep 3 &amp; child=$!; pkill -P "$BASHPID" -x sleep; wait "$child")</code></li>
-<li>Probe matching children without delivering a signal<br><code>(sleep 1 &amp; child=$!; pkill -0 -P "$BASHPID" -x sleep &amp;&amp; printf 'matched\n'; wait "$child")</code></li>
-<li>Stop then resume just the scratch subshell’s sleep child<br><code>(sleep 2 &amp; child=$!; pkill -STOP -P "$BASHPID" -x sleep; pkill -CONT -P "$BASHPID" -x sleep; wait "$child")</code></li>
-<li>Match the entire command line, restricted to the lab parent<br><code>(sleep 3 &amp; child=$!; pkill -TERM -P "$BASHPID" -fx 'sleep 3'; wait "$child")</code></li>
-<li>Count how many scratch children matched and were signaled<br><code>(sleep 3 &amp; sleep 3 &amp; pkill -c -TERM -P "$BASHPID" -x sleep; wait)</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-3"><summary>More examples — pkill</summary><ol>
+<li>Use the default TERM on an exact-name child of the scratch subshell<br/><code>(sleep 3 &amp; child=$!; pkill -P "$BASHPID" -x sleep; wait "$child")</code></li>
+<li>Probe matching children without delivering a signal<br/><code>(sleep 1 &amp; child=$!; pkill -0 -P "$BASHPID" -x sleep &amp;&amp; printf 'matched\n'; wait "$child")</code></li>
+<li>Stop then resume just the scratch subshell’s sleep child<br/><code>(sleep 2 &amp; child=$!; pkill -STOP -P "$BASHPID" -x sleep; pkill -CONT -P "$BASHPID" -x sleep; wait "$child")</code></li>
+<li>Match the entire command line, restricted to the lab parent<br/><code>(sleep 3 &amp; child=$!; pkill -TERM -P "$BASHPID" -fx 'sleep 3'; wait "$child")</code></li>
+<li>Count how many scratch children matched and were signaled<br/><code>(sleep 3 &amp; sleep 3 &amp; pkill -c -TERM -P "$BASHPID" -x sleep; wait)</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="timeout">
+<section aria-labelledby="timeout" class="chapter">
 <h2 id="timeout"><code>timeout</code></h2>
-<p><strong>Put a time limit on a command</strong></p>
-<pre tabindex="0"><code class="language-bash">timeout 1s sleep 5
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-4"><p class="obj-label"><strong>Put a time limit on a command</strong></p><pre aria-label="Put a time limit on a command" tabindex="0"><code class="language-bash">timeout 1s sleep 5
+</code></pre></div>
 <p>GNU timeout sends TERM at one second and normally exits 124 for the timeout. This is not automatically a hard limit: a command can ignore TERM. <code>--kill-after</code> is an escalation option, not a substitute for cleanup.</p>
-<h3>More examples</h3>
-<ol>
-<li>Leave enough time for a normal successful exit<br><code>timeout 2s sleep 0.1</code></li>
-<li>Read the timeout status of 124 after an expired command<br><code>(timeout 0.2s sleep 2; printf 'status=%s\n' "$?")</code></li>
-<li>Ask for INT instead of the default TERM<br><code>timeout --signal=INT 0.2s sleep 2</code></li>
-<li>Show when the timeout wrapper sends its signal<br><code>timeout --verbose 0.2s sleep 2</code></li>
-<li>Add a deadline for stopping a scratch command that ignores TERM<br><code>timeout --kill-after=1s 1s bash -c 'trap "" TERM; exec sleep 5'</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-4"><summary>More examples — timeout</summary><ol>
+<li>Leave enough time for a normal successful exit<br/><code>timeout 2s sleep 0.1</code></li>
+<li>Read the timeout status of 124 after an expired command<br/><code>(timeout 0.2s sleep 2; printf 'status=%s\n' "$?")</code></li>
+<li>Ask for INT instead of the default TERM<br/><code>timeout --signal=INT 0.2s sleep 2</code></li>
+<li>Show when the timeout wrapper sends its signal<br/><code>timeout --verbose 0.2s sleep 2</code></li>
+<li>Add a deadline for stopping a scratch command that ignores TERM<br/><code>timeout --kill-after=1s 1s bash -c 'trap "" TERM; exec sleep 5'</code></li>
+</ol></details>
+
 </section>
 <footer class="footer">
 <a href="systemd-and-scheduling.html">Previous: Read service state and schedule work</a> <a href="index.html">Process management and system services</a> <a href="priorities-affinity-and-sessions.html">Next: Manage scheduling, sessions, and locks</a>
 </footer>
-</main>
-</div>
-</body>
-</html>
+</main></div></body></html>

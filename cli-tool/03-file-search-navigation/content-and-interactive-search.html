@@ -1,118 +1,91 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Use recursive text search for a phrase, structural search for syntax, and a chooser when you can recognize the answer but cannot name it precisely.">
-<meta name="theme-color" content="#f7f5ef">
-<title>Search content or choose a result — Linux fieldnotes</title>
-<script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/lesson.css">
-<script src="../../assets/lesson.js" defer></script>
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout">
-<aside>
-<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
-<nav id="lesson-menu" aria-label="On this page"><ol>
-<li><a href="#rg"><span>01</span>rg</a></li>
-<li><a href="#fd"><span>02</span>fd</a></li>
-<li><a href="#fzf"><span>03</span>fzf</a></li>
-<li><a href="#locate"><span>04</span>locate</a></li>
-<li><a href="#ast-grep"><span>05</span>ast-grep</a></li>
-</ol></nav>
-</aside>
-<main id="main">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Use recursive text search for a phrase, structural search for syntax, and a chooser when you can recognize the answer but cannot name it precisely."><meta name="theme-color" content="#f7f5ef"><title>Search content or choose a result — Linux fieldnotes</title><script src="../../assets/theme.js"></script><link rel="stylesheet" href="../../assets/design-system.css"><link rel="stylesheet" href="../../assets/objects.css"><script src="../../assets/design-system.js" defer></script><script src="../../assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#rg"><span>01</span>rg</a></li><li><a href="#fd"><span>02</span>fd</a></li><li><a href="#fzf"><span>03</span>fzf</a></li><li><a href="#locate"><span>04</span>locate</a></li><li><a href="#ast-grep"><span>05</span>ast-grep</a></li></ol></nav></aside><main id="main">
 <header class="hero">
 <p class="eyebrow">File search and navigation</p>
 <h1>Search content or choose a result</h1>
 <p class="lede">Use recursive text search for a phrase, structural search for syntax, and a chooser when you can recognize the answer but cannot name it precisely.</p>
 </header>
 <p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
-<section class="chapter" aria-labelledby="rg">
+<section aria-labelledby="rg" class="chapter">
 <h2 id="rg"><code>rg</code></h2>
 <p><strong>Search file content recursively with ripgrep</strong> <span class="pill">Essential</span></p>
-<pre tabindex="0"><code class="language-bash">rg -n -F 'TODO:' project
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label">rg — example 1</p><pre aria-label="rg — example 1" tabindex="0"><code class="language-bash">rg -n -F 'TODO:' project
+</code></pre></div>
 <p>Shows the matching line and its path and line number. <code>-F</code> treats the pattern as literal. If an expected match is absent, check ignore rules and hidden paths before broadening the search.</p>
 <p><a href="https://github.com/BurntSushi/ripgrep/blob/master/GUIDE.md">Upstream reference</a></p>
-<h3>More examples</h3>
-<ol>
-<li>List files that contain a match without printing matching text<br><code>rg -lF 'TODO:' project</code></li>
-<li>Search just JavaScript files<br><code>rg -t js -n 'console[.]log' project</code></li>
-<li>Show context around the matching line<br><code>rg -C 1 -F 'retries' project/docs/notes.txt</code></li>
-<li>Match case-insensitively and print only the matched span<br><code>rg -io 'todo' project</code></li>
-<li>List candidate files after applying ignore rules<br><code>rg --files project</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-1"><summary>More examples — rg</summary><ol>
+<li>List files that contain a match without printing matching text<br/><code>rg -lF 'TODO:' project</code></li>
+<li>Search just JavaScript files<br/><code>rg -t js -n 'console[.]log' project</code></li>
+<li>Show context around the matching line<br/><code>rg -C 1 -F 'retries' project/docs/notes.txt</code></li>
+<li>Match case-insensitively and print only the matched span<br/><code>rg -io 'todo' project</code></li>
+<li>List candidate files after applying ignore rules<br/><code>rg --files project</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="fd">
+<section aria-labelledby="fd" class="chapter">
 <h2 id="fd"><code>fd</code></h2>
 <p><strong>Find paths with concise syntax</strong> <span class="pill">Useful</span></p>
-<pre tabindex="0"><code class="language-bash">fd --type f --extension txt . project
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-2"><p class="obj-label">fd — example 2</p><pre aria-label="fd — example 2" tabindex="0"><code class="language-bash">fd --type f --extension txt . project
+</code></pre></div>
 <p>Finds <code>notes.txt</code>. <code>.</code> here is a regex that matches any single character in a name. fd skips hidden and ignored paths by default; some distributions provide the executable as <code>fdfind</code>.</p>
 <p><a href="https://github.com/sharkdp/fd">Upstream reference</a></p>
-<h3>More examples</h3>
-<ol>
-<li>Find only directories<br><code>fd -t d . project</code></li>
-<li>Find only symlinks without following them<br><code>fd -t l . project</code></li>
-<li>Locate a filename literally instead of treating dots as regex syntax<br><code>fd -F 'start.js' project</code></li>
-<li>Find JavaScript only under the source tree<br><code>fd -e js . project/src</code></li>
-<li>Pass matched files to one line-count command<br><code>fd -t f -e txt . project -X wc -l</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-2"><summary>More examples — fd</summary><ol>
+<li>Find only directories<br/><code>fd -t d . project</code></li>
+<li>Find only symlinks without following them<br/><code>fd -t l . project</code></li>
+<li>Locate a filename literally instead of treating dots as regex syntax<br/><code>fd -F 'start.js' project</code></li>
+<li>Find JavaScript only under the source tree<br/><code>fd -e js . project/src</code></li>
+<li>Pass matched files to one line-count command<br/><code>fd -t f -e txt . project -X wc -l</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="fzf">
+<section aria-labelledby="fzf" class="chapter">
 <h2 id="fzf"><code>fzf</code></h2>
 <p><strong>Choose a line with interactive fuzzy matching</strong> <span class="pill">Useful</span></p>
-<pre tabindex="0"><code class="language-bash">find project -type f | fzf
-</code></pre>
-<p>Type <code>nts</code> to narrow toward <code>notes.txt</code>, Enter to print the selection, or Esc to cancel. This sample uses newline-free names; for arbitrary filenames, use <code>find -print0</code> and fzf&#x27;s <code>--read0</code> and <code>--print0</code>.</p>
-<h3>More examples</h3>
-<ol>
-<li>Start with a search already typed in; Enter selects and Esc cancels<br><code>find project -type f | fzf --query=notes</code></li>
-<li>Select multiple paths with Tab, then confirm with Enter<br><code>find project -type f | fzf --multi</code></li>
-<li>Apply a noninteractive fuzzy filter suitable for a pipeline<br><code>find project -type f | fzf --filter=start</code></li>
-<li>Place a small selector below the command instead of filling the screen<br><code>find project -type f | fzf --height=40% --layout=reverse</code></li>
-<li>Exit immediately when the initial query has just one match<br><code>find project -type f | fzf --query=start --select-1 --exit-0</code></li>
-</ol>
+<div class="obj-code" data-object="code" data-source="code-3"><p class="obj-label">fzf — example 3</p><pre aria-label="fzf — example 3" tabindex="0"><code class="language-bash">find project -type f | fzf
+</code></pre></div>
+<p>Type <code>nts</code> to narrow toward <code>notes.txt</code>, Enter to print the selection, or Esc to cancel. This sample uses newline-free names; for arbitrary filenames, use <code>find -print0</code> and fzf's <code>--read0</code> and <code>--print0</code>.</p>
+<details data-object="disclosure" data-source="alternatives-3"><summary>More examples — fzf</summary><ol>
+<li>Start with a search already typed in; Enter selects and Esc cancels<br/><code>find project -type f | fzf --query=notes</code></li>
+<li>Select multiple paths with Tab, then confirm with Enter<br/><code>find project -type f | fzf --multi</code></li>
+<li>Apply a noninteractive fuzzy filter suitable for a pipeline<br/><code>find project -type f | fzf --filter=start</code></li>
+<li>Place a small selector below the command instead of filling the screen<br/><code>find project -type f | fzf --height=40% --layout=reverse</code></li>
+<li>Exit immediately when the initial query has just one match<br/><code>find project -type f | fzf --query=start --select-1 --exit-0</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="locate">
+<section aria-labelledby="locate" class="chapter">
 <h2 id="locate"><code>locate</code></h2>
 <p><strong>Search a filesystem name index</strong> <span class="pill">Useful</span></p>
-<pre tabindex="0"><code class="language-bash">locate -l 5 -- '/bin/bash'
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-4"><p class="obj-label">locate — example 4</p><pre aria-label="locate — example 4" tabindex="0"><code class="language-bash">locate -l 5 -- '/bin/bash'
+</code></pre></div>
 <p>Prints up to five indexed paths containing that substring, if the machine has a populated index. Your scratch files will not appear until indexed. Use find to check the live filesystem.</p>
-<h3>More examples</h3>
-<ol>
-<li>Find indexed paths containing a fragment irrespective of case<br><code>locate -i -l 5 bash</code></li>
-<li>Check that matches still exist on disk<br><code>locate -e -l 5 bash</code></li>
-<li>Match against the filename instead of the whole path<br><code>locate -b -l 5 '\bash'</code></li>
-<li>Print a count of indexed matches, not the paths<br><code>locate -c bash</code></li>
-<li>Print database statistics to check which index is in use<br><code>locate -S</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-4"><summary>More examples — locate</summary><ol>
+<li>Find indexed paths containing a fragment irrespective of case<br/><code>locate -i -l 5 bash</code></li>
+<li>Check that matches still exist on disk<br/><code>locate -e -l 5 bash</code></li>
+<li>Match against the filename instead of the whole path<br/><code>locate -b -l 5 '\bash'</code></li>
+<li>Print a count of indexed matches, not the paths<br/><code>locate -c bash</code></li>
+<li>Print database statistics to check which index is in use<br/><code>locate -S</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="ast-grep">
+<section aria-labelledby="ast-grep" class="chapter">
 <h2 id="ast-grep"><code>ast-grep</code></h2>
 <p><strong>Match source code by syntax</strong> <span class="pill">Specialized</span></p>
-<pre tabindex="0"><code class="language-bash">ast-grep run --lang js --pattern 'console.log($ARG)' project/src
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-5"><p class="obj-label">ast-grep — example 5</p><pre aria-label="ast-grep — example 5" tabindex="0"><code class="language-bash">ast-grep run --lang js --pattern 'console.log($ARG)' project/src
+</code></pre></div>
 <p>Matches the call even if whitespace changes, with <code>$ARG</code> standing for the argument node. Single quotes keep Bash from expanding it. This command searches without rewriting.</p>
 <p><a href="https://ast-grep.github.io/reference/cli">Upstream reference</a></p>
-<h3>More examples</h3>
-<ol>
-<li>Distinguish calls by receiver and method<br><code>ast-grep run --lang js --pattern 'console.log($VALUE)' project/src/start.js</code></li>
-<li>Search for the exact call argument<br><code>ast-grep run --lang js --pattern 'console.log("started")' project/src</code></li>
-<li>Match an arbitrary argument list<br><code>ast-grep run --lang js --pattern 'console.log($$$ARGS)' project/src</code></li>
-<li>Return matched source ranges as JSON<br><code>ast-grep run --lang js --pattern 'console.log($ARG)' --json=compact project/src</code></li>
-<li>Preview a rewrite; do not pass the flag that applies it<br><code>ast-grep run --lang js --pattern 'console.log($ARG)' --rewrite 'console.info($ARG)' project/src</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-5"><summary>More examples — ast-grep</summary><ol>
+<li>Distinguish calls by receiver and method<br/><code>ast-grep run --lang js --pattern 'console.log($VALUE)' project/src/start.js</code></li>
+<li>Search for the exact call argument<br/><code>ast-grep run --lang js --pattern 'console.log("started")' project/src</code></li>
+<li>Match an arbitrary argument list<br/><code>ast-grep run --lang js --pattern 'console.log($$$ARGS)' project/src</code></li>
+<li>Return matched source ranges as JSON<br/><code>ast-grep run --lang js --pattern 'console.log($ARG)' --json=compact project/src</code></li>
+<li>Preview a rewrite; do not pass the flag that applies it<br/><code>ast-grep run --lang js --pattern 'console.log($ARG)' --rewrite 'console.info($ARG)' project/src</code></li>
+</ol></details>
+
 </section>
 <footer class="footer">
 <a href="names-and-metadata.html">Previous: Walk paths and inspect files</a> <a href="index.html">File search and navigation</a>
 </footer>
-</main>
-</div>
-</body>
-</html>
+</main></div></body></html>

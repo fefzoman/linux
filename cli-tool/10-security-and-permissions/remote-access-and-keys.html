@@ -1,110 +1,84 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="The connection examples require an SSH server you control on localhost and an already verified host key. Stop at a verification error rather than disabling host-key checks.">
-<meta name="theme-color" content="#f7f5ef">
-<title>Use SSH and manage lab keys — Linux fieldnotes</title>
-<script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/lesson.css">
-<script src="../../assets/lesson.js" defer></script>
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout">
-<aside>
-<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
-<nav id="lesson-menu" aria-label="On this page"><ol>
-<li><a href="#ssh"><span>01</span>ssh</a></li>
-<li><a href="#scp-sftp"><span>02</span>scp / sftp</a></li>
-<li><a href="#ssh-keygen"><span>03</span>ssh-keygen</a></li>
-<li><a href="#ssh-agent"><span>04</span>ssh-agent</a></li>
-</ol></nav>
-</aside>
-<main id="main">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="The connection examples require an SSH server you control on localhost and an already verified host key. Stop at a verification error rather than disabling host-key checks."><meta name="theme-color" content="#f7f5ef"><title>Use SSH and manage lab keys — Linux fieldnotes</title><script src="../../assets/theme.js"></script><link rel="stylesheet" href="../../assets/design-system.css"><link rel="stylesheet" href="../../assets/objects.css"><script src="../../assets/design-system.js" defer></script><script src="../../assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#ssh"><span>01</span>ssh</a></li><li><a href="#scp-sftp"><span>02</span>scp / sftp</a></li><li><a href="#ssh-keygen"><span>03</span>ssh-keygen</a></li><li><a href="#ssh-agent"><span>04</span>ssh-agent</a></li></ol></nav></aside><main id="main">
 <header class="hero">
 <p class="eyebrow">Security, permissions, and authentication</p>
 <h1>Use SSH and manage lab keys</h1>
 <p class="lede">The connection examples require an SSH server you control on localhost and an already verified host key. Stop at a verification error rather than disabling host-key checks.</p>
 </header>
 <p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
-<section class="chapter" aria-labelledby="ssh">
+<section aria-labelledby="ssh" class="chapter">
 <h2 id="ssh"><code>ssh</code></h2>
-<p><strong>Run a command securely on a remote host</strong></p>
-<pre tabindex="0"><code class="language-bash">ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost 'id'
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label"><strong>Run a command securely on a remote host</strong></p><pre aria-label="Run a command securely on a remote host" tabindex="0"><code class="language-bash">ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost 'id'
+</code></pre></div>
 <p>With local SSH configured and your key authorized, this prints the remote process identity. A host-key mismatch, refusal, and authentication failure are different problems. Verify a new host key through a trusted channel.</p>
-<h3>More examples</h3>
-<ol>
-<li>Inspect the resolved client configuration without making a connection<br><code>ssh -G localhost</code></li>
-<li>Run a harmless remote command on the authorized loopback server<br><code>ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost 'uname -s'</code></li>
-<li>Print connection diagnostics without relaxing host-key verification<br><code>ssh -v -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost 'true'</code></li>
-<li>Avoid allocating a terminal for a command whose output goes to a file<br><code>ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost 'id' &gt; ssh-identity.txt</code></li>
-<li>Explicitly disable authentication-agent forwarding to the lab server<br><code>ssh -a -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost 'pwd'</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-1"><summary>More examples — ssh</summary><ol>
+<li>Inspect the resolved client configuration without making a connection<br/><code>ssh -G localhost</code></li>
+<li>Run a harmless remote command on the authorized loopback server<br/><code>ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost 'uname -s'</code></li>
+<li>Print connection diagnostics without relaxing host-key verification<br/><code>ssh -v -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost 'true'</code></li>
+<li>Avoid allocating a terminal for a command whose output goes to a file<br/><code>ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost 'id' &gt; ssh-identity.txt</code></li>
+<li>Explicitly disable authentication-agent forwarding to the lab server<br/><code>ssh -a -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost 'pwd'</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="scp-sftp">
+<section aria-labelledby="scp-sftp" class="chapter">
 <h2 id="scp-sftp"><code>scp / sftp</code></h2>
-<p><strong>Transfer and browse files over SSH</strong></p>
-<pre tabindex="0"><code class="language-bash">scp -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost:/etc/hostname ./copied-hostname.txt
+
+<div class="obj-code" data-object="code" data-source="code-2"><p class="obj-label"><strong>Transfer and browse files over SSH</strong></p><pre aria-label="Transfer and browse files over SSH" tabindex="0"><code class="language-bash">scp -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost:/etc/hostname ./copied-hostname.txt
 sftp -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost
-</code></pre>
+</code></pre></div>
 <p>With your lab server running, scp downloads the hostname file to a scratch path; it can overwrite that local name. At the sftp prompt, try <code>pwd</code> for the remote path and <code>lpwd</code> for the local path, then <code>quit</code>.</p>
 <h3>More <code>scp</code> examples</h3>
 <ol>
-<li>Copy from the same server while selecting SSH port 22 explicitly with uppercase -P<br><code>scp -P 22 -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost:/etc/hostname ./port22-hostname.txt</code></li>
-<li>Preserve timestamps and mode when creating a distinct scratch copy<br><code>scp -p -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost:/etc/hostname ./preserved-hostname.txt</code></li>
-<li>Suppress progress while testing a small download<br><code>scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost:/etc/hostname ./quiet-hostname.txt</code></li>
-<li>Limit transfer bandwidth in Kbit/s<br><code>scp -l 128 -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost:/etc/hostname ./limited-hostname.txt</code></li>
-<li>Print verbose connection information to diagnose a failed copy<br><code>scp -v -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost:/etc/hostname ./verbose-hostname.txt</code></li>
+<li>Copy from the same server while selecting SSH port 22 explicitly with uppercase -P<br/><code>scp -P 22 -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost:/etc/hostname ./port22-hostname.txt</code></li>
+<li>Preserve timestamps and mode when creating a distinct scratch copy<br/><code>scp -p -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost:/etc/hostname ./preserved-hostname.txt</code></li>
+<li>Suppress progress while testing a small download<br/><code>scp -q -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost:/etc/hostname ./quiet-hostname.txt</code></li>
+<li>Limit transfer bandwidth in Kbit/s<br/><code>scp -l 128 -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost:/etc/hostname ./limited-hostname.txt</code></li>
+<li>Print verbose connection information to diagnose a failed copy<br/><code>scp -v -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost:/etc/hostname ./verbose-hostname.txt</code></li>
 </ol>
 <h3>More <code>sftp</code> examples</h3>
 <ol>
-<li>Print the remote working directory and disconnect<br><code>printf 'pwd\nbye\n' | sftp -b - -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost</code></li>
-<li>Print the local client’s directory separately from the remote path<br><code>printf 'lpwd\nbye\n' | sftp -b - -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost</code></li>
-<li>List one readable file without downloading it<br><code>printf 'ls -l /etc/hostname\nbye\n' | sftp -b - -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost</code></li>
-<li>Download to a distinct scratch name in batch mode<br><code>printf 'get /etc/hostname sftp-hostname.txt\nbye\n' | sftp -b - -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost</code></li>
-<li>Show connection diagnostics while doing a read-only check<br><code>printf 'pwd\nbye\n' | sftp -v -b - -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost</code></li>
+<li>Print the remote working directory and disconnect<br/><code>printf 'pwd\nbye\n' | sftp -b - -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost</code></li>
+<li>Print the local client’s directory separately from the remote path<br/><code>printf 'lpwd\nbye\n' | sftp -b - -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost</code></li>
+<li>List one readable file without downloading it<br/><code>printf 'ls -l /etc/hostname\nbye\n' | sftp -b - -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost</code></li>
+<li>Download to a distinct scratch name in batch mode<br/><code>printf 'get /etc/hostname sftp-hostname.txt\nbye\n' | sftp -b - -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost</code></li>
+<li>Show connection diagnostics while doing a read-only check<br/><code>printf 'pwd\nbye\n' | sftp -v -b - -o StrictHostKeyChecking=yes -o ConnectTimeout=3 localhost</code></li>
 </ol>
 </section>
-<section class="chapter" aria-labelledby="ssh-keygen">
+<section aria-labelledby="ssh-keygen" class="chapter">
 <h2 id="ssh-keygen"><code>ssh-keygen</code></h2>
-<p><strong>Generate a disposable SSH key and inspect its fingerprint</strong></p>
-<pre tabindex="0"><code class="language-bash">ssh-keygen -q -t ed25519 -N '' -C cli-lab -f ./lab_ed25519 &amp;&amp;
+
+<div class="obj-code" data-object="code" data-source="code-3"><p class="obj-label"><strong>Generate a disposable SSH key and inspect its fingerprint</strong></p><pre aria-label="Generate a disposable SSH key and inspect its fingerprint" tabindex="0"><code class="language-bash">ssh-keygen -q -t ed25519 -N '' -C cli-lab -f ./lab_ed25519 &amp;&amp;
   ssh-keygen -lf ./lab_ed25519.pub
-</code></pre>
+</code></pre></div>
 <p>Generates a private key and a <code>.pub</code> file, then prints the public fingerprint. This unencrypted key is only a throwaway fixture; use a passphrase for keys you keep and never share the private file.</p>
-<h3>More examples</h3>
-<ol>
-<li>Print the public-key fingerprint using SHA-256<br><code>ssh-keygen -E sha256 -lf ./lab_ed25519.pub</code></li>
-<li>Draw the visual fingerprint used for comparison<br><code>ssh-keygen -lvf ./lab_ed25519.pub</code></li>
-<li>Derive the public part from the existing lab private key<br><code>ssh-keygen -y -f ./lab_ed25519</code></li>
-<li>Render the public key in RFC 4716 format<br><code>ssh-keygen -e -m RFC4716 -f ./lab_ed25519.pub</code></li>
-<li>Search the existing known-hosts file without editing it<br><code>ssh-keygen -F localhost</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-4"><summary>More examples — ssh-keygen</summary><ol>
+<li>Print the public-key fingerprint using SHA-256<br/><code>ssh-keygen -E sha256 -lf ./lab_ed25519.pub</code></li>
+<li>Draw the visual fingerprint used for comparison<br/><code>ssh-keygen -lvf ./lab_ed25519.pub</code></li>
+<li>Derive the public part from the existing lab private key<br/><code>ssh-keygen -y -f ./lab_ed25519</code></li>
+<li>Render the public key in RFC 4716 format<br/><code>ssh-keygen -e -m RFC4716 -f ./lab_ed25519.pub</code></li>
+<li>Search the existing known-hosts file without editing it<br/><code>ssh-keygen -F localhost</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="ssh-agent">
+<section aria-labelledby="ssh-agent" class="chapter">
 <h2 id="ssh-agent"><code>ssh-agent</code></h2>
-<p><strong>Load a key into a short-lived SSH agent</strong></p>
-<pre tabindex="0"><code class="language-bash">ssh-keygen -q -t ed25519 -N '' -C cli-agent -f ./agent_ed25519 &amp;&amp;
+
+<div class="obj-code" data-object="code" data-source="code-4"><p class="obj-label"><strong>Load a key into a short-lived SSH agent</strong></p><pre aria-label="Load a key into a short-lived SSH agent" tabindex="0"><code class="language-bash">ssh-keygen -q -t ed25519 -N '' -C cli-agent -f ./agent_ed25519 &amp;&amp;
   ssh-agent bash -c 'ssh-add ./agent_ed25519 &amp;&amp; ssh-add -l'
-</code></pre>
-<p>Lists the fingerprint of the key in this dedicated agent. The agent exits with the command; your interactive shell&#x27;s agent is unchanged. Do not add the throwaway key to authorized hosts.</p>
-<h3>More examples</h3>
-<ol>
-<li>Run a child command with its own agent and show just the agent PID<br><code>ssh-agent sh -c 'printf "agent PID: %s\n" "$SSH_AGENT_PID"'</code></li>
-<li>Add the scratch key with a one-minute lifetime in an isolated agent<br><code>ssh-agent -t 60 sh -c 'ssh-add ./agent_ed25519 &amp;&amp; ssh-add -l'</code></li>
-<li>Compare the empty agent with one that has loaded the scratch key<br><code>ssh-agent sh -c 'ssh-add -l; ssh-add ./agent_ed25519 &amp;&amp; ssh-add -l'</code></li>
-<li>Print just the loaded public part from the isolated lab agent<br><code>ssh-agent sh -c 'ssh-add ./agent_ed25519 &amp;&amp; ssh-add -L'</code></li>
-<li>Remove all keys from the disposable agent, not your login agent<br><code>ssh-agent sh -c 'ssh-add ./agent_ed25519 &amp;&amp; ssh-add -D &amp;&amp; { ssh-add -l; test "$?" -eq 1; }'</code></li>
-</ol>
+</code></pre></div>
+<p>Lists the fingerprint of the key in this dedicated agent. The agent exits with the command; your interactive shell's agent is unchanged. Do not add the throwaway key to authorized hosts.</p>
+<details data-object="disclosure" data-source="alternatives-5"><summary>More examples — ssh-agent</summary><ol>
+<li>Run a child command with its own agent and show just the agent PID<br/><code>ssh-agent sh -c 'printf "agent PID: %s\n" "$SSH_AGENT_PID"'</code></li>
+<li>Add the scratch key with a one-minute lifetime in an isolated agent<br/><code>ssh-agent -t 60 sh -c 'ssh-add ./agent_ed25519 &amp;&amp; ssh-add -l'</code></li>
+<li>Compare the empty agent with one that has loaded the scratch key<br/><code>ssh-agent sh -c 'ssh-add -l; ssh-add ./agent_ed25519 &amp;&amp; ssh-add -l'</code></li>
+<li>Print just the loaded public part from the isolated lab agent<br/><code>ssh-agent sh -c 'ssh-add ./agent_ed25519 &amp;&amp; ssh-add -L'</code></li>
+<li>Remove all keys from the disposable agent, not your login agent<br/><code>ssh-agent sh -c 'ssh-add ./agent_ed25519 &amp;&amp; ssh-add -D &amp;&amp; { ssh-add -l; test "$?" -eq 1; }'</code></li>
+</ol></details>
+
 </section>
 <footer class="footer">
 <a href="identity-and-access.html">Previous: Inspect identity and adjust scratch-file access</a> <a href="index.html">Security, permissions, and authentication</a> <a href="integrity-and-audit.html">Next: Verify content and read auditing state</a>
 </footer>
-</main>
-</div>
-</body>
-</html>
+</main></div></body></html>

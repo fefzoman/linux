@@ -1,17 +1,21 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="A4 — Memory Addressing &amp; Virtual Memory">
-<meta name="theme-color" content="#f7f5ef"><title>A4 — Memory Addressing &amp; Virtual Memory</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/lesson.css"><script src="assets/lesson.js" defer></script></head><body><a class="skip" href="#main">Skip to lesson</a><header class="site-header"><a class="brand" href="index.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Architecture A4</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Lesson sections"><ol><li><a href="#objectives-and-prerequisites"><span>01</span>Objectives and prerequisites</a></li><li><a href="#separate-names-from-locations"><span>02</span>Separate names from locations</a></li><li><a href="#walkthrough-translate-0x12345"><span>03</span>Walkthrough: translate <code>0x12345</code></a></li><li><a href="#what-a-fault-means"><span>04</span>What a fault means</a></li><li><a href="#allocation-commitment-and-residency"><span>05</span>Allocation, commitment and residency</a></li><li><a href="#experiment-1--inspect-the-current-address-space"><span>06</span>Experiment 1 — Inspect the current address space</a></li><li><a href="#experiment-2--reserve-touch-measure"><span>07</span>Experiment 2 — Reserve, touch, measure</a></li><li><a href="#linux-connection-and-self-check"><span>08</span>Linux connection and self-check</a></li><li><a href="#recap-and-transition"><span>09</span>Recap and transition</a></li></ol></nav></aside>
-<main id="main"><header class="hero"><h1>A4 — Memory Addressing &amp; Virtual Memory</h1></header><p>Two processes can print the same pointer value without sharing the same data. The pointer belongs to an address space, and translation—not the printed number alone—determines which physical memory it reaches.</p>
-<section class="chapter" aria-labelledby="objectives-and-prerequisites"><h2 id="objectives-and-prerequisites">Objectives and prerequisites</h2><p>Complete <a href="A3-memory-hierarchy-and-caches.html">A3</a>. You will translate a sample address, distinguish a TLB miss from a page fault, classify faults with and without I/O, and explain why allocating memory does not imply resident RAM. Python 3 suffices for both labs; process maps and fault interpretation are labeled Linux-specific.</p>
-</section><section class="chapter" aria-labelledby="separate-names-from-locations"><h2 id="separate-names-from-locations">Separate names from locations</h2><figure class="lesson-diagram vector-figure" aria-labelledby="arch-translation-caption">
-<strong class="diagram-title">Translate a name before accessing a byte</strong>
-<div class="vector-scroll" role="region" aria-labelledby="arch-translation-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" width="760" height="420" role="img" aria-labelledby="arch-translation-title arch-translation-desc">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A4 — Memory Addressing &amp; Virtual Memory"><meta name="theme-color" content="#f7f5ef"><title>A4 — Memory Addressing &amp; Virtual Memory</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/design-system.css"><link rel="stylesheet" href="assets/objects.css"><script src="assets/design-system.js" defer></script><script src="assets/objects.js" defer></script><style>
+.calc-fields,.calc-results {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.75rem 1rem;text-align:left}
+.calc-fields label {display:grid;align-content:end;gap:.25rem;font-size:.88rem}
+.calc-fields input {min-width:0;width:100%;padding:.45rem .55rem;border:1px solid var(--muted);border-radius:var(--radius-sm);color:var(--ink);background:var(--paper)}
+.calc button {margin-top:1rem}.calc-results dt {font-size:.85rem;color:var(--muted)}.calc-results dd {margin:.25rem 0;font-weight:650;font-variant-numeric:tabular-nums}.calc [data-calc-error] {color:var(--orange);font-weight:650}.calc [data-calc-error]:empty {display:none}
+@media print {.calc button {display:none!important}.calc-results>div {break-inside:avoid}}
+
+</style></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="index.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Architecture A4</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#objectives-and-prerequisites"><span>01</span>Objectives and prerequisites</a></li><li><a href="#separate-names-from-locations"><span>02</span>Separate names from locations</a></li><li><a href="#walkthrough-translate-0x12345"><span>03</span>Walkthrough: translate 0x12345</a></li><li><a href="#what-a-fault-means"><span>04</span>What a fault means</a></li><li><a href="#allocation-commitment-and-residency"><span>05</span>Allocation, commitment and residency</a></li><li><a href="#experiment-1--inspect-the-current-address-space"><span>06</span>Experiment 1 — Inspect the current address space</a></li><li><a href="#experiment-2--reserve-touch-measure"><span>07</span>Experiment 2 — Reserve, touch, measure</a></li><li><a href="#linux-connection-and-self-check"><span>08</span>Linux connection and self-check</a></li><li><a href="#recap-and-transition"><span>09</span>Recap and transition</a></li></ol></nav></aside><main id="main"><header class="hero"><h1>A4 — Memory Addressing &amp; Virtual Memory</h1></header><p>Two processes can print the same pointer value without sharing the same data. The pointer belongs to an address space, and translation—not the printed number alone—determines which physical memory it reaches.</p>
+<section aria-labelledby="objectives-and-prerequisites" class="chapter"><h2 id="objectives-and-prerequisites">Objectives and prerequisites</h2><p>Complete <a href="A3-memory-hierarchy-and-caches.html">A3</a>. You will translate a sample address, distinguish a TLB miss from a page fault, classify faults with and without I/O, and explain why allocating memory does not imply resident RAM. Python 3 suffices for both labs; process maps and fault interpretation are labeled Linux-specific.</p>
+</section><section aria-labelledby="separate-names-from-locations" class="chapter"><h2 id="separate-names-from-locations">Separate names from locations</h2><figure aria-labelledby="arch-translation-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-1">
+<strong class="diagram-title obj-label">Translate a name before accessing a byte</strong>
+<div aria-labelledby="arch-translation-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="arch-translation-title arch-translation-desc" class="vector-diagram obj-svg" height="420" role="img" style="--obj-svg-min:600px" viewbox="0 0 760 420" width="760" xmlns="http://www.w3.org/2000/svg">
 <title id="arch-translation-title">Translate a name before accessing a byte</title><desc id="arch-translation-desc">Virtual page 0x12 and offset 0x345 are checked in the TLB. A hit with valid permissions yields physical frame 0x9a and the same offset. A miss walks page tables; absent or forbidden mappings fault into the kernel.</desc>
-<defs><marker id="arch-translation-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="20" y="20" width="220" height="68" rx="8" class="v-panel"/><text x="34" y="49" class="v-label" text-anchor="start">Virtual: 0x12345</text><text x="34" y="73" class="v-small" text-anchor="start">Page 0x12 | offset 0x345</text><rect x="300" y="20" width="160" height="90" rx="8" class="v-core"/><text x="314" y="49" class="v-label" text-anchor="start">TLB</text><text x="314" y="73" class="v-small" text-anchor="start">Translation +</text><text x="314" y="95" class="v-small" text-anchor="start">permissions</text><rect x="520" y="20" width="220" height="68" rx="8" class="v-core"/><text x="534" y="49" class="v-label" text-anchor="start">Physical: 0x9a345</text><text x="534" y="73" class="v-small" text-anchor="start">Frame 0x9a | same offset</text><path d="M242 65H298" class="v-wire" marker-end="url(#arch-translation-arrow)"/><path d="M462 65H518" class="v-wire" marker-end="url(#arch-translation-arrow)"/><text x="489" y="48" class="v-small" text-anchor="middle">hit</text><path d="M380 112V188" class="v-wire" marker-end="url(#arch-translation-arrow)"/><text x="393" y="157" class="v-small" text-anchor="start">TLB miss</text><rect x="270" y="190" width="230" height="68" rx="8" class="v-panel"/><text x="284" y="219" class="v-label" text-anchor="start">Page-table walk</text><text x="284" y="243" class="v-small" text-anchor="start">Presence + permissions</text><path d="M502 225H630V90" class="v-wire" marker-end="url(#arch-translation-arrow)"/><text x="540" y="246" class="v-small" text-anchor="start">valid mapping</text><rect x="20" y="330" width="330" height="68" rx="8" class="v-panel"/><text x="34" y="359" class="v-label" text-anchor="start">Kernel page-fault handler</text><text x="34" y="383" class="v-small" text-anchor="start">Demand paging · COW · invalid access</text><path d="M325 260V300H185V328" class="v-wire" marker-end="url(#arch-translation-arrow)"/><text x="355" y="305" class="v-small" text-anchor="start">absent / forbidden</text>
+<defs><marker id="arch-translation-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-panel" height="68" rx="8" width="220" x="20" y="20"></rect><text class="v-label" text-anchor="start" x="34" y="49">Virtual: 0x12345</text><text class="v-small" text-anchor="start" x="34" y="73">Page 0x12 | offset 0x345</text><rect class="v-core" height="90" rx="8" width="160" x="300" y="20"></rect><text class="v-label" text-anchor="start" x="314" y="49">TLB</text><text class="v-small" text-anchor="start" x="314" y="73">Translation +</text><text class="v-small" text-anchor="start" x="314" y="95">permissions</text><rect class="v-core" height="68" rx="8" width="220" x="520" y="20"></rect><text class="v-label" text-anchor="start" x="534" y="49">Physical: 0x9a345</text><text class="v-small" text-anchor="start" x="534" y="73">Frame 0x9a | same offset</text><path class="v-wire edge" d="M242 65H298" marker-end="url(#arch-translation-arrow)"></path><path class="v-wire edge" d="M462 65H518" marker-end="url(#arch-translation-arrow)"></path><text class="v-small" text-anchor="middle" x="489" y="48">hit</text><path class="v-wire edge" d="M380 112V188" marker-end="url(#arch-translation-arrow)"></path><text class="v-small" text-anchor="start" x="393" y="157">TLB miss</text><rect class="v-panel" height="68" rx="8" width="230" x="270" y="190"></rect><text class="v-label" text-anchor="start" x="284" y="219">Page-table walk</text><text class="v-small" text-anchor="start" x="284" y="243">Presence + permissions</text><path class="v-wire edge" d="M502 225H630V90" marker-end="url(#arch-translation-arrow)"></path><text class="v-small" text-anchor="start" x="540" y="246">valid mapping</text><rect class="v-panel" height="68" rx="8" width="330" x="20" y="330"></rect><text class="v-label" text-anchor="start" x="34" y="359">Kernel page-fault handler</text><text class="v-small" text-anchor="start" x="34" y="383">Demand paging · COW · invalid access</text><path class="v-wire edge" d="M325 260V300H185V328" marker-end="url(#arch-translation-arrow)"></path><text class="v-small" text-anchor="start" x="355" y="305">absent / forbidden</text>
 </svg></div>
 <p class="vector-hint">Scroll horizontally to read the full diagram.</p>
 <p class="diagram-note">Example: 4 KiB pages, 12 offset bits. A TLB miss alone need not cause a page fault; cached permissions still apply on a hit.</p>
@@ -20,8 +24,8 @@
 <p>Mappings operate on <strong>pages</strong>, fixed-size aligned virtual regions, associated with physical <strong>frames</strong> of the same size. A 4 KiB base page is a common x86-64 example, not a universal rule; ARM64 systems may use other base page sizes. Each mapping includes permissions such as user access, write access and execute permission. Two processes may map different frames at the same virtual address, or deliberately map the same frame for shared memory.</p>
 <p>A <strong>page-table entry (PTE)</strong> contains a frame reference plus control/status information. Multi-level tables split the virtual page number into indexes. Upper levels select lower tables; lower tables identify individual frames or, in some cases, larger mappings. Sparse spaces do not need a flat entry for every possible page. Common x86-64 configurations use four or five levels, depending on hardware and OS configuration.</p>
 <p>The <strong>translation lookaside buffer (TLB)</strong> caches recent translations and permissions. A TLB hit can avoid a table walk. A TLB miss need not trap into the kernel: on x86-64 the hardware can walk valid tables and refill it. Page-table accesses themselves use the memory hierarchy. Translation changes require coordination so stale entries are not reused on CPUs running the affected address space.</p>
-</section><section class="chapter" aria-labelledby="walkthrough-translate-0x12345"><h2 id="walkthrough-translate-0x12345">Walkthrough: translate <code>0x12345</code></h2><p>Use a deliberately small address example with 4 KiB pages and ordinary byte addressing.</p>
-<ol>
+</section><section aria-labelledby="walkthrough-translate-0x12345" class="chapter"><h2 id="walkthrough-translate-0x12345">Walkthrough: translate <code>0x12345</code></h2><p>Use a deliberately small address example with 4 KiB pages and ordinary byte addressing.</p>
+<ol class="obj-steps" data-object="steps" data-source="steps-1">
 <li>A 4 KiB page is <code>0x1000</code> bytes, so the low 12 bits are the offset. <code>0x12345</code> splits into virtual page number <code>0x12</code> and offset <code>0x345</code>.</li>
 <li>The MMU looks for that page translation in the current address-space context’s TLB entries.</li>
 <li>On a miss, it follows page-table indexes. Assume a valid user-readable entry maps page <code>0x12</code> to physical frame number <code>0x9a</code>.</li>
@@ -29,86 +33,180 @@
 <li>A subsequent access within that virtual page can reuse the cached translation. If the entry is absent or access is forbidden, a synchronous page-fault exception enters the kernel instead.</li>
 </ol>
 <p>This arithmetic abstracts away the real multi-level index widths. It does not imply virtual page <code>0x13</code> maps next to physical frame <code>0x9a</code>: virtual contiguity need not imply physical contiguity.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="arch-address-bits-caption">
-<strong class="diagram-title">Replace the page base, keep the offset</strong>
-<div class="vector-scroll" role="region" aria-labelledby="arch-address-bits-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 380" width="760" height="380" role="img" aria-labelledby="arch-address-bits-title arch-address-bits-desc">
+<figure aria-labelledby="arch-address-bits-caption" class="lesson-diagram vector-figure" data-object="custom" data-source="diagram-2">
+<strong class="diagram-title obj-label">Replace the page base, keep the offset</strong>
+<div aria-labelledby="arch-address-bits-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="arch-address-bits-title arch-address-bits-desc" class="vector-diagram obj-svg" height="380" role="img" style="--obj-svg-min:600px" viewbox="0 0 760 380" width="760" xmlns="http://www.w3.org/2000/svg">
 <title id="arch-address-bits-title">Replace the page base, keep the offset</title><desc id="arch-address-bits-desc">With 4 KiB pages the low twelve address bits remain the offset. Virtual page 0x12 maps to physical frame 0x9a, yielding 0x9a000 plus 0x345 equals 0x9a345.</desc>
-<defs><marker id="arch-address-bits-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<text x="20" y="30" class="v-tag" text-anchor="start">VIRTUAL ADDRESS 0x12345</text><rect x="20" y="50" width="430" height="70" rx="8" class="v-core"/><rect x="460" y="50" width="280" height="70" rx="8" class="v-panel"/><text x="235" y="91" class="v-label" text-anchor="middle">page number 0x12</text><text x="600" y="91" class="v-label" text-anchor="middle">offset 0x345</text><path d="M235 122V238" class="v-wire" marker-end="url(#arch-address-bits-arrow)"/><text x="250" y="187" class="v-small" text-anchor="start">mapping: 0x12 → 0x9a</text><path d="M600 122V238" class="v-wire" marker-end="url(#arch-address-bits-arrow)"/><text x="613" y="187" class="v-small" text-anchor="start">unchanged</text><rect x="20" y="240" width="430" height="70" rx="8" class="v-core"/><rect x="460" y="240" width="280" height="70" rx="8" class="v-panel"/><text x="235" y="281" class="v-label" text-anchor="middle">frame base 0x9a000</text><text x="600" y="281" class="v-label" text-anchor="middle">+ 0x345</text><text x="20" y="351" class="v-tag" text-anchor="start">PHYSICAL ADDRESS = 0x9a345</text>
+<defs><marker id="arch-address-bits-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<text class="v-tag" text-anchor="start" x="20" y="30">VIRTUAL ADDRESS 0x12345</text><rect class="v-core" height="70" rx="8" width="430" x="20" y="50"></rect><rect class="v-panel" height="70" rx="8" width="280" x="460" y="50"></rect><text class="v-label" text-anchor="middle" x="235" y="91">page number 0x12</text><text class="v-label" text-anchor="middle" x="600" y="91">offset 0x345</text><path class="v-wire edge" d="M235 122V238" marker-end="url(#arch-address-bits-arrow)"></path><text class="v-small" text-anchor="start" x="250" y="187">mapping: 0x12 → 0x9a</text><path class="v-wire edge" d="M600 122V238" marker-end="url(#arch-address-bits-arrow)"></path><text class="v-small" text-anchor="start" x="613" y="187">unchanged</text><rect class="v-core" height="70" rx="8" width="430" x="20" y="240"></rect><rect class="v-panel" height="70" rx="8" width="280" x="460" y="240"></rect><text class="v-label" text-anchor="middle" x="235" y="281">frame base 0x9a000</text><text class="v-label" text-anchor="middle" x="600" y="281">+ 0x345</text><text class="v-tag" text-anchor="start" x="20" y="351">PHYSICAL ADDRESS = 0x9a345</text>
 </svg></div>
 <p class="vector-hint">Scroll horizontally to read the full diagram.</p>
 <p class="diagram-note">This abstracts the real multi-level indexes. Consecutive virtual pages need not map to consecutive physical frames.</p>
 <figcaption id="arch-address-bits-caption">4 KiB = 0x1000 bytes; only the page base changes.</figcaption></figure>
-</section><section class="chapter" aria-labelledby="what-a-fault-means"><h2 id="what-a-fault-means">What a fault means</h2><p>A page fault means the current access cannot complete under the current translation/permission state. The kernel examines the address and access type. A valid demand-zero page can receive a physical zeroed frame on first write. A mapped file page may already be in the OS page cache and only need a mapping. These are examples of <strong>minor faults</strong> on Linux: no storage read is required to resolve them. A <strong>major fault</strong> requires I/O, for example reading an unavailable file-backed page. One fault can initiate read-ahead for several pages; counts do not equal individual disk operations.</p>
+<section class="obj-panel calc" data-object="custom" data-component="calculator" data-source="calc-paging" id="calc-paging"><h3>Split the address; keep the offset</h3><p id="paging-assumptions">Fixed 4 KiB pages as above; enter a virtual address in decimal. A physical frame is optional and assumes a present, permitted mapping. The two physical fields together identify the byte without rounding the full address.</p>
+<form hidden aria-describedby="paging-assumptions" data-calc-form><div class="calc-fields">
+<label for="paging-virtual">Virtual address in decimal (bytes)<input type="number" id="paging-virtual" name="virtual" step="1" value="74565" min="0" max="409599999" required></label>
+<label for="paging-frame">Mapped physical frame in decimal<input type="number" id="paging-frame" name="frame" step="1" value="" min="0" max="99999"></label>
+</div><button type="reset">Reset assumptions</button></form><noscript><p>JavaScript is disabled. Default scenario inputs:</p><dl class="calc-results">
+<div><dt>Virtual address in decimal</dt><dd>74,565 bytes</dd></div>
+<div><dt>Mapped physical frame in decimal</dt><dd>Unknown</dd></div>
+</dl></noscript><p data-calc-error role="status"></p><div data-calc-results><dl class="calc-results" aria-live="polite">
+<div><dt>Virtual page number</dt><dd id="paging-page">18</dd></div>
+<div><dt>Offset within virtual page</dt><dd id="paging-offset">837 bytes</dd></div>
+<div><dt>Physical frame number</dt><dd id="paging-physical_frame">Enter a mapped frame</dd></div>
+<div><dt>Offset within that physical frame</dt><dd id="paging-physical_offset">Enter a mapped frame</dd></div>
+</dl>
+</div><script type="application/json" data-calc-spec>{"id":"paging","title":"Split the address; keep the offset","assumptions":"Fixed 4 KiB pages as above; enter a virtual address in decimal. A physical frame is optional and assumes a present, permitted mapping. The two physical fields together identify the byte without rounding the full address.","inputs":[{"id":"virtual","label":"Virtual address in decimal","unit":"bytes","default":74565,"optional":false,"integer":true,"min":0,"max":409599999},{"id":"frame","label":"Mapped physical frame in decimal","unit":"","default":null,"optional":true,"integer":true,"min":0,"max":99999}],"outputs":[{"id":"page","label":"Virtual page number","unit":"","expr":["floor",["/",["ref","virtual"],["literal",4096]]],"unknown":"Unknown"},{"id":"offset","label":"Offset within virtual page","unit":"bytes","expr":["%",["ref","virtual"],["literal",4096]],"unknown":"Unknown"},{"id":"physical_frame","label":"Physical frame number","unit":"","expr":["ref","frame"],"unknown":"Enter a mapped frame"},{"id":"physical_offset","label":"Offset within that physical frame","unit":"bytes","expr":["if",["known",["ref","frame"]],["%",["ref","virtual"],["literal",4096]],["literal",null]],"unknown":"Enter a mapped frame"}],"constraints":[],"bars":[]}</script></section></section><section aria-labelledby="what-a-fault-means" class="chapter"><h2 id="what-a-fault-means">What a fault means</h2><p>A page fault means the current access cannot complete under the current translation/permission state. The kernel examines the address and access type. A valid demand-zero page can receive a physical zeroed frame on first write. A mapped file page may already be in the OS page cache and only need a mapping. These are examples of <strong>minor faults</strong> on Linux: no storage read is required to resolve them. A <strong>major fault</strong> requires I/O, for example reading an unavailable file-backed page. One fault can initiate read-ahead for several pages; counts do not equal individual disk operations.</p>
 <p>An invalid pointer or forbidden write may instead produce a signal such as <code>SIGSEGV</code>; the kernel cannot fix every fault. A write to a read-only copy-on-write mapping is different: the kernel can legally create a private copy and retry. A fault is therefore neither inherently an error nor inherently disk I/O.</p>
 <p>After a typical <code>fork</code>, parent and child can share frames under <strong>copy-on-write (COW)</strong> protection. Reads share data; a private write triggers a fault and separates the page. The processes retain independent address spaces even while physical frames are shared. Changing one small item can copy a whole page.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="arch-cow-caption">
-<strong class="diagram-title">Copy-on-write separates pages only when needed</strong>
-<div class="vector-scroll" role="region" aria-labelledby="arch-cow-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 520" width="760" height="520" role="img" aria-labelledby="arch-cow-title arch-cow-desc">
+<figure aria-labelledby="arch-cow-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-3">
+<strong class="diagram-title obj-label">Copy-on-write separates pages only when needed</strong>
+<div aria-labelledby="arch-cow-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="arch-cow-title arch-cow-desc" class="vector-diagram obj-svg" height="520" role="img" style="--obj-svg-min:600px" viewbox="0 0 760 520" width="760" xmlns="http://www.w3.org/2000/svg">
 <title id="arch-cow-title">Copy-on-write separates pages only when needed</title><desc id="arch-cow-desc">After fork, parent and child mappings can point to one protected physical frame. A child write faults; the kernel creates a private copy and retries, leaving the parent on the original.</desc>
-<defs><marker id="arch-cow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<text x="20" y="25" class="v-tag" text-anchor="start">AFTER fork · READS SHARE A FRAME</text><rect x="20" y="55" width="200" height="46" rx="8" class="v-panel"/><text x="34" y="84" class="v-label" text-anchor="start">Parent mapping</text><rect x="540" y="55" width="200" height="46" rx="8" class="v-panel"/><text x="554" y="84" class="v-label" text-anchor="start">Child mapping</text><rect x="270" y="150" width="220" height="68" rx="8" class="v-core"/><text x="284" y="179" class="v-label" text-anchor="start">Shared frame</text><text x="284" y="203" class="v-small" text-anchor="start">Read-only COW</text><path d="M120 103V182H268" class="v-wire" marker-end="url(#arch-cow-arrow)"/><path d="M640 103V182H492" class="v-wire" marker-end="url(#arch-cow-arrow)"/><text x="20" y="280" class="v-tag" text-anchor="start">AFTER CHILD WRITES · FAULT, COPY, RETRY</text><rect x="20" y="310" width="200" height="46" rx="8" class="v-panel"/><text x="34" y="339" class="v-label" text-anchor="start">Parent mapping</text><rect x="540" y="310" width="200" height="46" rx="8" class="v-panel"/><text x="554" y="339" class="v-label" text-anchor="start">Child mapping</text><rect x="20" y="425" width="270" height="68" rx="8" class="v-core"/><text x="34" y="454" class="v-label" text-anchor="start">Original frame</text><text x="34" y="478" class="v-small" text-anchor="start">Parent keeps original data</text><rect x="470" y="425" width="270" height="68" rx="8" class="v-core"/><text x="484" y="454" class="v-label" text-anchor="start">Private copied frame</text><text x="484" y="478" class="v-small" text-anchor="start">Child’s write lands here</text><path d="M120 358V423" class="v-wire" marker-end="url(#arch-cow-arrow)"/><path d="M640 358V423" class="v-wire" marker-end="url(#arch-cow-arrow)"/>
+<defs><marker id="arch-cow-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<text class="v-tag" text-anchor="start" x="20" y="25">AFTER fork · READS SHARE A FRAME</text><rect class="v-panel" height="46" rx="8" width="200" x="20" y="55"></rect><text class="v-label" text-anchor="start" x="34" y="84">Parent mapping</text><rect class="v-panel" height="46" rx="8" width="200" x="540" y="55"></rect><text class="v-label" text-anchor="start" x="554" y="84">Child mapping</text><rect class="v-core" height="68" rx="8" width="220" x="270" y="150"></rect><text class="v-label" text-anchor="start" x="284" y="179">Shared frame</text><text class="v-small" text-anchor="start" x="284" y="203">Read-only COW</text><path class="v-wire edge" d="M120 103V182H268" marker-end="url(#arch-cow-arrow)"></path><path class="v-wire edge" d="M640 103V182H492" marker-end="url(#arch-cow-arrow)"></path><text class="v-tag" text-anchor="start" x="20" y="280">AFTER CHILD WRITES · FAULT, COPY, RETRY</text><rect class="v-panel" height="46" rx="8" width="200" x="20" y="310"></rect><text class="v-label" text-anchor="start" x="34" y="339">Parent mapping</text><rect class="v-panel" height="46" rx="8" width="200" x="540" y="310"></rect><text class="v-label" text-anchor="start" x="554" y="339">Child mapping</text><rect class="v-core" height="68" rx="8" width="270" x="20" y="425"></rect><text class="v-label" text-anchor="start" x="34" y="454">Original frame</text><text class="v-small" text-anchor="start" x="34" y="478">Parent keeps original data</text><rect class="v-core" height="68" rx="8" width="270" x="470" y="425"></rect><text class="v-label" text-anchor="start" x="484" y="454">Private copied frame</text><text class="v-small" text-anchor="start" x="484" y="478">Child’s write lands here</text><path class="v-wire edge" d="M120 358V423" marker-end="url(#arch-cow-arrow)"></path><path class="v-wire edge" d="M640 358V423" marker-end="url(#arch-cow-arrow)"></path>
 </svg></div>
 <p class="vector-hint">Scroll horizontally to read the full diagram.</p>
 <p class="diagram-note">The processes have separate address spaces even while sharing frames. Changing one small item can copy a whole page.</p>
 <figcaption id="arch-cow-caption">A valid COW fault can be repaired; an invalid or forbidden access may instead signal SIGSEGV.</figcaption></figure>
-</section><section class="chapter" aria-labelledby="allocation-commitment-and-residency"><h2 id="allocation-commitment-and-residency">Allocation, commitment and residency</h2><p>A process map normally includes executable code, read-only data, writable static data, a <strong>heap</strong> used by allocators, thread <strong>stacks</strong>, shared libraries and file/anonymous memory mappings. Heap allocation is a library operation: it can reuse already-mapped space or ask the OS for more. Not every <code>malloc</code> invokes a system call.</p>
+</section><section aria-labelledby="allocation-commitment-and-residency" class="chapter"><h2 id="allocation-commitment-and-residency">Allocation, commitment and residency</h2><p>A process map normally includes executable code, read-only data, writable static data, a <strong>heap</strong> used by allocators, thread <strong>stacks</strong>, shared libraries and file/anonymous memory mappings. Heap allocation is a library operation: it can reuse already-mapped space or ask the OS for more. Not every <code>malloc</code> invokes a system call.</p>
 <p><strong>Mapping</strong> reserves a virtual range with specified behavior. <strong>Allocating</strong> obtains an application-owned region, possibly within an existing mapping. <strong>Touching</strong> reads or writes it, potentially causing faults and residency changes. <strong>Commitment</strong> is the OS’s accounting/policy for backing promised writable memory, not a portable synonym for residency. <strong>Resident set size (RSS)</strong> counts resident process pages under OS accounting; virtual size (often VSZ) counts mapped address space, including ranges with no private resident frames.</p>
 <p>Linux overcommit policies can allow reservations beyond immediately available backing; successful allocation does not promise every later write will succeed. Under pressure, reclamation, swapping or the out-of-memory (<strong>OOM</strong>) mechanism may intervene. Keep experiments small rather than testing this limit on your workstation.</p>
 <p><strong>Swap</strong> can hold evicted anonymous contents on storage so RAM is available for other uses. Clean file-backed pages can often be discarded and reread from the file instead. Virtual memory exists without swap; swap is only one backing/reclamation mechanism. Fragmentation also has layers: free space in an allocator may not satisfy a particular request, while free physical frames may not form a large contiguous region.</p>
 <p><strong>Huge pages</strong> map larger regions per translation and can reduce TLB pressure and page-table overhead. They may increase allocation/compaction costs or waste space for sparse use. They are not a universal speed switch for data engines; access pattern and policy decide the trade-off.</p>
-</section><section class="chapter" aria-labelledby="experiment-1--inspect-the-current-address-space"><h2 id="experiment-1--inspect-the-current-address-space">Experiment 1 — Inspect the current address space</h2><p><strong>Setup:</strong> Linux, Python 3. Read only your own process metadata; container policy may restrict <code>/proc</code>. On macOS, the page-size query still works, but <code>/proc</code> maps do not exist.</p>
-<pre><code class="language-bash">python3 - &lt;&lt;PY
+</section><section aria-labelledby="experiment-1--inspect-the-current-address-space" class="chapter"><h2 id="experiment-1--inspect-the-current-address-space">Experiment 1 — Inspect the current address space</h2><p><strong>Setup:</strong> Linux, Python 3. Read only your own process metadata; container policy may restrict <code>/proc</code>. On macOS, the page-size query still works, but <code>/proc</code> maps do not exist.</p>
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label">Experiment 1 — Inspect the current address space — example 1</p><pre aria-label="Experiment 1 — Inspect the current address space — example 1" tabindex="0"><code class="language-bash">python3 - &lt;&lt;PY
 import os
 from pathlib import Path
-page = os.sysconf(&quot;SC_PAGE_SIZE&quot;)
-print(&quot;page bytes:&quot;, page, &quot;PID:&quot;, os.getpid())
+page = os.sysconf("SC_PAGE_SIZE")
+print("page bytes:", page, "PID:", os.getpid())
 assert page &gt; 0 and page &amp; (page - 1) == 0
-maps = Path(&quot;/proc/self/maps&quot;)
+maps = Path("/proc/self/maps")
 if maps.exists():
     for line in maps.read_text().splitlines()[:16]:
         print(line)
 else:
-    print(&quot;Linux /proc maps unavailable on this host&quot;)
+    print("Linux /proc maps unavailable on this host")
 PY
-</code></pre>
+</code></pre></div>
 <p><strong>Observe and interpret:</strong> Linux lines show address ranges, permissions, offsets and optional paths. Different permission ranges can belong to the same executable. Anonymous mappings need not have filenames, and a mapping does not show that every page is resident. Address-space layout randomization can change addresses between runs. Cleanup: none.</p>
-</section><section class="chapter" aria-labelledby="experiment-2--reserve-touch-measure"><h2 id="experiment-2--reserve-touch-measure">Experiment 2 — Reserve, touch, measure</h2><p><strong>Setup:</strong> Linux/macOS Python 3. This creates a private 16 MiB anonymous mapping, not a disk file. On Linux, snapshots report current RSS and virtual size; elsewhere only the portable observations and fault counters are available.</p>
-<pre><code class="language-bash">python3 - &lt;&lt;PY
+</section><section aria-labelledby="experiment-2--reserve-touch-measure" class="chapter"><h2 id="experiment-2--reserve-touch-measure">Experiment 2 — Reserve, touch, measure</h2><p><strong>Setup:</strong> Linux/macOS Python 3. This creates a private 16 MiB anonymous mapping, not a disk file. On Linux, snapshots report current RSS and virtual size; elsewhere only the portable observations and fault counters are available.</p>
+<div class="obj-code" data-object="code" data-source="code-2"><p class="obj-label">Experiment 2 — Reserve, touch, measure — example 2</p><pre aria-label="Experiment 2 — Reserve, touch, measure — example 2" tabindex="0"><code class="language-bash">python3 - &lt;&lt;PY
 import mmap
 import os
 import resource
 from pathlib import Path
-page = os.sysconf(&quot;SC_PAGE_SIZE&quot;)
+page = os.sysconf("SC_PAGE_SIZE")
 size = 16 * 1024 * 1024
 def snapshot(label):
     u = resource.getrusage(resource.RUSAGE_SELF)
-    print(label, &quot;minor&quot;, u.ru_minflt, &quot;major&quot;, u.ru_majflt)
-    status = Path(&quot;/proc/self/status&quot;)
+    print(label, "minor", u.ru_minflt, "major", u.ru_majflt)
+    status = Path("/proc/self/status")
     if status.exists():
-        print(&quot;\n&quot;.join(x for x in status.read_text().splitlines()
-                        if x.startswith((&quot;VmSize:&quot;, &quot;VmRSS:&quot;))))
-snapshot(&quot;before&quot;)
+        print("\n".join(x for x in status.read_text().splitlines()
+                        if x.startswith(("VmSize:", "VmRSS:"))))
+snapshot("before")
 with mmap.mmap(-1, size, flags=mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS) as m:
-    snapshot(&quot;mapped&quot;)
+    snapshot("mapped")
     for offset in range(0, size, page):
         m[offset] = 1
-    snapshot(&quot;written once per page&quot;)
+    snapshot("written once per page")
     assert m[0] == m[size-page] == 1
-snapshot(&quot;closed&quot;)
+snapshot("closed")
 PY
-</code></pre>
+</code></pre></div>
 <p><strong>Observe and interpret:</strong> Virtual size commonly grows when mapped; RSS and minor faults grow mainly after writes. Major faults should not be needed for demand-zero anonymous pages, but background activity and platform accounting can affect totals. Transparent huge pages may alter fault counts. Do not expect exactly one fault per loop iteration. <code>ru_maxrss</code> is a peak, not current RSS, and its units differ across platforms; this lab deliberately avoids using it for current residency. Closing releases the mapping. No other cleanup is needed.</p>
-</section><section class="chapter" aria-labelledby="linux-connection-and-self-check"><h2 id="linux-connection-and-self-check">Linux connection and self-check</h2><p><a href="04-linux-processes.html">Processes</a> develops <code>mmap</code>, RSS/VSZ, fork and OOM investigation. Large database reservations can be mostly nonresident, while a small random index can suffer TLB misses. Spilling to disk is an application strategy, distinct from the OS swapping anonymous pages.</p>
+</section><section aria-labelledby="linux-connection-and-self-check" class="chapter"><h2 id="linux-connection-and-self-check">Linux connection and self-check</h2><p><a href="04-linux-processes.html">Processes</a> develops <code>mmap</code>, RSS/VSZ, fork and OOM investigation. Large database reservations can be mostly nonresident, while a small random index can suffer TLB misses. Spilling to disk is an application strategy, distinct from the OS swapping anonymous pages.</p>
 <ol>
 <li><strong>A TLB miss occurs. Must Linux read disk?</strong> No: hardware can walk valid resident page tables without a kernel fault.</li>
 <li><strong>Two processes use address <code>0x12345</code>. Are their bytes equal?</strong> Not necessarily; each address space selects its own mapping.</li>
 <li><strong>Allocating 16 GiB succeeds. Is 16 GiB of RAM now private to the process?</strong> No. Reservation, accounting and residency differ.</li>
 <li><strong>A child writes one field after fork. Why might RSS grow by more than the field size?</strong> COW operates on pages, and copying/accounting is not field-granular.</li>
 </ol>
-</section><section class="chapter" aria-labelledby="recap-and-transition"><h2 id="recap-and-transition">Recap and transition</h2><p>Virtual memory gives processes isolated names with controlled sharing; translation caches make those names practical. <a href="A5-privileges-interrupts-and-concurrency.html">Privileges and concurrency</a> now explains who may change mappings and how execution crosses into the kernel.</p>
-<hr />
+</section><section aria-labelledby="recap-and-transition" class="chapter"><h2 id="recap-and-transition">Recap and transition</h2><p>Virtual memory gives processes isolated names with controlled sharing; translation caches make those names practical. <a href="A5-privileges-interrupts-and-concurrency.html">Privileges and concurrency</a> now explains who may change mappings and how execution crosses into the kernel.</p>
+<hr/>
 <p><a href="A3-memory-hierarchy-and-caches.html">← Previous: A3</a> · <a href="A5-privileges-interrupts-and-concurrency.html">Next: A5 →</a></p>
-</section><footer class="footer"><a href="A3-memory-hierarchy-and-caches.html">← Previous lesson</a><a href="A5-privileges-interrupts-and-concurrency.html">Next lesson →</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>
+</section><footer class="footer"><a href="A3-memory-hierarchy-and-caches.html">← Previous lesson</a><a href="A5-privileges-interrupts-and-concurrency.html">Next lesson →</a><a href="#main">Back to top ↑</a></footer>
+<script>
+/* Restricted expression tree interpreter. Never evaluates arbitrary source text. */
+(function () {
+  'use strict';
+  const finite = x => typeof x === 'number' && Number.isFinite(x);
+  function evaluate(tree, values) {
+    const [op, ...args] = tree;
+    if (op === 'literal') return args[0];
+    if (op === 'ref') return Object.hasOwn(values,args[0]) ? values[args[0]] : null;
+    const get = i => evaluate(args[i],values);
+    const a = get(0);
+    if (op === 'known') return a !== null;
+    if (op === 'if') return a === null ? null : get(a ? 1 : 2);
+    if (op === 'and' || op === 'or') {
+      for (let i=0;i<args.length;i++) { const v=get(i); if(v===null) return null; if(op==='and'&&!v) return false; if(op==='or'&&v) return true; }
+      return op==='and';
+    }
+    if (a === null) return null;
+    if(op==='not') return !a;
+    if(op==='neg') return -a;
+    if(op==='pos') return +a;
+    if(op==='ceil') return Math.ceil(a);
+    if(op==='floor') return Math.floor(a);
+    if(op==='abs') return Math.abs(a);
+    const b=get(1); if(b===null) return null;
+    switch(op) {
+      case '+': return a+b; case '-': return a-b; case '*': return a*b; case '/': return a/b;
+      case '%': return ((a%b)+b)%b;
+      case '<': return a<b; case '<=': return a<=b; case '>': return a>b; case '>=': return a>=b;
+      case '==': return a===b; case '!=': return a!==b; case 'min': return Math.min(a,b); case 'max': return Math.max(a,b);
+      default: throw new Error('Invalid expression operation');
+    }
+  }
+  const format = (v,unit) => (Math.abs(v)>=1e12 || (v!==0&&Math.abs(v)<0.0001) ? v.toExponential(4) : new Intl.NumberFormat('en',{maximumSignificantDigits:5}).format(v))+(unit?' '+unit:'');
+  function compute(s,input) {
+    const values=Object.create(null), formatted=Object.create(null);
+    for (const f of s.inputs) {
+      const v=input[f.id];
+      if(v===null&&f.optional) { values[f.id]=null; formatted[f.id]='Unknown'; continue; }
+      if(!finite(v)||v<(f.min??-Infinity)||v>(f.max??Infinity)||(f.integer&&!Number.isInteger(v))) return {error:'Invalid input: '+f.label};
+      values[f.id]=v; formatted[f.id]=format(v,f.unit);
+    }
+    for (const c of s.constraints) if(evaluate(c.expr,values)!==true) return {error:c.message};
+    for (const f of s.outputs) {
+      const v=evaluate(f.expr,values);
+      if(v!==null&&!finite(v)) return {error:'Result outside numeric range: '+f.label};
+      values[f.id]=v; formatted[f.id]=v===null?f.unknown:format(v,f.unit);
+    }
+    return {values,formatted};
+  }
+  if(typeof module!=='undefined'&&module.exports) {
+    module.exports={compute,evaluate};
+    if(require.main===module&&process.argv.includes('--defaults')) {
+      const specs=JSON.parse(require('node:fs').readFileSync(0,'utf8'));
+      const results=specs.map(s=>compute(s,Object.fromEntries(s.inputs.map(f=>[f.id,f.default]))));
+      if(results.some(r=>r.error)) { console.error(results.filter(r=>r.error)); process.exitCode=1; }
+      else process.stdout.write(JSON.stringify(results));
+    }
+    return;
+  }
+  for(const root of document.querySelectorAll('[data-component="calculator"]')) {
+    const spec=JSON.parse(root.querySelector('[data-calc-spec]').textContent), form=root.querySelector('[data-calc-form]');
+    const results=root.querySelector('[data-calc-results]'), error=root.querySelector('[data-calc-error]');
+    function update() {
+      const data=Object.fromEntries(spec.inputs.map(f=>{const el=form.elements.namedItem(f.id); return [f.id,el.value===''&&!el.validity.badInput?null:el.valueAsNumber];}));
+      const r=compute(spec,data); error.textContent=r.error??''; results.hidden=!!r.error;
+      if(r.error) return;
+      for(const f of spec.outputs) root.querySelector('#'+spec.id+'-'+f.id).textContent=r.formatted[f.id];
+      spec.bars.forEach((b,i)=>{
+        const fig=root.querySelector('[data-calc-bars="'+i+'"]'), vals=b.fields.map(k=>r.values[k]);
+        fig.hidden=vals.some(v=>!finite(v)||v<0); if(fig.hidden)return;
+        const max=Math.max(1,...vals); fig.querySelector('[data-calc-scale]').textContent=format(max,'');
+        for(const k of b.fields){const m=fig.querySelector('[data-calc-meter="'+k+'"]'); m.max=max; m.value=r.values[k]; fig.querySelector('[data-calc-label="'+k+'"]').textContent=r.formatted[k];}
+      });
+    }
+    form.addEventListener('input',update); form.addEventListener('submit',e=>{e.preventDefault();update();}); form.addEventListener('reset',()=>requestAnimationFrame(update));
+    update(); form.hidden=false;
+  }
+})();
+
+</script></main></div></body></html>

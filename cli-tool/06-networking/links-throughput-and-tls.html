@@ -1,94 +1,69 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="A healthy link does not guarantee application throughput. Likewise a TCP connection can work while certificate verification fails.">
-<meta name="theme-color" content="#f7f5ef">
-<title>Separate link, throughput, and TLS symptoms — Linux fieldnotes</title>
-<script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/lesson.css">
-<script src="../../assets/lesson.js" defer></script>
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout">
-<aside>
-<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
-<nav id="lesson-menu" aria-label="On this page"><ol>
-<li><a href="#ethtool"><span>01</span>ethtool</a></li>
-<li><a href="#iperf3"><span>02</span>iperf3</a></li>
-<li><a href="#openssl"><span>03</span>openssl</a></li>
-</ol></nav>
-</aside>
-<main id="main">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A healthy link does not guarantee application throughput. Likewise a TCP connection can work while certificate verification fails."><meta name="theme-color" content="#f7f5ef"><title>Separate link, throughput, and TLS symptoms — Linux fieldnotes</title><script src="../../assets/theme.js"></script><link rel="stylesheet" href="../../assets/design-system.css"><link rel="stylesheet" href="../../assets/objects.css"><script src="../../assets/design-system.js" defer></script><script src="../../assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#ethtool"><span>01</span>ethtool</a></li><li><a href="#iperf3"><span>02</span>iperf3</a></li><li><a href="#openssl"><span>03</span>openssl</a></li></ol></nav></aside><main id="main">
 <header class="hero">
 <p class="eyebrow">Networking and troubleshooting</p>
 <h1>Separate link, throughput, and TLS symptoms</h1>
 <p class="lede">A healthy link does not guarantee application throughput. Likewise a TCP connection can work while certificate verification fails.</p>
 </header>
 <p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
-<section class="chapter" aria-labelledby="ethtool">
+<section aria-labelledby="ethtool" class="chapter">
 <h2 id="ethtool"><code>ethtool</code></h2>
-<p><strong>Inspect network interface drivers and link details</strong></p>
-<pre tabindex="0"><code class="language-bash">iface=$(ip -o route show default | awk '{ for (i=1; i&lt;NF; i++) if ($i=="dev") { print $(i+1); exit } }')
+
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label"><strong>Inspect network interface drivers and link details</strong></p><pre aria-label="Inspect network interface drivers and link details" tabindex="0"><code class="language-bash">iface=$(ip -o route show default | awk '{ for (i=1; i&lt;NF; i++) if ($i=="dev") { print $(i+1); exit } }')
 if [ -n "$iface" ]; then ethtool -i "$iface"; else printf 'No default interface\n'; fi
-</code></pre>
+</code></pre></div>
 <p>Asks for driver information on the first interface named by a default route. A virtual interface or restricted VM may not support all queries. To inspect link speed and duplex on a physical NIC, use <code>ethtool</code> followed by its interface name.</p>
 <p>Use the interface found above; skip these examples if <code>iface</code> is empty. Not all drivers expose every feature or counter.</p>
-<h3>More examples</h3>
-<ol>
-<li>Read link message counters exposed by the driver, if supported<br><code>ethtool --phy-statistics "$iface"</code></li>
-<li>Compare link speed and duplex after setting iface as shown above<br><code>ethtool "$iface"</code></li>
-<li>Inspect driver and firmware information for that same interface<br><code>ethtool -i "$iface"</code></li>
-<li>Check hardware and driver offload feature flags<br><code>ethtool -k "$iface"</code></li>
-<li>Read driver-specific counters without resetting them<br><code>ethtool -S "$iface"</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-1"><summary>More examples — ethtool</summary><ol>
+<li>Read link message counters exposed by the driver, if supported<br/><code>ethtool --phy-statistics "$iface"</code></li>
+<li>Compare link speed and duplex after setting iface as shown above<br/><code>ethtool "$iface"</code></li>
+<li>Inspect driver and firmware information for that same interface<br/><code>ethtool -i "$iface"</code></li>
+<li>Check hardware and driver offload feature flags<br/><code>ethtool -k "$iface"</code></li>
+<li>Read driver-specific counters without resetting them<br/><code>ethtool -S "$iface"</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="iperf3">
+<section aria-labelledby="iperf3" class="chapter">
 <h2 id="iperf3"><code>iperf3</code></h2>
-<p><strong>Measure network throughput</strong></p>
-<pre tabindex="0"><code class="language-bash"># Terminal 1: start the server; proceed only if it binds successfully.
+
+<div class="obj-code" data-object="code" data-source="code-2"><p class="obj-label"><strong>Measure network throughput</strong></p><pre aria-label="Measure network throughput" tabindex="0"><code class="language-bash"># Terminal 1: start the server; proceed only if it binds successfully.
 iperf3 -s -1 -B 127.0.0.1 -p 5201
 # Terminal 2:
 iperf3 -c 127.0.0.1 -p 5201 -t 3
-</code></pre>
+</code></pre></div>
 <p>Compare sender and receiver rates during the three-second run. Loopback measures the local stack, not your LAN. The server exits after one client; use Ctrl+C if you cancel before connecting.</p>
 <p><a href="https://software.es.net/iperf/invoking.html">Upstream reference</a></p>
 <p>Restart the one-shot server from the first terminal before each client example. Run one client at a time.</p>
-<h3>More examples</h3>
-<ol>
-<li>Print a rate every second to see how throughput changes during the run<br><code>iperf3 -c 127.0.0.1 -p 5201 -t 4 -i 1</code></li>
-<li>Reverse sender and receiver roles<br><code>iperf3 -c 127.0.0.1 -p 5201 -t 3 -R</code></li>
-<li>Compare two parallel local streams against the single-stream result<br><code>iperf3 -c 127.0.0.1 -p 5201 -t 3 -P 2</code></li>
-<li>Request JSON for comparing successive runs<br><code>iperf3 -c 127.0.0.1 -p 5201 -t 3 -J</code></li>
-<li>Try UDP with a bounded send rate and compare loss and jitter<br><code>iperf3 -c 127.0.0.1 -p 5201 -t 3 -u -b 1M</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-2"><summary>More examples — iperf3</summary><ol>
+<li>Print a rate every second to see how throughput changes during the run<br/><code>iperf3 -c 127.0.0.1 -p 5201 -t 4 -i 1</code></li>
+<li>Reverse sender and receiver roles<br/><code>iperf3 -c 127.0.0.1 -p 5201 -t 3 -R</code></li>
+<li>Compare two parallel local streams against the single-stream result<br/><code>iperf3 -c 127.0.0.1 -p 5201 -t 3 -P 2</code></li>
+<li>Request JSON for comparing successive runs<br/><code>iperf3 -c 127.0.0.1 -p 5201 -t 3 -J</code></li>
+<li>Try UDP with a bounded send rate and compare loss and jitter<br/><code>iperf3 -c 127.0.0.1 -p 5201 -t 3 -u -b 1M</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="openssl">
+<section aria-labelledby="openssl" class="chapter">
 <h2 id="openssl"><code>openssl</code></h2>
-<p><strong>Inspect TLS certificate fields</strong></p>
-<pre tabindex="0"><code class="language-bash">(umask 077; openssl req -x509 -newkey rsa:2048 -noenc -days 1 \
+
+<div class="obj-code" data-object="code" data-source="code-3"><p class="obj-label"><strong>Inspect TLS certificate fields</strong></p><pre aria-label="Inspect TLS certificate fields" tabindex="0"><code class="language-bash">(umask 077; openssl req -x509 -newkey rsa:2048 -noenc -days 1 \
   -subj '/CN=localhost' -addext 'subjectAltName=DNS:localhost' \
   -keyout lab-key.pem -out lab-cert.pem) &amp;&amp;
 openssl x509 -in lab-cert.pem -noout -subject -issuer -dates -ext subjectAltName
-</code></pre>
+</code></pre></div>
 <p>With OpenSSL 3, this creates a short-lived local fixture and shows its names, dates, and issuer. Matching subject and issuer is expected for this self-signed example; a readable certificate is not proof that a client trusts it. The unencrypted scratch key is not for reuse.</p>
 <p><a href="https://docs.openssl.org/3.5/man1/openssl-x509/">Upstream reference</a></p>
-<h3>More examples</h3>
-<ol>
-<li>Print the SHA-256 digest of the scratch page<br><code>openssl dgst -sha256 index.html</code></li>
-<li>Inspect the generated certificate’s fingerprint<br><code>openssl x509 -in lab-cert.pem -noout -sha256 -fingerprint</code></li>
-<li>Compare the certificate name with the expected loopback hostname<br><code>openssl x509 -in lab-cert.pem -noout -checkhost localhost</code></li>
-<li>Detect whether the certificate expires within the next hour<br><code>openssl x509 -in lab-cert.pem -noout -checkend 3600</code></li>
-<li>Verify the scratch certificate using only a lab-selected trust anchor as the added CA file<br><code>openssl verify -CAfile lab-cert.pem -verify_hostname localhost lab-cert.pem</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-3"><summary>More examples — openssl</summary><ol>
+<li>Print the SHA-256 digest of the scratch page<br/><code>openssl dgst -sha256 index.html</code></li>
+<li>Inspect the generated certificate’s fingerprint<br/><code>openssl x509 -in lab-cert.pem -noout -sha256 -fingerprint</code></li>
+<li>Compare the certificate name with the expected loopback hostname<br/><code>openssl x509 -in lab-cert.pem -noout -checkhost localhost</code></li>
+<li>Detect whether the certificate expires within the next hour<br/><code>openssl x509 -in lab-cert.pem -noout -checkend 3600</code></li>
+<li>Verify the scratch certificate using only a lab-selected trust anchor as the added CA file<br/><code>openssl verify -CAfile lab-cert.pem -verify_hostname localhost lab-cert.pem</code></li>
+</ol></details>
+
 </section>
 <footer class="footer">
 <a href="packets-and-firewalls.html">Previous: Observe packets and firewall state</a> <a href="index.html">Networking and troubleshooting</a>
 </footer>
-</main>
-</div>
-</body>
-</html>
+</main></div></body></html>

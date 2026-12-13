@@ -1,95 +1,68 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Is a program waiting on the kernel, spending CPU inside a function, or loading a library you did not expect? Pick a tool that sees the right layer.">
-<meta name="theme-color" content="#f7f5ef">
-<title>Low-level debugging and profiling — Linux fieldnotes</title>
-<script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/lesson.css">
-<script src="../../assets/lesson.js" defer></script>
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout">
-<aside>
-<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
-<nav id="lesson-menu" aria-label="On this page"><ol>
-<li><a href="#setup"><span>01</span>Prepare a scratch directory</a></li>
-<li><a href="#trace-and-profile"><span>02</span>Trace calls, stop in a debugger, or measure execution</a></li>
-<li><a href="#memory-elf-and-bytes"><span>03</span>Inspect memory maps, executables, and raw bytes</a></li>
-<li><a href="#kernel-and-namespaces"><span>04</span>Read kernel state and namespace boundaries</a></li>
-<li><a href="#check"><span>05</span>Self-check</a></li>
-</ol></nav>
-</aside>
-<main id="main">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Is a program waiting on the kernel, spending CPU inside a function, or loading a library you did not expect? Pick a tool that sees the right layer."><meta name="theme-color" content="#f7f5ef"><title>Low-level debugging and profiling — Linux fieldnotes</title><script src="../../assets/theme.js"></script><link rel="stylesheet" href="../../assets/design-system.css"><link rel="stylesheet" href="../../assets/objects.css"><script src="../../assets/design-system.js" defer></script><script src="../../assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#setup"><span>01</span>Prepare a scratch directory</a></li><li><a href="#trace-and-profile"><span>02</span>Trace calls, stop in a debugger, or measure execution</a></li><li><a href="#memory-elf-and-bytes"><span>03</span>Inspect memory maps, executables, and raw bytes</a></li><li><a href="#kernel-and-namespaces"><span>04</span>Read kernel state and namespace boundaries</a></li><li><a href="#check"><span>05</span>Check your understanding</a></li></ol></nav></aside><main id="main">
 <header class="hero">
 <p class="eyebrow">CLI inventory / 09</p>
 <h1>Low-level debugging and profiling</h1>
 <p class="lede">Is a program waiting on the kernel, spending CPU inside a function, or loading a library you did not expect? Pick a tool that sees the right layer.</p>
 </header>
-<section class="chapter" aria-labelledby="setup">
+<section aria-labelledby="setup" class="chapter">
 <h2 id="setup">Prepare a scratch directory</h2>
 <p>Start in Bash on Linux. This block creates a private directory and changes into it. Use the same terminal for this topic unless an example says otherwise. If setup fails, stop before running the examples.</p>
-<pre tabindex="0"><code class="language-bash">lab=$(mktemp -d) &amp;&amp;
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label">Prepare a scratch directory — example 1</p><pre aria-label="Prepare a scratch directory — example 1" tabindex="0"><code class="language-bash">lab=$(mktemp -d) &amp;&amp;
   cd -- "$lab" &amp;&amp;
   printf '%s\n' '#include &lt;stdio.h&gt;' 'int main(void) { puts("hello"); return 0; }' &gt; hello.c &amp;&amp;
   pwd
-</code></pre>
+</code></pre></div>
 </section>
-<section class="chapter" aria-labelledby="trace-and-profile">
+<section aria-labelledby="trace-and-profile" class="chapter">
 <h2 id="trace-and-profile"><a href="trace-and-profile.html">Trace calls, stop in a debugger, or measure execution</a></h2>
-<div class="table-scroll" role="region" aria-labelledby="trace-and-profile" tabindex="0"><table>
+<div aria-label="Trace calls, stop in a debugger, or measure execution — Command / Use it to" aria-labelledby="trace-and-profile" class="table-scroll obj-table" data-object="comparison" data-source="table-1" role="region" tabindex="0"><table><caption>Trace calls, stop in a debugger, or measure execution — Command / Use it to</caption>
 <thead><tr><th scope="col">Command</th><th scope="col">Use it to</th></tr></thead>
 <tbody>
-<tr><td><a href="trace-and-profile.html#strace"><code>strace</code></a></td><td>Trace system calls and signals</td></tr>
-<tr><td><a href="trace-and-profile.html#ltrace"><code>ltrace</code></a></td><td>Trace dynamic library calls</td></tr>
-<tr><td><a href="trace-and-profile.html#perf"><code>perf</code></a></td><td>Read performance counters for a command</td></tr>
-<tr><td><a href="trace-and-profile.html#bpftrace"><code>bpftrace</code></a></td><td>Discover eBPF tracing probes</td></tr>
-<tr><td><a href="trace-and-profile.html#bpftool"><code>bpftool</code></a></td><td>Inspect eBPF objects</td></tr>
-<tr><td><a href="trace-and-profile.html#gdb"><code>gdb</code></a></td><td>Debug a native program</td></tr>
-<tr><td><a href="trace-and-profile.html#coredumpctl"><code>coredumpctl</code></a></td><td>Find recorded process crashes</td></tr>
+<tr><th scope="row"><a href="trace-and-profile.html#strace"><code>strace</code></a></th><td>Trace system calls and signals</td></tr>
+<tr><th scope="row"><a href="trace-and-profile.html#ltrace"><code>ltrace</code></a></th><td>Trace dynamic library calls</td></tr>
+<tr><th scope="row"><a href="trace-and-profile.html#perf"><code>perf</code></a></th><td>Read performance counters for a command</td></tr>
+<tr><th scope="row"><a href="trace-and-profile.html#bpftrace"><code>bpftrace</code></a></th><td>Discover eBPF tracing probes</td></tr>
+<tr><th scope="row"><a href="trace-and-profile.html#bpftool"><code>bpftool</code></a></th><td>Inspect eBPF objects</td></tr>
+<tr><th scope="row"><a href="trace-and-profile.html#gdb"><code>gdb</code></a></th><td>Debug a native program</td></tr>
+<tr><th scope="row"><a href="trace-and-profile.html#coredumpctl"><code>coredumpctl</code></a></th><td>Find recorded process crashes</td></tr>
 </tbody></table></div>
 </section>
-<section class="chapter" aria-labelledby="memory-elf-and-bytes">
+<section aria-labelledby="memory-elf-and-bytes" class="chapter">
 <h2 id="memory-elf-and-bytes"><a href="memory-elf-and-bytes.html">Inspect memory maps, executables, and raw bytes</a></h2>
-<div class="table-scroll" role="region" aria-labelledby="memory-elf-and-bytes" tabindex="0"><table>
+<div aria-label="Inspect memory maps, executables, and raw bytes — Command / Use it to" aria-labelledby="memory-elf-and-bytes" class="table-scroll obj-table" data-object="comparison" data-source="table-2" role="region" tabindex="0"><table><caption>Inspect memory maps, executables, and raw bytes — Command / Use it to</caption>
 <thead><tr><th scope="col">Command</th><th scope="col">Use it to</th></tr></thead>
 <tbody>
-<tr><td><a href="memory-elf-and-bytes.html#pmap"><code>pmap</code></a></td><td>Inspect Linux process memory mappings</td></tr>
-<tr><td><a href="memory-elf-and-bytes.html#vmmap"><code>vmmap</code></a></td><td>Inspect macOS process memory regions</td></tr>
-<tr><td><a href="memory-elf-and-bytes.html#readelf"><code>readelf</code></a></td><td>Inspect ELF structures</td></tr>
-<tr><td><a href="memory-elf-and-bytes.html#objdump"><code>objdump</code></a></td><td>Disassemble machine code</td></tr>
-<tr><td><a href="memory-elf-and-bytes.html#nm"><code>nm</code></a></td><td>List binary symbols</td></tr>
-<tr><td><a href="memory-elf-and-bytes.html#ldd"><code>ldd</code></a></td><td>Inspect runtime library dependencies</td></tr>
-<tr><td><a href="memory-elf-and-bytes.html#hexdump"><code>hexdump</code></a></td><td>Inspect raw bytes</td></tr>
-<tr><td><a href="memory-elf-and-bytes.html#xxd"><code>xxd</code></a></td><td>Encode bytes as hex or decode them</td></tr>
-<tr><td><a href="memory-elf-and-bytes.html#strings"><code>strings</code></a></td><td>Find printable runs in binary data</td></tr>
+<tr><th scope="row"><a href="memory-elf-and-bytes.html#pmap"><code>pmap</code></a></th><td>Inspect Linux process memory mappings</td></tr>
+<tr><th scope="row"><a href="memory-elf-and-bytes.html#vmmap"><code>vmmap</code></a></th><td>Inspect macOS process memory regions</td></tr>
+<tr><th scope="row"><a href="memory-elf-and-bytes.html#readelf"><code>readelf</code></a></th><td>Inspect ELF structures</td></tr>
+<tr><th scope="row"><a href="memory-elf-and-bytes.html#objdump"><code>objdump</code></a></th><td>Disassemble machine code</td></tr>
+<tr><th scope="row"><a href="memory-elf-and-bytes.html#nm"><code>nm</code></a></th><td>List binary symbols</td></tr>
+<tr><th scope="row"><a href="memory-elf-and-bytes.html#ldd"><code>ldd</code></a></th><td>Inspect runtime library dependencies</td></tr>
+<tr><th scope="row"><a href="memory-elf-and-bytes.html#hexdump"><code>hexdump</code></a></th><td>Inspect raw bytes</td></tr>
+<tr><th scope="row"><a href="memory-elf-and-bytes.html#xxd"><code>xxd</code></a></th><td>Encode bytes as hex or decode them</td></tr>
+<tr><th scope="row"><a href="memory-elf-and-bytes.html#strings"><code>strings</code></a></th><td>Find printable runs in binary data</td></tr>
 </tbody></table></div>
 </section>
-<section class="chapter" aria-labelledby="kernel-and-namespaces">
+<section aria-labelledby="kernel-and-namespaces" class="chapter">
 <h2 id="kernel-and-namespaces"><a href="kernel-and-namespaces.html">Read kernel state and namespace boundaries</a></h2>
-<div class="table-scroll" role="region" aria-labelledby="kernel-and-namespaces" tabindex="0"><table>
+<div aria-label="Read kernel state and namespace boundaries — Command / Use it to" aria-labelledby="kernel-and-namespaces" class="table-scroll obj-table" data-object="comparison" data-source="table-3" role="region" tabindex="0"><table><caption>Read kernel state and namespace boundaries — Command / Use it to</caption>
 <thead><tr><th scope="col">Command</th><th scope="col">Use it to</th></tr></thead>
 <tbody>
-<tr><td><a href="kernel-and-namespaces.html#dmesg"><code>dmesg</code></a></td><td>Inspect the kernel ring buffer</td></tr>
-<tr><td><a href="kernel-and-namespaces.html#sysctl"><code>sysctl</code></a></td><td>Read kernel tuning parameters</td></tr>
-<tr><td><a href="kernel-and-namespaces.html#lsns"><code>lsns</code></a></td><td>List Linux namespaces visible to a process</td></tr>
-<tr><td><a href="kernel-and-namespaces.html#nsenter"><code>nsenter</code></a></td><td>Run a command in a target namespace</td></tr>
-<tr><td><a href="kernel-and-namespaces.html#unshare"><code>unshare</code></a></td><td>Start a command in a new namespace</td></tr>
+<tr><th scope="row"><a href="kernel-and-namespaces.html#dmesg"><code>dmesg</code></a></th><td>Inspect the kernel ring buffer</td></tr>
+<tr><th scope="row"><a href="kernel-and-namespaces.html#sysctl"><code>sysctl</code></a></th><td>Read kernel tuning parameters</td></tr>
+<tr><th scope="row"><a href="kernel-and-namespaces.html#lsns"><code>lsns</code></a></th><td>List Linux namespaces visible to a process</td></tr>
+<tr><th scope="row"><a href="kernel-and-namespaces.html#nsenter"><code>nsenter</code></a></th><td>Run a command in a target namespace</td></tr>
+<tr><th scope="row"><a href="kernel-and-namespaces.html#unshare"><code>unshare</code></a></th><td>Start a command in a new namespace</td></tr>
 </tbody></table></div>
 </section>
-<section class="chapter" aria-labelledby="check">
+<section aria-labelledby="check" class="chapter">
 <h2 id="check">Check your understanding</h2>
-<details><summary>Why might ltrace show nothing when strace shows plenty of activity?</summary>
+<details data-object="disclosure" data-source="disclosure-1"><summary>Why might ltrace show nothing when strace shows plenty of activity?</summary>
 <p>They trace different interfaces. ltrace watches eligible dynamic library calls; strace watches system calls and signals, even in a program that makes no dynamic library calls.</p></details>
 </section>
 <footer class="footer">
 <a href="../index.html">All CLI topics</a>
 </footer>
-</main>
-</div>
-</body>
-</html>
+</main></div></body></html>

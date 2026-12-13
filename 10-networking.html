@@ -1,11 +1,15 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="A working application needs more than an IP address. Connect name lookup, routing, sockets, transport, and application behavior to diagnose a connection one layer at a time."><meta name="theme-color" content="#f7f5ef"><title>Lesson 10 — Linux Networking: from packets to working applications</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/lesson.css"><script src="assets/lesson.js" defer></script></head>
-<body><a class="skip" href="#main">Skip to lesson</a><header class="site-header"><a class="brand" href="index.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 10</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Lesson sections"><ol><li><a href="#learning-map"><span>01</span>Learning map</a></li><li><a href="#1-the-mental-model-one-http-request"><span>02</span>The mental model: one HTTP request</a></li><li><a href="#2-interfaces-and-the-link-layer"><span>03</span>Interfaces and the link layer</a></li><li><a href="#3-encapsulation-frames-packets-and-mtu"><span>04</span>Encapsulation, frames, packets, and MTU</a></li><li><a href="#4-ip-addresses-subnetting-and-ipv6"><span>05</span>IP addresses, subnetting, and IPv6</a></li><li><a href="#5-routing-gateways-and-neighbor-discovery"><span>06</span>Routing, gateways, and neighbor discovery</a></li><li><a href="#6-dhcp-dns-and-name-resolution"><span>07</span>DHCP, DNS, and name resolution</a></li><li><a href="#7-tcp-udp-ports-and-the-connection-lifecycle"><span>08</span>TCP, UDP, ports, and the connection lifecycle</a></li><li><a href="#8-linux-sockets-and-service-accessibility"><span>09</span>Linux sockets and service accessibility</a></li><li><a href="#9-firewalls-nat-and-network-namespaces"><span>10</span>Firewalls, NAT, and network namespaces</a></li><li><a href="#10-practical-troubleshooting"><span>11</span>Practical troubleshooting</a></li><li><a href="#11-hands-on-labs"><span>12</span>Hands-on labs</a></li><li><a href="#12-command-reference"><span>13</span>Command reference</a></li><li><a href="#13-knowledge-check-and-answers"><span>14</span>Knowledge check and answers</a></li><li><a href="#14-glossary-and-references"><span>15</span>Glossary and references</a></li></ol></nav></aside>
-<main id="main"><header class="hero"><div class="eyebrow">10 / Networking</div><h1>Follow the packet.<br><em>Find the failing layer.</em></h1><p class="lede">A working application needs more than an IP address. Connect name lookup, routing, sockets, transport, and application behavior to diagnose a connection one layer at a time.</p>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A working application needs more than an IP address. Connect name lookup, routing, sockets, transport, and application behavior to diagnose a connection one layer at a time."><meta name="theme-color" content="#f7f5ef"><title>Lesson 10 — Linux Networking: from packets to working applications</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/design-system.css"><link rel="stylesheet" href="assets/objects.css"><script src="assets/design-system.js" defer></script><script src="assets/objects.js" defer></script><style>
+.calc-fields,.calc-results {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.75rem 1rem;text-align:left}
+.calc-fields label {display:grid;align-content:end;gap:.25rem;font-size:.88rem}
+.calc-fields input {min-width:0;width:100%;padding:.45rem .55rem;border:1px solid var(--muted);border-radius:var(--radius-sm);color:var(--ink);background:var(--paper)}
+.calc button {margin-top:1rem}.calc-results dt {font-size:.85rem;color:var(--muted)}.calc-results dd {margin:.25rem 0;font-weight:650;font-variant-numeric:tabular-nums}.calc [data-calc-error] {color:var(--orange);font-weight:650}.calc [data-calc-error]:empty {display:none}
+@media print {.calc button {display:none!important}.calc-results>div {break-inside:avoid}}
+
+</style></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="index.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 10</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#learning-map"><span>01</span>Learning map</a></li><li><a href="#1-the-mental-model-one-http-request"><span>02</span>The mental model: one HTTP request</a></li><li><a href="#2-interfaces-and-the-link-layer"><span>03</span>Interfaces and the link layer</a></li><li><a href="#3-encapsulation-frames-packets-and-mtu"><span>04</span>Encapsulation, frames, packets, and MTU</a></li><li><a href="#4-ip-addresses-subnetting-and-ipv6"><span>05</span>IP addresses, subnetting, and IPv6</a></li><li><a href="#5-routing-gateways-and-neighbor-discovery"><span>06</span>Routing, gateways, and neighbor discovery</a></li><li><a href="#6-dhcp-dns-and-name-resolution"><span>07</span>DHCP, DNS, and name resolution</a></li><li><a href="#7-tcp-udp-ports-and-the-connection-lifecycle"><span>08</span>TCP, UDP, ports, and the connection lifecycle</a></li><li><a href="#8-linux-sockets-and-service-accessibility"><span>09</span>Linux sockets and service accessibility</a></li><li><a href="#9-firewalls-nat-and-network-namespaces"><span>10</span>Firewalls, NAT, and network namespaces</a></li><li><a href="#10-practical-troubleshooting"><span>11</span>Practical troubleshooting</a></li><li><a href="#11-hands-on-labs"><span>12</span>Hands-on labs</a></li><li><a href="#12-command-reference"><span>13</span>Command reference</a></li><li><a href="#13-knowledge-check-and-answers"><span>14</span>Knowledge check and answers</a></li><li><a href="#14-glossary-and-references"><span>15</span>Glossary and references</a></li></ol></nav></aside><main id="main"><header class="hero"><div class="eyebrow">10 / Networking</div><h1>Follow the packet.<br/><em>Find the failing layer.</em></h1><p class="lede">A working application needs more than an IP address. Connect name lookup, routing, sockets, transport, and application behavior to diagnose a connection one layer at a time.</p>
 </header>
-<section class="chapter" aria-labelledby="learning-map"><div class="chapter-number">SECTION 01</div><h2 id="learning-map">Learning map</h2><ol>
+<section aria-labelledby="learning-map" class="chapter"><h2 id="learning-map">Learning map</h2><ol>
 <li><a href="#1-the-mental-model-one-http-request">The mental model: one HTTP request</a></li>
 <li><a href="#2-interfaces-and-the-link-layer">Interfaces and the link layer</a></li>
 <li><a href="#3-encapsulation-frames-packets-and-mtu">Encapsulation, frames, packets, and MTU</a></li>
@@ -21,56 +25,56 @@
 <li><a href="#13-knowledge-check-and-answers">Knowledge check and answers</a></li>
 <li><a href="#14-glossary-and-references">Glossary and references</a></li>
 </ol>
-<hr />
-</section><section class="chapter" aria-labelledby="1-the-mental-model-one-http-request"><div class="chapter-number">SECTION 02</div><h2 id="1-the-mental-model-one-http-request">The mental model: one HTTP request</h2><p><strong>Networking is communication between endpoints.</strong> In Linux, applications use sockets, the kernel implements networking protocols, and network interfaces transmit data to another host or deliver it locally. A website is not contacted by one magical operation; several independent systems cooperate.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-1001-caption">
-<strong class="diagram-title">From a process to the network</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-1001-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 646" width="680" height="646" role="img" aria-labelledby="v-diagram-1001-title v-diagram-1001-desc">
+<hr/>
+</section><section aria-labelledby="1-the-mental-model-one-http-request" class="chapter"><h2 id="1-the-mental-model-one-http-request">The mental model: one HTTP request</h2><p><strong>Networking is communication between endpoints.</strong> In Linux, applications use sockets, the kernel implements networking protocols, and network interfaces transmit data to another host or deliver it locally. A website is not contacted by one magical operation; several independent systems cooperate.</p>
+<figure aria-labelledby="diagram-1001-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-1">
+<strong class="diagram-title obj-label">From a process to the network</strong>
+<div aria-labelledby="diagram-1001-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-1001-title v-diagram-1001-desc" class="vector-diagram obj-svg" height="646" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 646" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-1001-title">From a process to the network</title><desc id="v-diagram-1001-desc">From a process to the network 1. Application HTTP request / response. 2. Security TLS encryption + identity. 3. Transport TCP connection + ports. 4. Network IPv4 / IPv6 routing. 5. Link Ethernet / Wi-Fi next hop. Packet delivery Linux kernel networking routes packets and delivers data to sockets → local gateway (first router) → Internet path (several routed hops) → remote server socket. Application bytes cross protocol layers. The application uses sockets; the kernel uses protocol headers, routes and interfaces. Network stack from a user process to a remote service</desc>
-<defs><marker id="v-diagram-1001-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="20" y="20" width="300" height="80" rx="12" class="v-panel"/><text x="34" y="48" class="v-label" text-anchor="start">Application</text><text x="34" y="72" class="v-small" text-anchor="start">HTTP request / response</text><path d="M170 102V122" class="v-wire " marker-end="url(#v-diagram-1001-arrow)"/><rect x="20" y="126" width="300" height="80" rx="12" class="v-panel"/><text x="34" y="154" class="v-label" text-anchor="start">Security</text><text x="34" y="178" class="v-small" text-anchor="start">TLS encryption + identity</text><path d="M170 208V228" class="v-wire " marker-end="url(#v-diagram-1001-arrow)"/><rect x="20" y="232" width="300" height="80" rx="12" class="v-core"/><text x="34" y="260" class="v-label" text-anchor="start">Transport</text><text x="34" y="284" class="v-small" text-anchor="start">TCP connection + ports</text><path d="M170 314V334" class="v-wire " marker-end="url(#v-diagram-1001-arrow)"/><rect x="20" y="338" width="300" height="80" rx="12" class="v-panel"/><text x="34" y="366" class="v-label" text-anchor="start">Network</text><text x="34" y="390" class="v-small" text-anchor="start">IPv4 / IPv6 routing</text><path d="M170 420V440" class="v-wire " marker-end="url(#v-diagram-1001-arrow)"/><rect x="20" y="444" width="300" height="80" rx="12" class="v-panel"/><text x="34" y="472" class="v-label" text-anchor="start">Link</text><text x="34" y="496" class="v-small" text-anchor="start">Ethernet / Wi-Fi next hop</text><path d="M322 484H345V65H361" class="v-wire " marker-end="url(#v-diagram-1001-arrow)"/><rect x="365" y="20" width="295" height="90" rx="12" class="v-core"/><text x="379" y="48" class="v-label" text-anchor="start">Linux kernel networking</text><text x="379" y="72" class="v-small" text-anchor="start">Routes packets / delivers sockets.</text><path d="M513 112V206" class="v-wire " marker-end="url(#v-diagram-1001-arrow)"/><rect x="365" y="210" width="295" height="90" rx="12" class="v-panel"/><text x="379" y="238" class="v-label" text-anchor="start">Local gateway</text><text x="379" y="262" class="v-small" text-anchor="start">First router on path.</text><path d="M513 302V366" class="v-wire " marker-end="url(#v-diagram-1001-arrow)"/><rect x="365" y="370" width="295" height="90" rx="12" class="v-panel"/><text x="379" y="398" class="v-label" text-anchor="start">Internet path</text><text x="379" y="422" class="v-small" text-anchor="start">Several routed hops.</text><path d="M513 462V526" class="v-wire " marker-end="url(#v-diagram-1001-arrow)"/><rect x="365" y="530" width="295" height="90" rx="12" class="v-core"/><text x="379" y="558" class="v-label" text-anchor="start">Remote server</text><text x="379" y="582" class="v-small" text-anchor="start">Socket receives data.</text>
+<defs><marker id="v-diagram-1001-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-panel" height="80" rx="12" width="300" x="20" y="20"></rect><text class="v-label" text-anchor="start" x="34" y="48">Application</text><text class="v-small" text-anchor="start" x="34" y="72">HTTP request / response</text><path class="v-wire edge" d="M170 102V122" marker-end="url(#v-diagram-1001-arrow)"></path><rect class="v-panel" height="80" rx="12" width="300" x="20" y="126"></rect><text class="v-label" text-anchor="start" x="34" y="154">Security</text><text class="v-small" text-anchor="start" x="34" y="178">TLS encryption + identity</text><path class="v-wire edge" d="M170 208V228" marker-end="url(#v-diagram-1001-arrow)"></path><rect class="v-core" height="80" rx="12" width="300" x="20" y="232"></rect><text class="v-label" text-anchor="start" x="34" y="260">Transport</text><text class="v-small" text-anchor="start" x="34" y="284">TCP connection + ports</text><path class="v-wire edge" d="M170 314V334" marker-end="url(#v-diagram-1001-arrow)"></path><rect class="v-panel" height="80" rx="12" width="300" x="20" y="338"></rect><text class="v-label" text-anchor="start" x="34" y="366">Network</text><text class="v-small" text-anchor="start" x="34" y="390">IPv4 / IPv6 routing</text><path class="v-wire edge" d="M170 420V440" marker-end="url(#v-diagram-1001-arrow)"></path><rect class="v-panel" height="80" rx="12" width="300" x="20" y="444"></rect><text class="v-label" text-anchor="start" x="34" y="472">Link</text><text class="v-small" text-anchor="start" x="34" y="496">Ethernet / Wi-Fi next hop</text><path class="v-wire edge" d="M322 484H345V65H361" marker-end="url(#v-diagram-1001-arrow)"></path><rect class="v-core" height="90" rx="12" width="295" x="365" y="20"></rect><text class="v-label" text-anchor="start" x="379" y="48">Linux kernel networking</text><text class="v-small" text-anchor="start" x="379" y="72">Routes packets / delivers sockets.</text><path class="v-wire edge" d="M513 112V206" marker-end="url(#v-diagram-1001-arrow)"></path><rect class="v-panel" height="90" rx="12" width="295" x="365" y="210"></rect><text class="v-label" text-anchor="start" x="379" y="238">Local gateway</text><text class="v-small" text-anchor="start" x="379" y="262">First router on path.</text><path class="v-wire edge" d="M513 302V366" marker-end="url(#v-diagram-1001-arrow)"></path><rect class="v-panel" height="90" rx="12" width="295" x="365" y="370"></rect><text class="v-label" text-anchor="start" x="379" y="398">Internet path</text><text class="v-small" text-anchor="start" x="379" y="422">Several routed hops.</text><path class="v-wire edge" d="M513 462V526" marker-end="url(#v-diagram-1001-arrow)"></path><rect class="v-core" height="90" rx="12" width="295" x="365" y="530"></rect><text class="v-label" text-anchor="start" x="379" y="558">Remote server</text><text class="v-small" text-anchor="start" x="379" y="582">Socket receives data.</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">Application bytes cross protocol layers. The application uses sockets; the kernel uses protocol headers, routes and interfaces.</p>
 <figcaption id="diagram-1001-caption">Network stack from a user process to a remote service</figcaption></figure>
 <h3 id="11-protocol-layers-what-each-solves">1.1 Protocol layers: what each solves</h3>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="The mental model: one HTTP request — Layer / concern / Question it answers / Examples" class="table-scroll obj-table" data-object="comparison" data-source="table-1" role="region" tabindex="0"><table><caption>The mental model: one HTTP request — Layer / concern / Question it answers / Examples</caption>
 <thead>
 <tr>
-<th>Layer / concern</th>
-<th>Question it answers</th>
-<th>Examples</th>
+<th scope="col">Layer / concern</th>
+<th scope="col">Question it answers</th>
+<th scope="col">Examples</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Application</td>
+<th scope="row">Application</th>
 <td>What does the data <em>mean</em>?</td>
 <td>HTTP, SSH, DNS</td>
 </tr>
 <tr>
-<td>Security/session (often inside the application stack)</td>
+<th scope="row">Security/session (often inside the application stack)</th>
 <td>Is communication encrypted and authenticated?</td>
 <td>TLS for HTTPS</td>
 </tr>
 <tr>
-<td>Transport</td>
+<th scope="row">Transport</th>
 <td>Which process endpoint? What delivery semantics?</td>
 <td>TCP, UDP, ports</td>
 </tr>
 <tr>
-<td>Network</td>
+<th scope="row">Network</th>
 <td>Which host/network and next router?</td>
 <td>IPv4, IPv6, ICMP</td>
 </tr>
 <tr>
-<td>Link</td>
+<th scope="row">Link</th>
 <td>How does the next local hop receive a frame?</td>
 <td>Ethernet, Wi-Fi, MAC, ARP/ND</td>
 </tr>
 <tr>
-<td>Physical</td>
+<th scope="row">Physical</th>
 <td>How do actual bits move?</td>
 <td>Copper, fiber, radio</td>
 </tr>
@@ -90,31 +94,31 @@
 </ol>
 <p>This is a <em>conceptual</em> sequence. Modern applications can reuse DNS answers, run steps concurrently, select IPv6/IPv4 dynamically, use proxies, and use <strong>HTTP/3 over QUIC/UDP</strong>, rather than TCP. DNS itself is not necessarily queried for every request.</p>
 <p><strong>Useful distinction:</strong> <code>ping example.com</code> tests ICMP reachability (plus name lookup). It does <strong>not</strong> validate TCP/443, TLS, or HTTP.</p>
-<hr />
-</section><section class="chapter" aria-labelledby="2-interfaces-and-the-link-layer"><div class="chapter-number">SECTION 03</div><h2 id="2-interfaces-and-the-link-layer">Interfaces and the link layer</h2><p>A Linux <strong>network interface</strong> is a kernel-managed attachment point to a network. An interface can be physical (<code>enp3s0</code>, <code>wlan0</code>), virtual (<code>veth...</code>, <code>tun0</code>), a bridge (<code>br0</code>), a VLAN (<code>eth0.100</code>), or loopback (<code>lo</code>). Names depend on platform and configuration.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-1002-caption">
-<strong class="diagram-title">Linux network interfaces</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-1002-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 527" width="680" height="527" role="img" aria-labelledby="v-diagram-1002-title v-diagram-1002-desc">
+<hr/>
+</section><section aria-labelledby="2-interfaces-and-the-link-layer" class="chapter"><h2 id="2-interfaces-and-the-link-layer">Interfaces and the link layer</h2><p>A Linux <strong>network interface</strong> is a kernel-managed attachment point to a network. An interface can be physical (<code>enp3s0</code>, <code>wlan0</code>), virtual (<code>veth...</code>, <code>tun0</code>), a bridge (<code>br0</code>), a VLAN (<code>eth0.100</code>), or loopback (<code>lo</code>). Names depend on platform and configuration.</p>
+<figure aria-labelledby="diagram-1002-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-2">
+<strong class="diagram-title obj-label">Linux network interfaces</strong>
+<div aria-labelledby="diagram-1002-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-1002-title v-diagram-1002-desc" class="vector-diagram obj-svg" height="527" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 527" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-1002-title">Linux network interfaces</title><desc id="v-diagram-1002-desc">Linux network interfaces Ethernet: enp3s0 Physical cable / carrier. Wi-Fi: wlan0 Radio and access point. veth / bridge Virtual L2 networking. lo (loopback) 127.0.0.1 and ::1. Linux network stack All these interface types connect to the kernel’s IP addresses, routes and sockets. Interfaces are kernel-managed endpoints, not necessarily hardware. An interface can be UP without a usable route or application. MAC is local-link identity; IP identifies a routed endpoint. Inspect: ip -br link , ip -br addr , ip -s link . Physical, virtual, bridge, and loopback interfaces</desc>
-<defs><marker id="v-diagram-1002-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="205" y="205" width="270" height="100" rx="12" class="v-core"/><text x="219" y="233" class="v-label" text-anchor="start">Linux network stack</text><text x="219" y="257" class="v-small" text-anchor="start">IP addresses · routes · sockets</text><rect x="20" y="20" width="310" height="100" rx="12" class="v-panel"/><text x="34" y="48" class="v-label" text-anchor="start">Ethernet: enp3s0</text><text x="34" y="72" class="v-small" text-anchor="start">Physical cable / carrier.</text><rect x="350" y="20" width="310" height="100" rx="12" class="v-panel"/><text x="364" y="48" class="v-label" text-anchor="start">Wi-Fi: wlan0</text><text x="364" y="72" class="v-small" text-anchor="start">Radio and access point.</text><rect x="20" y="400" width="310" height="100" rx="12" class="v-panel"/><text x="34" y="428" class="v-label" text-anchor="start">veth / bridge</text><text x="34" y="452" class="v-small" text-anchor="start">Virtual L2 networking.</text><rect x="350" y="400" width="310" height="100" rx="12" class="v-panel"/><text x="364" y="428" class="v-label" text-anchor="start">lo (loopback)</text><text x="364" y="452" class="v-small" text-anchor="start">127.0.0.1 and ::1.</text><path d="M175 122V159H270V201" class="v-wire " marker-end="url(#v-diagram-1002-arrow)"/><path d="M505 122V159H410V201" class="v-wire " marker-end="url(#v-diagram-1002-arrow)"/><path d="M175 398V351H270V309" class="v-wire " marker-end="url(#v-diagram-1002-arrow)"/><path d="M505 398V351H410V309" class="v-wire " marker-end="url(#v-diagram-1002-arrow)"/>
+<defs><marker id="v-diagram-1002-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-core" height="100" rx="12" width="270" x="205" y="205"></rect><text class="v-label" text-anchor="start" x="219" y="233">Linux network stack</text><text class="v-small" text-anchor="start" x="219" y="257">IP addresses · routes · sockets</text><rect class="v-panel" height="100" rx="12" width="310" x="20" y="20"></rect><text class="v-label" text-anchor="start" x="34" y="48">Ethernet: enp3s0</text><text class="v-small" text-anchor="start" x="34" y="72">Physical cable / carrier.</text><rect class="v-panel" height="100" rx="12" width="310" x="350" y="20"></rect><text class="v-label" text-anchor="start" x="364" y="48">Wi-Fi: wlan0</text><text class="v-small" text-anchor="start" x="364" y="72">Radio and access point.</text><rect class="v-panel" height="100" rx="12" width="310" x="20" y="400"></rect><text class="v-label" text-anchor="start" x="34" y="428">veth / bridge</text><text class="v-small" text-anchor="start" x="34" y="452">Virtual L2 networking.</text><rect class="v-panel" height="100" rx="12" width="310" x="350" y="400"></rect><text class="v-label" text-anchor="start" x="364" y="428">lo (loopback)</text><text class="v-small" text-anchor="start" x="364" y="452">127.0.0.1 and ::1.</text><path class="v-wire edge" d="M175 122V159H270V201" marker-end="url(#v-diagram-1002-arrow)"></path><path class="v-wire edge" d="M505 122V159H410V201" marker-end="url(#v-diagram-1002-arrow)"></path><path class="v-wire edge" d="M175 398V351H270V309" marker-end="url(#v-diagram-1002-arrow)"></path><path class="v-wire edge" d="M505 398V351H410V309" marker-end="url(#v-diagram-1002-arrow)"></path>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">Interfaces are kernel-managed endpoints, not necessarily hardware. An interface can be UP without a usable route or application. MAC is local-link identity; IP identifies a routed endpoint. Inspect: <code>ip -br link</code>, <code>ip -br addr</code>, <code>ip -s link</code>.</p>
 <figcaption id="diagram-1002-caption">Physical, virtual, bridge, and loopback interfaces</figcaption></figure>
 <h3 id="21-observe-interfaces-without-changing-them">2.1 Observe interfaces without changing them</h3>
-<pre><code class="language-bash">ip -brief link             # names, administrative and link states
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label">2.1 Observe interfaces without changing them — example 1</p><pre aria-label="2.1 Observe interfaces without changing them — example 1" tabindex="0"><code class="language-bash">ip -brief link             # names, administrative and link states
 ip -brief address          # address + CIDR prefix on each interface
 ip -d link show            # more interface metadata; can be verbose
 ip -s link show            # packet/error/drop counters
 ls -l /sys/class/net       # kernel-exposed interface entries
-</code></pre>
+</code></pre></div>
 <p>Example output (illustrative):</p>
-<pre><code class="language-text">$ ip -brief address
+<div class="obj-code" data-object="code" data-source="code-2"><p class="obj-label">2.1 Observe interfaces without changing them — example 2</p><pre aria-label="2.1 Observe interfaces without changing them — example 2" tabindex="0"><code class="language-text">$ ip -brief address
 lo               UNKNOWN  127.0.0.1/8 ::1/128
 eth0             UP       192.168.10.20/24 fe80::1a2b/64
-</code></pre>
+</code></pre></div>
 <p><strong><code>UP</code> is not equivalent to internet connectivity.</strong> Distinguish:</p>
 <ul>
 <li><strong>Administrative state:</strong> whether interface operation is enabled (<code>UP</code>/<code>DOWN</code>).</li>
@@ -134,32 +138,32 @@ eth0             UP       192.168.10.20/24 fe80::1a2b/64
 <p>A service listening on <code>127.0.0.1</code> is only accessible from the same network namespace, except through an intentional forwarding/proxy mechanism.</p>
 <h3 id="23-link-local-and-neighbor-discovery">2.3 Link-local and neighbor discovery</h3>
 <p>On IPv4 Ethernet, <strong>ARP</strong> resolves the next-hop IPv4 address to a MAC address. On IPv6, <strong>Neighbor Discovery (ND)</strong> uses ICMPv6. The kernel maintains a <strong>neighbor table</strong>:</p>
-<pre><code class="language-bash">ip neigh show
+<div class="obj-code" data-object="code" data-source="code-3"><p class="obj-label">2.3 Link-local and neighbor discovery — example 3</p><pre aria-label="2.3 Link-local and neighbor discovery — example 3" tabindex="0"><code class="language-bash">ip neigh show
 ip -6 neigh show
-</code></pre>
+</code></pre></div>
 <p>Entries may be <code>REACHABLE</code>, <code>STALE</code>, <code>DELAY</code>, <code>FAILED</code>, etc. A <code>STALE</code> entry is not automatically a fault: it means recent reachability has not been confirmed.</p>
-<hr />
-</section><section class="chapter" aria-labelledby="3-encapsulation-frames-packets-and-mtu"><div class="chapter-number">SECTION 04</div><h2 id="3-encapsulation-frames-packets-and-mtu">Encapsulation, frames, packets, and MTU</h2><p>When you send application bytes, each protocol adds information required by its layer.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-1003-caption">
-<strong class="diagram-title">How data is encapsulated</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-1003-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 520" width="680" height="520" role="img" aria-labelledby="v-diagram-1003-title v-diagram-1003-desc">
+<hr/>
+</section><section aria-labelledby="3-encapsulation-frames-packets-and-mtu" class="chapter"><h2 id="3-encapsulation-frames-packets-and-mtu">Encapsulation, frames, packets, and MTU</h2><p>When you send application bytes, each protocol adds information required by its layer.</p>
+<figure aria-labelledby="diagram-1003-caption" class="lesson-diagram vector-figure" data-object="custom" data-source="diagram-3">
+<strong class="diagram-title obj-label">How data is encapsulated</strong>
+<div aria-labelledby="diagram-1003-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-1003-title v-diagram-1003-desc" class="vector-diagram obj-svg" height="520" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 520" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-1003-title">How data is encapsulated</title><desc id="v-diagram-1003-desc">How data is encapsulated 1. Application HTTP data. 2. Security TLS records wrap encrypted bytes. 3. Transport TCP header + TLS bytes. 4. Network IP header + TCP segment. 5. Link Ethernet header + IP packet + trailer. Each layer wraps information for delivery; TCP carries a stream of bytes. Example: Ethernet MTU 1500 − (20-byte IPv4 + 20-byte TCP headers) = 1460-byte basic TCP MSS. Encapsulation from HTTP data to an Ethernet frame</desc>
-<defs><marker id="v-diagram-1003-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<text x="20" y="66" class="v-small v-label" text-anchor="start">Application</text><rect x="160" y="30" width="500" height="64" rx="6" class="v-panel"/><text x="410" y="69" class="v-mono" text-anchor="middle">HTTP data</text><path d="M485 96V126" class="v-wire " marker-end="url(#v-diagram-1003-arrow)"/><text x="20" y="166" class="v-small v-label" text-anchor="start">Security</text><rect x="160" y="130" width="145" height="64" rx="6" class="v-panel"/><text x="232" y="169" class="v-mono" text-anchor="middle">TLS records</text><rect x="310" y="130" width="350" height="64" rx="6" class="v-soft"/><text x="485" y="169" class="v-mono" text-anchor="middle">encrypted bytes</text><path d="M485 196V226" class="v-wire " marker-end="url(#v-diagram-1003-arrow)"/><text x="20" y="266" class="v-small v-label" text-anchor="start">Transport</text><rect x="160" y="230" width="145" height="64" rx="6" class="v-core"/><text x="232" y="269" class="v-mono" text-anchor="middle">TCP header</text><rect x="310" y="230" width="350" height="64" rx="6" class="v-soft"/><text x="485" y="269" class="v-mono" text-anchor="middle">TLS bytes</text><path d="M485 296V326" class="v-wire " marker-end="url(#v-diagram-1003-arrow)"/><text x="20" y="366" class="v-small v-label" text-anchor="start">Network</text><rect x="160" y="330" width="145" height="64" rx="6" class="v-panel"/><text x="232" y="369" class="v-mono" text-anchor="middle">IP header</text><rect x="310" y="330" width="350" height="64" rx="6" class="v-soft"/><text x="485" y="369" class="v-mono" text-anchor="middle">TCP segment</text><path d="M485 396V426" class="v-wire " marker-end="url(#v-diagram-1003-arrow)"/><text x="20" y="466" class="v-small v-label" text-anchor="start">Link</text><rect x="160" y="430" width="145" height="64" rx="6" class="v-panel"/><text x="232" y="469" class="v-mono" text-anchor="middle">Ethernet header</text><rect x="310" y="430" width="350" height="64" rx="6" class="v-soft"/><text x="485" y="469" class="v-mono" text-anchor="middle">IP packet + trailer</text>
+<defs><marker id="v-diagram-1003-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<text class="v-small v-label" text-anchor="start" x="20" y="66">Application</text><rect class="v-panel" height="64" rx="6" width="500" x="160" y="30"></rect><text class="v-mono" text-anchor="middle" x="410" y="69">HTTP data</text><path class="v-wire edge" d="M485 96V126" marker-end="url(#v-diagram-1003-arrow)"></path><text class="v-small v-label" text-anchor="start" x="20" y="166">Security</text><rect class="v-panel" height="64" rx="6" width="145" x="160" y="130"></rect><text class="v-mono" text-anchor="middle" x="232" y="169">TLS records</text><rect class="v-soft" height="64" rx="6" width="350" x="310" y="130"></rect><text class="v-mono" text-anchor="middle" x="485" y="169">encrypted bytes</text><path class="v-wire edge" d="M485 196V226" marker-end="url(#v-diagram-1003-arrow)"></path><text class="v-small v-label" text-anchor="start" x="20" y="266">Transport</text><rect class="v-core" height="64" rx="6" width="145" x="160" y="230"></rect><text class="v-mono" text-anchor="middle" x="232" y="269">TCP header</text><rect class="v-soft" height="64" rx="6" width="350" x="310" y="230"></rect><text class="v-mono" text-anchor="middle" x="485" y="269">TLS bytes</text><path class="v-wire edge" d="M485 296V326" marker-end="url(#v-diagram-1003-arrow)"></path><text class="v-small v-label" text-anchor="start" x="20" y="366">Network</text><rect class="v-panel" height="64" rx="6" width="145" x="160" y="330"></rect><text class="v-mono" text-anchor="middle" x="232" y="369">IP header</text><rect class="v-soft" height="64" rx="6" width="350" x="310" y="330"></rect><text class="v-mono" text-anchor="middle" x="485" y="369">TCP segment</text><path class="v-wire edge" d="M485 396V426" marker-end="url(#v-diagram-1003-arrow)"></path><text class="v-small v-label" text-anchor="start" x="20" y="466">Link</text><rect class="v-panel" height="64" rx="6" width="145" x="160" y="430"></rect><text class="v-mono" text-anchor="middle" x="232" y="469">Ethernet header</text><rect class="v-soft" height="64" rx="6" width="350" x="310" y="430"></rect><text class="v-mono" text-anchor="middle" x="485" y="469">IP packet + trailer</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">Each layer wraps information for delivery; TCP carries a stream of bytes. Example: Ethernet MTU 1500 − (20-byte IPv4 + 20-byte TCP headers) = 1460-byte basic TCP MSS.</p>
 <figcaption id="diagram-1003-caption">Encapsulation from HTTP data to an Ethernet frame</figcaption></figure>
 <p>For a <em>typical</em> HTTPS over TCP/IPv4 transfer on Ethernet:</p>
-<pre><code class="language-text">Application HTTP bytes
+<div class="obj-code" data-object="code" data-source="code-4"><p class="obj-label">Encapsulation, frames, packets, and MTU — example 4</p><pre aria-label="Encapsulation, frames, packets, and MTU — example 4" tabindex="0"><code class="language-text">Application HTTP bytes
     ↓ encrypted into TLS records
 TCP segment: [TCP header | application/TLS bytes]
     ↓
 IPv4 packet: [IP header | TCP segment]
     ↓
 Ethernet frame: [Ethernet header | IPv4 packet | frame trailer]
-</code></pre>
+</code></pre></div>
 <p>On receipt, the inverse operation (<strong>decapsulation</strong>) delivers bytes to the appropriate socket/process. This is why an application works with a TCP <strong>byte stream</strong> instead of parsing raw Ethernet frames.</p>
 <h3 id="31-mtu-mss-and-fragmentation">3.1 MTU, MSS, and fragmentation</h3>
 <ul>
@@ -177,16 +181,16 @@ Ethernet frame: [Ethernet header | IPv4 packet | frame trailer]
 <li>Routers decrement IP TTL (IPv4) or Hop Limit (IPv6), consult routes, and send a new link-layer frame on the next hop.</li>
 </ul>
 <p>This distinction explains why ARP is used for your local gateway rather than for every internet host.</p>
-<hr />
-</section><section class="chapter" aria-labelledby="4-ip-addresses-subnetting-and-ipv6"><div class="chapter-number">SECTION 05</div><h2 id="4-ip-addresses-subnetting-and-ipv6">IP addresses, subnetting, and IPv6</h2><h3 id="41-ipv4-address-and-prefix">4.1 IPv4 address and prefix</h3>
+<hr/>
+</section><section aria-labelledby="4-ip-addresses-subnetting-and-ipv6" class="chapter"><h2 id="4-ip-addresses-subnetting-and-ipv6">IP addresses, subnetting, and IPv6</h2><h3 id="41-ipv4-address-and-prefix">4.1 IPv4 address and prefix</h3>
 <p>An IPv4 address has <strong>32 bits</strong>. <code>192.168.10.77/26</code> represents an IP address together with a <strong>26-bit network prefix</strong>. The remaining <code>32 − 26 = 6</code> bits identify addresses within that subnet.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-1004-caption">
-<strong class="diagram-title">IPv4 subnetting, worked example</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-1004-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 490" width="680" height="490" role="img" aria-labelledby="v-diagram-1004-title v-diagram-1004-desc">
+<figure aria-labelledby="diagram-1004-caption" class="lesson-diagram vector-figure" data-object="custom" data-source="diagram-4">
+<strong class="diagram-title obj-label">IPv4 subnetting, worked example</strong>
+<div aria-labelledby="diagram-1004-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-1004-title v-diagram-1004-desc" class="vector-diagram obj-svg" height="490" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 490" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-1004-title">IPv4 subnetting, worked example</title><desc id="v-diagram-1004-desc">IPv4 subnetting, worked example 192.168.10.77/26 32 bits = 26 prefix bits + 6 host bits → blocks of 64 addresses. Final-octet block Addresses Selected? 0–63 64 No 64–127 64 Yes: contains 77 128–191 64 No 192–255 64 No Selected block Network: 192.168.10.64 Broadcast: 192.168.10.127 Usable host range 192.168.10.65 – 192.168.10.126 77 falls within this range. The prefix identifies the subnet, NOT the default gateway address. How a /26 subnet splits an IPv4 address</desc>
-<defs><marker id="v-diagram-1004-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<text x="20" y="24" class="v-tag" text-anchor="start">192.168.10.77/26 · 32 BITS</text><rect x="20" y="50" width="520" height="65" rx="6" class="v-panel"/><text x="280" y="89" class="v-label" text-anchor="middle">Network prefix: 26 bits</text><rect x="540" y="50" width="120" height="65" rx="6" class="v-core"/><text x="600" y="89" class="v-label" text-anchor="middle">Host: 6</text><text x="20" y="166" class="v-tag" text-anchor="start">FINAL OCTET · BLOCKS OF 64 ADDRESSES</text><rect x="20" y="195" width="145" height="70" rx="8" class="v-panel"/><text x="92" y="237" class="v-label" text-anchor="middle">0–63</text><rect x="185" y="195" width="145" height="70" rx="8" class="v-core"/><text x="257" y="237" class="v-label" text-anchor="middle">64–127</text><rect x="350" y="195" width="145" height="70" rx="8" class="v-panel"/><text x="422" y="237" class="v-label" text-anchor="middle">128–191</text><rect x="515" y="195" width="145" height="70" rx="8" class="v-panel"/><text x="587" y="237" class="v-label" text-anchor="middle">192–255</text><path d="M257 267V310H175V349" class="v-wire " marker-end="url(#v-diagram-1004-arrow)"/><path d="M257 310H505V349" class="v-wire " marker-end="url(#v-diagram-1004-arrow)"/><rect x="20" y="353" width="310" height="110" rx="12" class="v-core"/><text x="34" y="381" class="v-label" text-anchor="start">Selected block</text><text x="34" y="405" class="v-small" text-anchor="start">Network: 192.168.10.64</text><text x="34" y="426" class="v-small" text-anchor="start">Broadcast: 192.168.10.127</text><rect x="350" y="353" width="310" height="110" rx="12" class="v-panel"/><text x="364" y="381" class="v-label" text-anchor="start">Usable host range</text><text x="364" y="405" class="v-small" text-anchor="start">192.168.10.65 – 192.168.10.126</text><text x="364" y="426" class="v-small" text-anchor="start">77 falls in this range.</text>
+<defs><marker id="v-diagram-1004-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<text class="v-tag" text-anchor="start" x="20" y="24">192.168.10.77/26 · 32 BITS</text><rect class="v-panel" height="65" rx="6" width="520" x="20" y="50"></rect><text class="v-label" text-anchor="middle" x="280" y="89">Network prefix: 26 bits</text><rect class="v-core" height="65" rx="6" width="120" x="540" y="50"></rect><text class="v-label" text-anchor="middle" x="600" y="89">Host: 6</text><text class="v-tag" text-anchor="start" x="20" y="166">FINAL OCTET · BLOCKS OF 64 ADDRESSES</text><rect class="v-panel" height="70" rx="8" width="145" x="20" y="195"></rect><text class="v-label" text-anchor="middle" x="92" y="237">0–63</text><rect class="v-core" height="70" rx="8" width="145" x="185" y="195"></rect><text class="v-label" text-anchor="middle" x="257" y="237">64–127</text><rect class="v-panel" height="70" rx="8" width="145" x="350" y="195"></rect><text class="v-label" text-anchor="middle" x="422" y="237">128–191</text><rect class="v-panel" height="70" rx="8" width="145" x="515" y="195"></rect><text class="v-label" text-anchor="middle" x="587" y="237">192–255</text><path class="v-wire edge" d="M257 267V310H175V349" marker-end="url(#v-diagram-1004-arrow)"></path><path class="v-wire edge" d="M257 310H505V349" marker-end="url(#v-diagram-1004-arrow)"></path><rect class="v-core" height="110" rx="12" width="310" x="20" y="353"></rect><text class="v-label" text-anchor="start" x="34" y="381">Selected block</text><text class="v-small" text-anchor="start" x="34" y="405">Network: 192.168.10.64</text><text class="v-small" text-anchor="start" x="34" y="426">Broadcast: 192.168.10.127</text><rect class="v-panel" height="110" rx="12" width="310" x="350" y="353"></rect><text class="v-label" text-anchor="start" x="364" y="381">Usable host range</text><text class="v-small" text-anchor="start" x="364" y="405">192.168.10.65 – 192.168.10.126</text><text class="v-small" text-anchor="start" x="364" y="426">77 falls in this range.</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">The prefix identifies the subnet, NOT the default gateway address.</p>
@@ -200,48 +204,48 @@ Ethernet frame: [Ethernet header | IPv4 packet | frame trailer]
 <li>In a conventional IPv4 subnet, usable host addresses are <strong><code>.65</code> through <code>.126</code></strong> (62 addresses).</li>
 <li>A <strong>default gateway</strong> is <em>not</em> implied by the prefix. It must be configured or learned separately.</li>
 </ol>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="IP addresses, subnetting, and IPv6 — Prefix / Mask / Addresses" class="table-scroll obj-table" data-object="comparison" data-source="table-2" role="region" tabindex="0"><table><caption>IP addresses, subnetting, and IPv6 — Prefix / Mask / Addresses</caption>
 <thead>
 <tr>
-<th>Prefix</th>
-<th>Mask</th>
-<th style="text-align:right">Addresses</th>
-<th style="text-align:right">Usual usable IPv4 hosts*</th>
+<th scope="col">Prefix</th>
+<th scope="col">Mask</th>
+<th scope="col" style="text-align:right">Addresses</th>
+<th scope="col" style="text-align:right">Usual usable IPv4 hosts*</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>/24</code></td>
+<th scope="row"><code>/24</code></th>
 <td><code>255.255.255.0</code></td>
 <td style="text-align:right">256</td>
 <td style="text-align:right">254</td>
 </tr>
 <tr>
-<td><code>/25</code></td>
+<th scope="row"><code>/25</code></th>
 <td><code>255.255.255.128</code></td>
 <td style="text-align:right">128</td>
 <td style="text-align:right">126</td>
 </tr>
 <tr>
-<td><code>/26</code></td>
+<th scope="row"><code>/26</code></th>
 <td><code>255.255.255.192</code></td>
 <td style="text-align:right">64</td>
 <td style="text-align:right">62</td>
 </tr>
 <tr>
-<td><code>/27</code></td>
+<th scope="row"><code>/27</code></th>
 <td><code>255.255.255.224</code></td>
 <td style="text-align:right">32</td>
 <td style="text-align:right">30</td>
 </tr>
 <tr>
-<td><code>/30</code></td>
+<th scope="row"><code>/30</code></th>
 <td><code>255.255.255.252</code></td>
 <td style="text-align:right">4</td>
 <td style="text-align:right">2</td>
 </tr>
 <tr>
-<td><code>/32</code></td>
+<th scope="row"><code>/32</code></th>
 <td><code>255.255.255.255</code></td>
 <td style="text-align:right">1</td>
 <td style="text-align:right">1 host address</td>
@@ -250,7 +254,7 @@ Ethernet frame: [Ethernet header | IPv4 packet | frame trailer]
 </table></div>
 <p>*Conventional shared subnets reserve network/broadcast addresses. Point-to-point <code>/31</code> links follow different rules; <code>/32</code> is one host address, not a conventional subnet with a broadcast address. Cloud providers can also reserve additional addresses.</p>
 <p>Calculate on any machine with Python:</p>
-<pre><code class="language-bash">python3 - &lt;&lt;'PY'
+<div class="obj-code" data-object="code" data-source="code-5"><p class="obj-label">4.1 IPv4 address and prefix — example 5</p><pre aria-label="4.1 IPv4 address and prefix — example 5" tabindex="0"><code class="language-bash">python3 - &lt;&lt;'PY'
 import ipaddress
 net = ipaddress.ip_interface('192.168.10.77/26').network
 print('Network:', net)
@@ -258,38 +262,38 @@ print('Netmask:', net.netmask)
 print('Broadcast:', net.broadcast_address)
 print('Addresses:', net.num_addresses)
 PY
-</code></pre>
+</code></pre></div>
 <h3 id="42-public-private-loopback-and-link-local">4.2 Public, private, loopback, and link-local</h3>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="IP addresses, subnetting, and IPv6 — IPv4 range / Meaning" class="table-scroll obj-table" data-object="comparison" data-source="table-3" role="region" tabindex="0"><table><caption>IP addresses, subnetting, and IPv6 — IPv4 range / Meaning</caption>
 <thead>
 <tr>
-<th>IPv4 range</th>
-<th>Meaning</th>
+<th scope="col">IPv4 range</th>
+<th scope="col">Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>10.0.0.0/8</code></td>
+<th scope="row"><code>10.0.0.0/8</code></th>
 <td>Private (RFC 1918)</td>
 </tr>
 <tr>
-<td><code>172.16.0.0/12</code></td>
+<th scope="row"><code>172.16.0.0/12</code></th>
 <td>Private (<code>172.16.x.x</code> through <code>172.31.x.x</code>)</td>
 </tr>
 <tr>
-<td><code>192.168.0.0/16</code></td>
+<th scope="row"><code>192.168.0.0/16</code></th>
 <td>Private</td>
 </tr>
 <tr>
-<td><code>127.0.0.0/8</code></td>
+<th scope="row"><code>127.0.0.0/8</code></th>
 <td>Loopback</td>
 </tr>
 <tr>
-<td><code>169.254.0.0/16</code></td>
+<th scope="row"><code>169.254.0.0/16</code></th>
 <td>IPv4 link-local; often appears when automatic configuration fails</td>
 </tr>
 <tr>
-<td><code>0.0.0.0/0</code></td>
+<th scope="row"><code>0.0.0.0/0</code></th>
 <td>Default-route destination prefix (matches all IPv4 addresses)</td>
 </tr>
 </tbody>
@@ -307,47 +311,61 @@ PY
 <li>An IPv6 host may learn prefix/router data from <strong>router advertisements</strong> and form addresses via <strong>SLAAC</strong>; DHCPv6 may also provide configuration.</li>
 </ul>
 <p>IPv4 and IPv6 have separate addresses, routes, sockets (depending on application), and sometimes different firewall rules. A working IPv4 path does not prove IPv6 works, or vice versa.</p>
-<hr />
-</section><section class="chapter" aria-labelledby="5-routing-gateways-and-neighbor-discovery"><div class="chapter-number">SECTION 06</div><h2 id="5-routing-gateways-and-neighbor-discovery">Routing, gateways, and neighbor discovery</h2><p>The <strong>routing table</strong> decides which interface/next hop receives an IP packet for a destination. Its entries commonly include destination prefix, gateway (<code>via</code>), outgoing device (<code>dev</code>), route metric, and preferred source address (<code>src</code>).</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-1005-caption">
-<strong class="diagram-title">Routing uses the longest matching prefix</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-1005-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 507" width="680" height="507" role="img" aria-labelledby="v-diagram-1005-title v-diagram-1005-desc">
+<hr/>
+<section class="obj-panel calc" data-object="custom" data-component="calculator" data-source="calc-subnet" id="calc-subnet"><h3>Find the range inside 192.168.10.0/24</h3><p id="subnet-assumptions">Vary the final octet and the prefix length. All octets belong to the fixed 192.168.10 address block. For /31 use point-to-point semantics; /32 denotes one host address.</p>
+<form hidden aria-describedby="subnet-assumptions" data-calc-form><div class="calc-fields">
+<label for="subnet-octet">Final octet<input type="number" id="subnet-octet" name="octet" step="1" value="77" min="0" max="255" required></label>
+<label for="subnet-prefix">Prefix length (bits)<input type="number" id="subnet-prefix" name="prefix" step="1" value="26" min="24" max="32" required></label>
+</div><button type="reset">Reset assumptions</button></form><noscript><p>JavaScript is disabled. Default scenario inputs:</p><dl class="calc-results">
+<div><dt>Final octet</dt><dd>77</dd></div>
+<div><dt>Prefix length</dt><dd>26 bits</dd></div>
+</dl></noscript><p data-calc-error role="status"></p><div data-calc-results><dl class="calc-results" aria-live="polite">
+<div><dt>Addresses in block</dt><dd id="subnet-size">64</dd></div>
+<div><dt>First octet value</dt><dd id="subnet-first">64</dd></div>
+<div><dt>Last octet value</dt><dd id="subnet-last">127</dd></div>
+<div><dt>Broadcast octet</dt><dd id="subnet-broadcast">127</dd></div>
+<div><dt>Usable addresses in the stated model</dt><dd id="subnet-usable">62</dd></div>
+</dl>
+</div><script type="application/json" data-calc-spec>{"id":"subnet","title":"Find the range inside 192.168.10.0/24","assumptions":"Vary the final octet and the prefix length. All octets belong to the fixed 192.168.10 address block. For /31 use point-to-point semantics; /32 denotes one host address.","inputs":[{"id":"octet","label":"Final octet","unit":"","default":77,"optional":false,"integer":true,"min":0,"max":255},{"id":"prefix","label":"Prefix length","unit":"bits","default":26,"optional":false,"integer":true,"min":24,"max":32}],"outputs":[{"id":"size","label":"Addresses in block","unit":"","expr":["if",["==",["ref","prefix"],["literal",24]],["literal",256],["if",["==",["ref","prefix"],["literal",25]],["literal",128],["if",["==",["ref","prefix"],["literal",26]],["literal",64],["if",["==",["ref","prefix"],["literal",27]],["literal",32],["if",["==",["ref","prefix"],["literal",28]],["literal",16],["if",["==",["ref","prefix"],["literal",29]],["literal",8],["if",["==",["ref","prefix"],["literal",30]],["literal",4],["if",["==",["ref","prefix"],["literal",31]],["literal",2],["literal",1]]]]]]]]],"unknown":"Unknown"},{"id":"first","label":"First octet value","unit":"","expr":["*",["floor",["/",["ref","octet"],["ref","size"]]],["ref","size"]],"unknown":"Unknown"},{"id":"last","label":"Last octet value","unit":"","expr":["-",["+",["ref","first"],["ref","size"]],["literal",1]],"unknown":"Unknown"},{"id":"broadcast","label":"Broadcast octet","unit":"","expr":["if",["\u003c",["ref","prefix"],["literal",31]],["ref","last"],["literal",null]],"unknown":"No distinct broadcast"},{"id":"usable","label":"Usable addresses in the stated model","unit":"","expr":["if",["\u003c",["ref","prefix"],["literal",31]],["-",["ref","size"],["literal",2]],["ref","size"]],"unknown":"Unknown"}],"constraints":[],"bars":[]}</script></section></section><section aria-labelledby="5-routing-gateways-and-neighbor-discovery" class="chapter"><h2 id="5-routing-gateways-and-neighbor-discovery">Routing, gateways, and neighbor discovery</h2><p>The <strong>routing table</strong> decides which interface/next hop receives an IP packet for a destination. Its entries commonly include destination prefix, gateway (<code>via</code>), outgoing device (<code>dev</code>), route metric, and preferred source address (<code>src</code>).</p>
+<figure aria-labelledby="diagram-1005-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-5">
+<strong class="diagram-title obj-label">Routing uses the longest matching prefix</strong>
+<div aria-labelledby="diagram-1005-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-1005-title v-diagram-1005-desc" class="vector-diagram obj-svg" height="507" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 507" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-1005-title">Routing uses the longest matching prefix</title><desc id="v-diagram-1005-desc">Routing uses the longest matching prefix Destination Best matching prefix Next hop (outgoing eth0) 192.168.10.55 192.168.10.0/24 On-link: ARP / ND for target 10.20.5.8 10.20.0.0/16 Via 192.168.10.2 8.8.8.8 0.0.0.0/0 Via 192.168.10.1 An IP address is matched against local, specific-gateway and default routes. Inspect: ip -4 route , ip rule , ip route get 1.1.1.1 . Route selection is not reachability. How longest-prefix match chooses local, specific and default routes</desc>
-<defs><marker id="v-diagram-1005-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<text x="20" y="25" class="v-tag" text-anchor="start">DESTINATION</text><text x="250" y="25" class="v-tag" text-anchor="start">LONGEST MATCH</text><text x="480" y="25" class="v-tag" text-anchor="start">NEXT HOP · eth0</text><rect x="20" y="60" width="180" height="100" rx="12" class="v-core"/><text x="34" y="88" class="v-label" text-anchor="start">192.168.10.55</text><path d="M202 110H246" class="v-wire " marker-end="url(#v-diagram-1005-arrow)"/><rect x="250" y="60" width="180" height="100" rx="12" class="v-core"/><text x="264" y="88" class="v-label" text-anchor="start">192.168.10.0/24</text><path d="M432 110H476" class="v-wire " marker-end="url(#v-diagram-1005-arrow)"/><rect x="480" y="60" width="180" height="100" rx="12" class="v-core"/><text x="494" y="88" class="v-label" text-anchor="start">On-link</text><text x="494" y="112" class="v-small" text-anchor="start">ARP / ND for target</text><rect x="20" y="220" width="180" height="100" rx="12" class="v-panel"/><text x="34" y="248" class="v-label" text-anchor="start">10.20.5.8</text><path d="M202 270H246" class="v-wire " marker-end="url(#v-diagram-1005-arrow)"/><rect x="250" y="220" width="180" height="100" rx="12" class="v-panel"/><text x="264" y="248" class="v-label" text-anchor="start">10.20.0.0/16</text><path d="M432 270H476" class="v-wire " marker-end="url(#v-diagram-1005-arrow)"/><rect x="480" y="220" width="180" height="100" rx="12" class="v-panel"/><text x="494" y="248" class="v-label" text-anchor="start">192.168.10.2</text><text x="494" y="272" class="v-small" text-anchor="start">Specific gateway</text><rect x="20" y="380" width="180" height="100" rx="12" class="v-panel"/><text x="34" y="408" class="v-label" text-anchor="start">8.8.8.8</text><path d="M202 430H246" class="v-wire " marker-end="url(#v-diagram-1005-arrow)"/><rect x="250" y="380" width="180" height="100" rx="12" class="v-panel"/><text x="264" y="408" class="v-label" text-anchor="start">0.0.0.0/0</text><path d="M432 430H476" class="v-wire " marker-end="url(#v-diagram-1005-arrow)"/><rect x="480" y="380" width="180" height="100" rx="12" class="v-panel"/><text x="494" y="408" class="v-label" text-anchor="start">192.168.10.1</text><text x="494" y="432" class="v-small" text-anchor="start">Default gateway</text>
+<defs><marker id="v-diagram-1005-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<text class="v-tag" text-anchor="start" x="20" y="25">DESTINATION</text><text class="v-tag" text-anchor="start" x="250" y="25">LONGEST MATCH</text><text class="v-tag" text-anchor="start" x="480" y="25">NEXT HOP · eth0</text><rect class="v-core" height="100" rx="12" width="180" x="20" y="60"></rect><text class="v-label" text-anchor="start" x="34" y="88">192.168.10.55</text><path class="v-wire edge" d="M202 110H246" marker-end="url(#v-diagram-1005-arrow)"></path><rect class="v-core" height="100" rx="12" width="180" x="250" y="60"></rect><text class="v-label" text-anchor="start" x="264" y="88">192.168.10.0/24</text><path class="v-wire edge" d="M432 110H476" marker-end="url(#v-diagram-1005-arrow)"></path><rect class="v-core" height="100" rx="12" width="180" x="480" y="60"></rect><text class="v-label" text-anchor="start" x="494" y="88">On-link</text><text class="v-small" text-anchor="start" x="494" y="112">ARP / ND for target</text><rect class="v-panel" height="100" rx="12" width="180" x="20" y="220"></rect><text class="v-label" text-anchor="start" x="34" y="248">10.20.5.8</text><path class="v-wire edge" d="M202 270H246" marker-end="url(#v-diagram-1005-arrow)"></path><rect class="v-panel" height="100" rx="12" width="180" x="250" y="220"></rect><text class="v-label" text-anchor="start" x="264" y="248">10.20.0.0/16</text><path class="v-wire edge" d="M432 270H476" marker-end="url(#v-diagram-1005-arrow)"></path><rect class="v-panel" height="100" rx="12" width="180" x="480" y="220"></rect><text class="v-label" text-anchor="start" x="494" y="248">192.168.10.2</text><text class="v-small" text-anchor="start" x="494" y="272">Specific gateway</text><rect class="v-panel" height="100" rx="12" width="180" x="20" y="380"></rect><text class="v-label" text-anchor="start" x="34" y="408">8.8.8.8</text><path class="v-wire edge" d="M202 430H246" marker-end="url(#v-diagram-1005-arrow)"></path><rect class="v-panel" height="100" rx="12" width="180" x="250" y="380"></rect><text class="v-label" text-anchor="start" x="264" y="408">0.0.0.0/0</text><path class="v-wire edge" d="M432 430H476" marker-end="url(#v-diagram-1005-arrow)"></path><rect class="v-panel" height="100" rx="12" width="180" x="480" y="380"></rect><text class="v-label" text-anchor="start" x="494" y="408">192.168.10.1</text><text class="v-small" text-anchor="start" x="494" y="432">Default gateway</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">An IP address is matched against local, specific-gateway and default routes. Inspect: <code>ip -4 route</code>, <code>ip rule</code>, <code>ip route get 1.1.1.1</code>. Route selection is not reachability.</p>
 <figcaption id="diagram-1005-caption">How longest-prefix match chooses local, specific and default routes</figcaption></figure>
 <p>Example host: <code>eth0 = 192.168.10.20/24</code>:</p>
-<pre><code class="language-text">$ ip -4 route
+<div class="obj-code" data-object="code" data-source="code-6"><p class="obj-label">Routing, gateways, and neighbor discovery — example 6</p><pre aria-label="Routing, gateways, and neighbor discovery — example 6" tabindex="0"><code class="language-text">$ ip -4 route
 192.168.10.0/24 dev eth0 proto kernel scope link src 192.168.10.20
 10.20.0.0/16 via 192.168.10.2 dev eth0
  default via 192.168.10.1 dev eth0
-</code></pre>
+</code></pre></div>
 <p>For each destination:</p>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Routing, gateways, and neighbor discovery — Destination / Matching route / Next action" class="table-scroll obj-table" data-object="comparison" data-source="table-4" role="region" tabindex="0"><table><caption>Routing, gateways, and neighbor discovery — Destination / Matching route / Next action</caption>
 <thead>
 <tr>
-<th>Destination</th>
-<th>Matching route</th>
-<th>Next action</th>
+<th scope="col">Destination</th>
+<th scope="col">Matching route</th>
+<th scope="col">Next action</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>192.168.10.55</code></td>
+<th scope="row"><code>192.168.10.55</code></th>
 <td><code>192.168.10.0/24</code></td>
 <td>Send directly on <code>eth0</code> after neighbor lookup</td>
 </tr>
 <tr>
-<td><code>10.20.5.8</code></td>
+<th scope="row"><code>10.20.5.8</code></th>
 <td><code>10.20.0.0/16</code></td>
 <td>Send to gateway <code>192.168.10.2</code></td>
 </tr>
 <tr>
-<td><code>8.8.8.8</code></td>
+<th scope="row"><code>8.8.8.8</code></th>
 <td><code>0.0.0.0/0</code> (default)</td>
 <td>Send to gateway <code>192.168.10.1</code></td>
 </tr>
@@ -355,25 +373,25 @@ PY
 </table></div>
 <p><strong>Longest prefix wins</strong> among routes eligible under the current policy: <code>/24</code> beats <code>/16</code>, which beats <code>/0</code>. For otherwise comparable routes, metrics can influence selection. On real hosts, Linux also supports <strong>policy routing</strong> (<code>ip rule</code>), multiple tables, routing marks, and source-specific behavior.</p>
 <h3 id="51-inspect-the-route-linux-would-choose">5.1 Inspect the route Linux would choose</h3>
-<pre><code class="language-bash">ip -4 route
+<div class="obj-code" data-object="code" data-source="code-7"><p class="obj-label">5.1 Inspect the route Linux would choose — example 7</p><pre aria-label="5.1 Inspect the route Linux would choose — example 7" tabindex="0"><code class="language-bash">ip -4 route
 ip -6 route
 ip route get 1.1.1.1
 ip rule show
-</code></pre>
+</code></pre></div>
 <p><code>ip route get</code> is often more useful than scanning route listings: it asks Linux to resolve a destination using the current routing policy and can show the outgoing interface, preferred source, and next hop. It is a <strong>local lookup</strong>, not proof that the remote host responds.</p>
 <h3 id="52-a-gateway-is-not-required-for-local-destinations">5.2 A gateway is not required for local destinations</h3>
 <p>On an ordinary LAN, hosts in the connected prefix can communicate directly using ARP/ND, without routing through the default gateway. For a remote IP, the host sends to the router's link-layer address. <strong>Subnets and link-layer topology must actually agree</strong>: matching address prefixes alone does not guarantee connectivity when clients are isolated, VLANs differ, or filtering applies.</p>
 <h3 id="53-ttl-traceroute-and-asymmetric-paths">5.3 TTL, traceroute, and asymmetric paths</h3>
 <p>IP packets contain a <strong>TTL/Hop Limit</strong> field to prevent indefinite loops. <code>traceroute</code>/<code>tracepath</code> use packets with limited TTL/hop limits to identify some intermediate routers. Intermediate devices may filter probes or answers, so <code>*</code> does not necessarily mean a hop is broken. The return path can differ from the outbound path.</p>
-<hr />
-</section><section class="chapter" aria-labelledby="6-dhcp-dns-and-name-resolution"><div class="chapter-number">SECTION 07</div><h2 id="6-dhcp-dns-and-name-resolution">DHCP, DNS, and name resolution</h2><p>DHCP answers <strong>“what network configuration should I use?”</strong> DNS helps answer <strong>“what address corresponds to this name?”</strong> They are separate systems.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-1006-caption">
-<strong class="diagram-title">DHCP configures the host; DNS finds destinations</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-1006-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 592" width="680" height="592" role="img" aria-labelledby="v-diagram-1006-title v-diagram-1006-desc">
+<hr/>
+</section><section aria-labelledby="6-dhcp-dns-and-name-resolution" class="chapter"><h2 id="6-dhcp-dns-and-name-resolution">DHCP, DNS, and name resolution</h2><p>DHCP answers <strong>“what network configuration should I use?”</strong> DNS helps answer <strong>“what address corresponds to this name?”</strong> They are separate systems.</p>
+<figure aria-labelledby="diagram-1006-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-6">
+<strong class="diagram-title obj-label">DHCP configures the host; DNS finds destinations</strong>
+<div aria-labelledby="diagram-1006-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-1006-title v-diagram-1006-desc" class="vector-diagram obj-svg" height="592" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 592" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-1006-title">DHCP configures the host; DNS finds destinations</title><desc id="v-diagram-1006-desc">DHCP configures the host; DNS finds destinations DHCP message Direction DISCOVER Client → server OFFER Server → client REQUEST Client → server ACK Server → client DHCP lease Client needs local configuration; server offers a lease. It may include address, prefix, gateway and DNS server addresses. 1. Application name example.com 2. Resolver / DNS A / AAAA records. 3. Destination IP Used for routing. DHCP and DNS solve different questions using different protocols and services. DHCP address acquisition and DNS name resolution</desc>
-<defs><marker id="v-diagram-1006-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="20" y="20" width="210" height="90" rx="12" class="v-panel"/><text x="34" y="48" class="v-label" text-anchor="start">DHCP client</text><text x="34" y="72" class="v-small" text-anchor="start">Needs configuration.</text><rect x="450" y="20" width="210" height="90" rx="12" class="v-core"/><text x="464" y="48" class="v-label" text-anchor="start">DHCP server</text><text x="464" y="72" class="v-small" text-anchor="start">Offers a lease.</text><path d="M125 112V395" class="v-bracket"/><path d="M555 112V395" class="v-bracket"/><path d="M128 155H552" class="v-wire " marker-end="url(#v-diagram-1006-arrow)"/><text x="340" y="143" class="v-mono" text-anchor="middle">DISCOVER</text><path d="M552 220H128" class="v-wire v-output" marker-end="url(#v-diagram-1006-arrow)"/><text x="340" y="208" class="v-mono" text-anchor="middle">OFFER</text><path d="M128 285H552" class="v-wire " marker-end="url(#v-diagram-1006-arrow)"/><text x="340" y="273" class="v-mono" text-anchor="middle">REQUEST</text><path d="M552 350H128" class="v-wire v-output" marker-end="url(#v-diagram-1006-arrow)"/><text x="340" y="338" class="v-mono" text-anchor="middle">ACK</text><path d="M20 430H660" class="v-boundary"/><rect x="20" y="470" width="180" height="95" rx="12" class="v-panel"/><text x="34" y="498" class="v-label" text-anchor="start">example.com</text><text x="34" y="522" class="v-small" text-anchor="start">Application name.</text><path d="M202 517H246" class="v-wire " marker-end="url(#v-diagram-1006-arrow)"/><rect x="250" y="470" width="180" height="95" rx="12" class="v-panel"/><text x="264" y="498" class="v-label" text-anchor="start">Resolver / DNS</text><text x="264" y="522" class="v-small" text-anchor="start">A / AAAA records.</text><path d="M432 517H476" class="v-wire " marker-end="url(#v-diagram-1006-arrow)"/><rect x="480" y="470" width="180" height="95" rx="12" class="v-core"/><text x="494" y="498" class="v-label" text-anchor="start">Destination IP</text><text x="494" y="522" class="v-small" text-anchor="start">Used for routing.</text>
+<defs><marker id="v-diagram-1006-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-panel" height="90" rx="12" width="210" x="20" y="20"></rect><text class="v-label" text-anchor="start" x="34" y="48">DHCP client</text><text class="v-small" text-anchor="start" x="34" y="72">Needs configuration.</text><rect class="v-core" height="90" rx="12" width="210" x="450" y="20"></rect><text class="v-label" text-anchor="start" x="464" y="48">DHCP server</text><text class="v-small" text-anchor="start" x="464" y="72">Offers a lease.</text><path class="v-bracket" d="M125 112V395"></path><path class="v-bracket" d="M555 112V395"></path><path class="v-wire edge" d="M128 155H552" marker-end="url(#v-diagram-1006-arrow)"></path><text class="v-mono" text-anchor="middle" x="340" y="143">DISCOVER</text><path class="v-wire v-output edge" d="M552 220H128" marker-end="url(#v-diagram-1006-arrow)"></path><text class="v-mono" text-anchor="middle" x="340" y="208">OFFER</text><path class="v-wire edge" d="M128 285H552" marker-end="url(#v-diagram-1006-arrow)"></path><text class="v-mono" text-anchor="middle" x="340" y="273">REQUEST</text><path class="v-wire v-output edge" d="M552 350H128" marker-end="url(#v-diagram-1006-arrow)"></path><text class="v-mono" text-anchor="middle" x="340" y="338">ACK</text><path class="v-boundary" d="M20 430H660"></path><rect class="v-panel" height="95" rx="12" width="180" x="20" y="470"></rect><text class="v-label" text-anchor="start" x="34" y="498">example.com</text><text class="v-small" text-anchor="start" x="34" y="522">Application name.</text><path class="v-wire edge" d="M202 517H246" marker-end="url(#v-diagram-1006-arrow)"></path><rect class="v-panel" height="95" rx="12" width="180" x="250" y="470"></rect><text class="v-label" text-anchor="start" x="264" y="498">Resolver / DNS</text><text class="v-small" text-anchor="start" x="264" y="522">A / AAAA records.</text><path class="v-wire edge" d="M432 517H476" marker-end="url(#v-diagram-1006-arrow)"></path><rect class="v-core" height="95" rx="12" width="180" x="480" y="470"></rect><text class="v-label" text-anchor="start" x="494" y="498">Destination IP</text><text class="v-small" text-anchor="start" x="494" y="522">Used for routing.</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">DHCP and DNS solve different questions using different protocols and services.</p>
@@ -384,48 +402,48 @@ ip rule show
 <p>The client receives a <strong>lease</strong> (with an expiration/renewal schedule) and may receive an address, subnet mask, gateway, DNS server addresses, and other options. Not all networks use DHCP: servers can be statically configured. For IPv6, router advertisements/SLAAC and DHCPv6 can be combined.</p>
 <p>Common Linux network configuration managers include <strong>NetworkManager</strong> and <strong>systemd-networkd</strong>; server/cloud images may use <strong>netplan</strong> to generate lower-level configuration. Seeing an address via <code>ip</code> does not reveal where the configuration originated.</p>
 <p>Read-only inspection (when available):</p>
-<pre><code class="language-bash">nmcli device status
+<div class="obj-code" data-object="code" data-source="code-8"><p class="obj-label">6.1 DHCP and dynamic configuration — example 8</p><pre aria-label="6.1 DHCP and dynamic configuration — example 8" tabindex="0"><code class="language-bash">nmcli device status
 nmcli connection show --active
 networkctl status              # on systems using systemd-networkd
-</code></pre>
+</code></pre></div>
 <p>Do not edit <code>/etc/resolv.conf</code> or activate/disconnect connections as part of this lesson; those may be managed automatically and can sever remote access.</p>
 <h3 id="62-dns-records-and-cache">6.2 DNS records and cache</h3>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="DHCP, DNS, and name resolution — Record / Meaning / Example" class="table-scroll obj-table" data-object="comparison" data-source="table-5" role="region" tabindex="0"><table><caption>DHCP, DNS, and name resolution — Record / Meaning / Example</caption>
 <thead>
 <tr>
-<th>Record</th>
-<th>Meaning</th>
-<th>Example</th>
+<th scope="col">Record</th>
+<th scope="col">Meaning</th>
+<th scope="col">Example</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>A</code></td>
+<th scope="row"><code>A</code></th>
 <td>IPv4 address</td>
 <td><code>example.com → 192.0.2.10</code></td>
 </tr>
 <tr>
-<td><code>AAAA</code></td>
+<th scope="row"><code>AAAA</code></th>
 <td>IPv6 address</td>
 <td><code>example.com → 2001:db8::10</code></td>
 </tr>
 <tr>
-<td><code>CNAME</code></td>
+<th scope="row"><code>CNAME</code></th>
 <td>Alias to a canonical name</td>
 <td><code>www.example.com → another.example.net</code></td>
 </tr>
 <tr>
-<td><code>MX</code></td>
+<th scope="row"><code>MX</code></th>
 <td>Mail exchanger</td>
 <td>Domain → mail host and priority</td>
 </tr>
 <tr>
-<td><code>TXT</code></td>
+<th scope="row"><code>TXT</code></th>
 <td>Arbitrary text</td>
 <td>Domain verification / mail policy</td>
 </tr>
 <tr>
-<td><code>NS</code></td>
+<th scope="row"><code>NS</code></th>
 <td>Authoritative nameservers for a zone</td>
 <td>Zone → nameserver names</td>
 </tr>
@@ -433,13 +451,13 @@ networkctl status              # on systems using systemd-networkd
 </table></div>
 <p><strong>TTL (time to live)</strong> controls how long compliant resolvers may cache a response. Address changes can appear inconsistent temporarily because caches have different remaining lifetimes.</p>
 <h3 id="63-linux-name-resolution-is-not-the-same-as-raw-dns">6.3 Linux name resolution is not the same as raw DNS</h3>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-1007-caption">
-<strong class="diagram-title">How a Linux application resolves a hostname</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-1007-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 666" width="680" height="666" role="img" aria-labelledby="v-diagram-1007-title v-diagram-1007-desc">
+<figure aria-labelledby="diagram-1007-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-7">
+<strong class="diagram-title obj-label">How a Linux application resolves a hostname</strong>
+<div aria-labelledby="diagram-1007-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-1007-title v-diagram-1007-desc" class="vector-diagram obj-svg" height="666" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 666" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-1007-title">How a Linux application resolves a hostname</title><desc id="v-diagram-1007-desc">How a Linux application resolves a hostname System name-service API Application: getaddrinfo() / getent → NSS hosts policy in /etc/nsswitch.conf → /etc/hosts (static mappings) or local resolver/cache (systemd-resolved, etc.) → configured DNS servers. Direct DNS path DNS-specific utility: dig example.com A → configured authoritative / recursive DNS servers. System lookup and a direct DNS query can take different paths. Successful DNS lookup does not verify the TCP connection, TLS identity or HTTP response. NSS, hosts file, resolver and DNS query paths</desc>
-<defs><marker id="v-diagram-1007-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<text x="20" y="24" class="v-tag" text-anchor="start">SYSTEM NAME-SERVICE API</text><text x="370" y="24" class="v-tag" text-anchor="start">DIRECT DNS PATH</text><rect x="20" y="55" width="290" height="95" rx="12" class="v-panel"/><text x="34" y="83" class="v-label" text-anchor="start">Application</text><text x="34" y="107" class="v-small" text-anchor="start">getaddrinfo() / getent</text><path d="M165 152V211" class="v-wire " marker-end="url(#v-diagram-1007-arrow)"/><rect x="20" y="215" width="290" height="95" rx="12" class="v-core"/><text x="34" y="243" class="v-label" text-anchor="start">NSS hosts policy</text><text x="34" y="267" class="v-small" text-anchor="start">/etc/nsswitch.conf</text><rect x="370" y="215" width="290" height="95" rx="12" class="v-panel"/><text x="384" y="243" class="v-label" text-anchor="start">DNS-specific utility</text><text x="384" y="267" class="v-small" text-anchor="start">dig example.com A</text><path d="M100 312V371" class="v-wire " marker-end="url(#v-diagram-1007-arrow)"/><rect x="20" y="375" width="230" height="95" rx="12" class="v-panel"/><text x="34" y="403" class="v-label" text-anchor="start">/etc/hosts</text><text x="34" y="427" class="v-small" text-anchor="start">Static mappings.</text><path d="M232 312V345H430V371" class="v-wire " marker-end="url(#v-diagram-1007-arrow)"/><rect x="290" y="375" width="370" height="95" rx="12" class="v-panel"/><text x="304" y="403" class="v-label" text-anchor="start">Local resolver / cache</text><text x="304" y="427" class="v-small" text-anchor="start">systemd-resolved, etc.</text><path d="M475 472V541" class="v-wire " marker-end="url(#v-diagram-1007-arrow)"/><rect x="290" y="545" width="370" height="95" rx="12" class="v-core"/><text x="304" y="573" class="v-label" text-anchor="start">Configured DNS servers</text><text x="304" y="597" class="v-small" text-anchor="start">Authoritative / recursive.</text><path d="M610 312H675V590H664" class="v-wire v-output" marker-end="url(#v-diagram-1007-arrow)"/>
+<defs><marker id="v-diagram-1007-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<text class="v-tag" text-anchor="start" x="20" y="24">SYSTEM NAME-SERVICE API</text><text class="v-tag" text-anchor="start" x="370" y="24">DIRECT DNS PATH</text><rect class="v-panel" height="95" rx="12" width="290" x="20" y="55"></rect><text class="v-label" text-anchor="start" x="34" y="83">Application</text><text class="v-small" text-anchor="start" x="34" y="107">getaddrinfo() / getent</text><path class="v-wire edge" d="M165 152V211" marker-end="url(#v-diagram-1007-arrow)"></path><rect class="v-core" height="95" rx="12" width="290" x="20" y="215"></rect><text class="v-label" text-anchor="start" x="34" y="243">NSS hosts policy</text><text class="v-small" text-anchor="start" x="34" y="267">/etc/nsswitch.conf</text><rect class="v-panel" height="95" rx="12" width="290" x="370" y="215"></rect><text class="v-label" text-anchor="start" x="384" y="243">DNS-specific utility</text><text class="v-small" text-anchor="start" x="384" y="267">dig example.com A</text><path class="v-wire edge" d="M100 312V371" marker-end="url(#v-diagram-1007-arrow)"></path><rect class="v-panel" height="95" rx="12" width="230" x="20" y="375"></rect><text class="v-label" text-anchor="start" x="34" y="403">/etc/hosts</text><text class="v-small" text-anchor="start" x="34" y="427">Static mappings.</text><path class="v-wire edge" d="M232 312V345H430V371" marker-end="url(#v-diagram-1007-arrow)"></path><rect class="v-panel" height="95" rx="12" width="370" x="290" y="375"></rect><text class="v-label" text-anchor="start" x="304" y="403">Local resolver / cache</text><text class="v-small" text-anchor="start" x="304" y="427">systemd-resolved, etc.</text><path class="v-wire edge" d="M475 472V541" marker-end="url(#v-diagram-1007-arrow)"></path><rect class="v-core" height="95" rx="12" width="370" x="290" y="545"></rect><text class="v-label" text-anchor="start" x="304" y="573">Configured DNS servers</text><text class="v-small" text-anchor="start" x="304" y="597">Authoritative / recursive.</text><path class="v-wire v-output edge" d="M610 312H675V590H664" marker-end="url(#v-diagram-1007-arrow)"></path>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">System lookup and a direct DNS query can take different paths. Successful DNS lookup does not verify the TCP connection, TLS identity or HTTP response.</p>
@@ -452,7 +470,7 @@ networkctl status              # on systems using systemd-networkd
 <li>optional mDNS/LLMNR or other NSS modules.</li>
 </ul>
 <p>A <code>dig</code> query focuses on DNS; <code>getent hosts</code> uses system name-service lookup. For IPv4/IPv6 address enumeration suitable for applications, <code>getent ahosts</code> is often informative. Differences between results can be legitimate.</p>
-<pre><code class="language-bash">getent hosts localhost
+<div class="obj-code" data-object="code" data-source="code-9"><p class="obj-label">6.3 Linux name resolution is not the same as raw DNS — example 9</p><pre aria-label="6.3 Linux name resolution is not the same as raw DNS — example 9" tabindex="0"><code class="language-bash">getent hosts localhost
 getent ahosts example.com
 cat /etc/nsswitch.conf | grep '^hosts:'
 ls -l /etc/resolv.conf
@@ -460,66 +478,66 @@ cat /etc/resolv.conf
 resolvectl status              # when systemd-resolved is in use
 resolvectl query example.com
 # optional: dig example.com A; dig example.com AAAA
-</code></pre>
+</code></pre></div>
 <p><code>/etc/resolv.conf</code> may point to <code>127.0.0.53</code> (a local systemd-resolved stub); this is <strong>not</strong> the upstream DNS server's public address. Some applications or proxies use their own resolver path.</p>
 <h3 id="64-dns-success-is-only-the-first-diagnostic-step">6.4 DNS success is only the first diagnostic step</h3>
 <p>If <code>getent ahosts example.com</code> returns an address, that does not establish connectivity to <code>example.com:443</code>. DNS could be correct while routes, firewalls, TLS, or the HTTP server fail. Conversely, connecting to an IP address can work when DNS is broken.</p>
-<hr />
-</section><section class="chapter" aria-labelledby="7-tcp-udp-ports-and-the-connection-lifecycle"><div class="chapter-number">SECTION 08</div><h2 id="7-tcp-udp-ports-and-the-connection-lifecycle">TCP, UDP, ports, and the connection lifecycle</h2><p>An IP address identifies a network-layer host endpoint. A <strong>transport port</strong> identifies a socket/service endpoint for <strong>TCP or UDP</strong> on that host. TCP <code>443</code> and UDP <code>443</code> are distinct ports. Common conventions: SSH TCP/22, DNS UDP/TCP 53, HTTP TCP/80, HTTPS TCP/443 (and HTTP/3 commonly UDP/443). The port number does not prove which application runs there.</p>
+<hr/>
+</section><section aria-labelledby="7-tcp-udp-ports-and-the-connection-lifecycle" class="chapter"><h2 id="7-tcp-udp-ports-and-the-connection-lifecycle">TCP, UDP, ports, and the connection lifecycle</h2><p>An IP address identifies a network-layer host endpoint. A <strong>transport port</strong> identifies a socket/service endpoint for <strong>TCP or UDP</strong> on that host. TCP <code>443</code> and UDP <code>443</code> are distinct ports. Common conventions: SSH TCP/22, DNS UDP/TCP 53, HTTP TCP/80, HTTPS TCP/443 (and HTTP/3 commonly UDP/443). The port number does not prove which application runs there.</p>
 <h3 id="71-tcp-handshake-why-a-connection-has-states">7.1 TCP handshake: why a connection has states</h3>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-1008-caption">
-<strong class="diagram-title">A new TCP connection: SYN, SYN+ACK, ACK</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-1008-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 568" width="680" height="568" role="img" aria-labelledby="v-diagram-1008-title v-diagram-1008-desc">
+<figure aria-labelledby="diagram-1008-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-8">
+<strong class="diagram-title obj-label">A new TCP connection: SYN, SYN+ACK, ACK</strong>
+<div aria-labelledby="diagram-1008-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-1008-title v-diagram-1008-desc" class="vector-diagram obj-svg" height="568" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 568" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-1008-title">A new TCP connection: SYN, SYN+ACK, ACK</title><desc id="v-diagram-1008-desc">A new TCP connection: SYN, SYN+ACK, ACK Stage Client socket (e.g. port 51842) Server socket (LISTEN on TCP/443) 1. SYN Send → Receive 2. SYN + ACK Receive ← Send 3. ACK Send → Receive 4. Application bytes Send / receive ↔ Send / receive Client and server synchronize before exchanging an ordered byte stream. Connections are identified by protocol + source/destination IPs and ports. TCP provides retransmission and congestion / flow control, but no built-in encryption. TCP connection establishment, data transfer, and closing</desc>
-<defs><marker id="v-diagram-1008-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="20" y="20" width="240" height="100" rx="12" class="v-panel"/><text x="34" y="48" class="v-label" text-anchor="start">Client socket</text><text x="34" y="72" class="v-small" text-anchor="start">Ephemeral port, e.g. 51842</text><rect x="420" y="20" width="240" height="100" rx="12" class="v-core"/><text x="434" y="48" class="v-label" text-anchor="start">Server socket</text><text x="434" y="72" class="v-small" text-anchor="start">LISTEN on TCP/443</text><path d="M140 122V495" class="v-bracket"/><path d="M540 122V495" class="v-bracket"/><path d="M143 180H537" class="v-wire " marker-end="url(#v-diagram-1008-arrow)"/><text x="340" y="165" class="v-mono" text-anchor="middle">SYN</text><path d="M537 270H143" class="v-wire v-output" marker-end="url(#v-diagram-1008-arrow)"/><text x="340" y="255" class="v-mono" text-anchor="middle">SYN + ACK</text><path d="M143 360H537" class="v-wire " marker-end="url(#v-diagram-1008-arrow)"/><text x="340" y="345" class="v-mono" text-anchor="middle">ACK</text><path d="M143 450H537" class="v-wire " marker-start="url(#v-diagram-1008-arrow)" marker-end="url(#v-diagram-1008-arrow)"/><text x="340" y="435" class="v-mono" text-anchor="middle">Application bytes ↔</text><text x="20" y="542" class="v-mono" text-anchor="start">Protocol + source / destination IPs + ports identify a connection.</text>
+<defs><marker id="v-diagram-1008-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-panel" height="100" rx="12" width="240" x="20" y="20"></rect><text class="v-label" text-anchor="start" x="34" y="48">Client socket</text><text class="v-small" text-anchor="start" x="34" y="72">Ephemeral port, e.g. 51842</text><rect class="v-core" height="100" rx="12" width="240" x="420" y="20"></rect><text class="v-label" text-anchor="start" x="434" y="48">Server socket</text><text class="v-small" text-anchor="start" x="434" y="72">LISTEN on TCP/443</text><path class="v-bracket" d="M140 122V495"></path><path class="v-bracket" d="M540 122V495"></path><path class="v-wire edge" d="M143 180H537" marker-end="url(#v-diagram-1008-arrow)"></path><text class="v-mono" text-anchor="middle" x="340" y="165">SYN</text><path class="v-wire v-output edge" d="M537 270H143" marker-end="url(#v-diagram-1008-arrow)"></path><text class="v-mono" text-anchor="middle" x="340" y="255">SYN + ACK</text><path class="v-wire edge" d="M143 360H537" marker-end="url(#v-diagram-1008-arrow)"></path><text class="v-mono" text-anchor="middle" x="340" y="345">ACK</text><path class="v-wire edge" d="M143 450H537" marker-end="url(#v-diagram-1008-arrow)" marker-start="url(#v-diagram-1008-arrow)"></path><text class="v-mono" text-anchor="middle" x="340" y="435">Application bytes ↔</text><text class="v-mono" text-anchor="start" x="20" y="542">Protocol + source / destination IPs + ports identify a connection.</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">Client and server synchronize before exchanging an ordered byte stream. Connections are identified by protocol + source/destination IPs and ports. TCP provides retransmission and congestion / flow control, but no built-in encryption.</p>
 <figcaption id="diagram-1008-caption">TCP connection establishment, data transfer, and closing</figcaption></figure>
 <p>For a new TCP connection:</p>
-<pre><code class="language-text">Client                                 Server
+<div class="obj-code" data-object="code" data-source="code-10"><p class="obj-label">7.1 TCP handshake: why a connection has states — example 10</p><pre aria-label="7.1 TCP handshake: why a connection has states — example 10" tabindex="0"><code class="language-text">Client                                 Server
 SYN, seq=x ---------------------------&gt;  LISTEN
           &lt;------------------------ SYN+ACK, seq=y, ack=x+1
 ACK, ack=y+1 -------------------------&gt;  ESTABLISHED
        &lt;========= application data =========&gt;
          FIN/ACK exchanges → CLOSED (one side may enter TIME_WAIT)
-</code></pre>
+</code></pre></div>
 <p>The client typically chooses an <strong>ephemeral source port</strong>, for example:</p>
 <p><code>192.168.10.20:51842 → 203.0.113.20:443</code>  (illustrative documentation IP)</p>
 <p>A TCP connection is distinguished by transport protocol plus source/destination IP addresses and ports (commonly called a <strong>5-tuple</strong>: protocol + 4 endpoint fields). Multiple clients can connect to the same server listening port because their connection tuples differ.</p>
 <p><strong>States often observed with <code>ss</code>:</strong></p>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="TCP, UDP, ports, and the connection lifecycle — TCP state / Meaning" class="table-scroll obj-table" data-object="comparison" data-source="table-6" role="region" tabindex="0"><table><caption>TCP, UDP, ports, and the connection lifecycle — TCP state / Meaning</caption>
 <thead>
 <tr>
-<th>TCP state</th>
-<th>Meaning</th>
+<th scope="col">TCP state</th>
+<th scope="col">Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>LISTEN</code></td>
+<th scope="row"><code>LISTEN</code></th>
 <td>Server socket is ready for incoming connection requests</td>
 </tr>
 <tr>
-<td><code>SYN-SENT</code></td>
+<th scope="row"><code>SYN-SENT</code></th>
 <td>Active opener has sent SYN</td>
 </tr>
 <tr>
-<td><code>SYN-RECV</code></td>
+<th scope="row"><code>SYN-RECV</code></th>
 <td>Passive opener has received SYN and is establishing the connection</td>
 </tr>
 <tr>
-<td><code>ESTAB</code> / <code>ESTABLISHED</code></td>
+<th scope="row"><code>ESTAB</code> / <code>ESTABLISHED</code></th>
 <td>Bidirectional connection established</td>
 </tr>
 <tr>
-<td><code>CLOSE-WAIT</code></td>
+<th scope="row"><code>CLOSE-WAIT</code></th>
 <td>Peer closed its sending side; local program has not closed yet</td>
 </tr>
 <tr>
-<td><code>TIME-WAIT</code></td>
+<th scope="row"><code>TIME-WAIT</code></th>
 <td>Closed connection retained briefly to handle delayed segments and avoid ambiguity</td>
 </tr>
 </tbody>
@@ -530,84 +548,84 @@ ACK, ack=y+1 -------------------------&gt;  ESTABLISHED
 <p>UDP is <strong>connectionless at the protocol level</strong> and sends individual datagrams. Delivery, order, and uniqueness are not guaranteed by UDP. It preserves datagram boundaries (unlike TCP), so applications can implement their own retry/reordering mechanisms. Typical UDP uses include DNS queries, media, VPN protocols, and QUIC. UDP is not “always faster”; performance depends on the application/protocol.</p>
 <h3 id="73-icmp-is-neither-tcp-nor-udp">7.3 ICMP is neither TCP nor UDP</h3>
 <p><strong>ICMP</strong> carries control/error messages and echo requests/replies (<code>ping</code>). It has no TCP/UDP service port. A firewall can block ICMP echo while allowing TCP traffic. ICMP can also be important for path MTU behavior and other network functions, so blindly blocking <em>all</em> ICMP can be harmful.</p>
-<hr />
-</section><section class="chapter" aria-labelledby="8-linux-sockets-and-service-accessibility"><div class="chapter-number">SECTION 09</div><h2 id="8-linux-sockets-and-service-accessibility">Linux sockets and service accessibility</h2><p>A <strong>socket</strong> is a kernel object/end point that a process accesses through a <strong>file descriptor</strong>. For a TCP server, the broad API sequence is <code>socket()</code> → <code>bind()</code> → <code>listen()</code> → <code>accept()</code>; for a client, <code>socket()</code> → <code>connect()</code>. <code>read()/write()</code> or <code>send()/recv()</code> transfer data. The kernel demultiplexes inbound packets to the appropriate sockets.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-1009-caption">
-<strong class="diagram-title">Socket binding determines who can connect locally</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-1009-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 510" width="680" height="510" role="img" aria-labelledby="v-diagram-1009-title v-diagram-1009-desc">
+<hr/>
+</section><section aria-labelledby="8-linux-sockets-and-service-accessibility" class="chapter"><h2 id="8-linux-sockets-and-service-accessibility">Linux sockets and service accessibility</h2><p>A <strong>socket</strong> is a kernel object/end point that a process accesses through a <strong>file descriptor</strong>. For a TCP server, the broad API sequence is <code>socket()</code> → <code>bind()</code> → <code>listen()</code> → <code>accept()</code>; for a client, <code>socket()</code> → <code>connect()</code>. <code>read()/write()</code> or <code>send()/recv()</code> transfer data. The kernel demultiplexes inbound packets to the appropriate sockets.</p>
+<figure aria-labelledby="diagram-1009-caption" class="lesson-diagram vector-figure" data-object="custom" data-source="diagram-9">
+<strong class="diagram-title obj-label">Socket binding determines who can connect locally</strong>
+<div aria-labelledby="diagram-1009-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-1009-title v-diagram-1009-desc" class="vector-diagram obj-svg" height="510" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 510" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-1009-title">Socket binding determines who can connect locally</title><desc id="v-diagram-1009-desc">Socket binding determines who can connect locally 127.0.0.1:8080 IPv4 loopback. Local namespace only. 192.168.10.20:8080 Specific IPv4 interface. Only traffic to that local IP. 0.0.0.0:8080 IPv4 wildcard. All local IPv4 addresses. [::]:8080 IPv6 wildcard. IPv4-mapped behavior varies. A listener does not automatically imply remote reachability. Reachability requires routes, firewall policy, the right network namespace, port mapping and a responsive application. The meaning of different socket binding addresses</desc>
-<defs><marker id="v-diagram-1009-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="20" y="30" width="310" height="125" rx="12" class="v-core"/><text x="34" y="58" class="v-label" text-anchor="start">127.0.0.1:8080</text><text x="34" y="82" class="v-small" text-anchor="start">IPv4 loopback</text><text x="34" y="103" class="v-small" text-anchor="start">Local namespace only.</text><path d="M80 200V159" class="v-wire " marker-end="url(#v-diagram-1009-arrow)"/><path d="M170 200V159" class="v-wire " marker-end="url(#v-diagram-1009-arrow)"/><path d="M260 200V159" class="v-wire " marker-end="url(#v-diagram-1009-arrow)"/><text x="175" y="231" class="v-mono" text-anchor="middle">incoming connections</text><rect x="350" y="30" width="310" height="125" rx="12" class="v-panel"/><text x="364" y="58" class="v-label" text-anchor="start">192.168.10.20:8080</text><text x="364" y="82" class="v-small" text-anchor="start">Specific local IPv4 address</text><text x="364" y="103" class="v-small" text-anchor="start">Traffic to that IP only.</text><path d="M410 200V159" class="v-wire " marker-end="url(#v-diagram-1009-arrow)"/><path d="M500 200V159" class="v-wire " marker-end="url(#v-diagram-1009-arrow)"/><path d="M590 200V159" class="v-wire " marker-end="url(#v-diagram-1009-arrow)"/><text x="505" y="231" class="v-mono" text-anchor="middle">incoming connections</text><rect x="20" y="275" width="310" height="125" rx="12" class="v-focus"/><text x="34" y="303" class="v-label" text-anchor="start">0.0.0.0:8080</text><text x="34" y="327" class="v-small" text-anchor="start">IPv4 wildcard</text><text x="34" y="348" class="v-small" text-anchor="start">All local IPv4 addresses.</text><path d="M80 445V404" class="v-wire v-output" marker-end="url(#v-diagram-1009-arrow)"/><path d="M170 445V404" class="v-wire v-output" marker-end="url(#v-diagram-1009-arrow)"/><path d="M260 445V404" class="v-wire v-output" marker-end="url(#v-diagram-1009-arrow)"/><text x="175" y="476" class="v-mono" text-anchor="middle">incoming connections</text><rect x="350" y="275" width="310" height="125" rx="12" class="v-panel"/><text x="364" y="303" class="v-label" text-anchor="start">[::]:8080</text><text x="364" y="327" class="v-small" text-anchor="start">IPv6 wildcard</text><text x="364" y="348" class="v-small" text-anchor="start">IPv4-mapped behavior varies.</text><path d="M410 445V404" class="v-wire " marker-end="url(#v-diagram-1009-arrow)"/><path d="M500 445V404" class="v-wire " marker-end="url(#v-diagram-1009-arrow)"/><path d="M590 445V404" class="v-wire " marker-end="url(#v-diagram-1009-arrow)"/><text x="505" y="476" class="v-mono" text-anchor="middle">incoming connections</text>
+<defs><marker id="v-diagram-1009-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-core" height="125" rx="12" width="310" x="20" y="30"></rect><text class="v-label" text-anchor="start" x="34" y="58">127.0.0.1:8080</text><text class="v-small" text-anchor="start" x="34" y="82">IPv4 loopback</text><text class="v-small" text-anchor="start" x="34" y="103">Local namespace only.</text><path class="v-wire edge" d="M80 200V159" marker-end="url(#v-diagram-1009-arrow)"></path><path class="v-wire edge" d="M170 200V159" marker-end="url(#v-diagram-1009-arrow)"></path><path class="v-wire edge" d="M260 200V159" marker-end="url(#v-diagram-1009-arrow)"></path><text class="v-mono" text-anchor="middle" x="175" y="231">incoming connections</text><rect class="v-panel" height="125" rx="12" width="310" x="350" y="30"></rect><text class="v-label" text-anchor="start" x="364" y="58">192.168.10.20:8080</text><text class="v-small" text-anchor="start" x="364" y="82">Specific local IPv4 address</text><text class="v-small" text-anchor="start" x="364" y="103">Traffic to that IP only.</text><path class="v-wire edge" d="M410 200V159" marker-end="url(#v-diagram-1009-arrow)"></path><path class="v-wire edge" d="M500 200V159" marker-end="url(#v-diagram-1009-arrow)"></path><path class="v-wire edge" d="M590 200V159" marker-end="url(#v-diagram-1009-arrow)"></path><text class="v-mono" text-anchor="middle" x="505" y="231">incoming connections</text><rect class="v-focus" height="125" rx="12" width="310" x="20" y="275"></rect><text class="v-label" text-anchor="start" x="34" y="303">0.0.0.0:8080</text><text class="v-small" text-anchor="start" x="34" y="327">IPv4 wildcard</text><text class="v-small" text-anchor="start" x="34" y="348">All local IPv4 addresses.</text><path class="v-wire v-output edge" d="M80 445V404" marker-end="url(#v-diagram-1009-arrow)"></path><path class="v-wire v-output edge" d="M170 445V404" marker-end="url(#v-diagram-1009-arrow)"></path><path class="v-wire v-output edge" d="M260 445V404" marker-end="url(#v-diagram-1009-arrow)"></path><text class="v-mono" text-anchor="middle" x="175" y="476">incoming connections</text><rect class="v-panel" height="125" rx="12" width="310" x="350" y="275"></rect><text class="v-label" text-anchor="start" x="364" y="303">[::]:8080</text><text class="v-small" text-anchor="start" x="364" y="327">IPv6 wildcard</text><text class="v-small" text-anchor="start" x="364" y="348">IPv4-mapped behavior varies.</text><path class="v-wire edge" d="M410 445V404" marker-end="url(#v-diagram-1009-arrow)"></path><path class="v-wire edge" d="M500 445V404" marker-end="url(#v-diagram-1009-arrow)"></path><path class="v-wire edge" d="M590 445V404" marker-end="url(#v-diagram-1009-arrow)"></path><text class="v-mono" text-anchor="middle" x="505" y="476">incoming connections</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">A listener does not automatically imply remote reachability. Reachability requires routes, firewall policy, the right network namespace, port mapping and a responsive application.</p>
 <figcaption id="diagram-1009-caption">The meaning of different socket binding addresses</figcaption></figure>
 <h3 id="81-what-exactly-does-an-application-bind-to">8.1 What exactly does an application bind to?</h3>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Linux sockets and service accessibility — Binding / Meaning" class="table-scroll obj-table" data-object="comparison" data-source="table-7" role="region" tabindex="0"><table><caption>Linux sockets and service accessibility — Binding / Meaning</caption>
 <thead>
 <tr>
-<th>Binding</th>
-<th>Meaning</th>
+<th scope="col">Binding</th>
+<th scope="col">Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>127.0.0.1:8080</code></td>
+<th scope="row"><code>127.0.0.1:8080</code></th>
 <td>Accepts TCP from IPv4 loopback only (same network namespace)</td>
 </tr>
 <tr>
-<td><code>192.168.10.20:8080</code></td>
+<th scope="row"><code>192.168.10.20:8080</code></th>
 <td>Accepts traffic addressed to that local IPv4 address</td>
 </tr>
 <tr>
-<td><code>0.0.0.0:8080</code></td>
+<th scope="row"><code>0.0.0.0:8080</code></th>
 <td>Wildcard: all local IPv4 addresses, <strong>not</strong> a remote URL to connect to</td>
 </tr>
 <tr>
-<td><code>[::1]:8080</code></td>
+<th scope="row"><code>[::1]:8080</code></th>
 <td>IPv6 loopback</td>
 </tr>
 <tr>
-<td><code>[::]:8080</code></td>
+<th scope="row"><code>[::]:8080</code></th>
 <td>Wildcard IPv6; IPv4-mapped acceptance depends on <code>IPV6_V6ONLY</code> and settings</td>
 </tr>
 </tbody>
 </table></div>
 <p>Binding to wildcard <strong>does not guarantee remote reachability</strong>: the host might have no route, a firewall could drop packets, NAT port forwarding may be absent, or the application could be unhealthy. Conversely, a reverse proxy can expose a service that itself listens only on loopback.</p>
 <h3 id="82-inspect-with-ss">8.2 Inspect with <code>ss</code></h3>
-<pre><code class="language-bash">ss -lnt                 # listening TCP, numeric addresses/ports
+<div class="obj-code" data-object="code" data-source="code-11"><p class="obj-label">8.2 Inspect with ss — example 11</p><pre aria-label="8.2 Inspect with ss — example 11" tabindex="0"><code class="language-bash">ss -lnt                 # listening TCP, numeric addresses/ports
 ss -lnu                 # UDP sockets bound locally (no TCP-style LISTEN state)
 ss -tan                 # all TCP connection states
 ss -lntp                # process info where visible/permitted
 ss -ant 'sport = :8080' # TCP sockets using local source port 8080
-</code></pre>
+</code></pre></div>
 <p>Useful flags: <code>-l</code> listening, <code>-t</code> TCP, <code>-u</code> UDP, <code>-n</code> numeric, <code>-a</code> all, <code>-p</code> process, <code>-s</code> summary. On Linux <code>ss</code> generally supersedes <code>netstat</code> for socket inspection. Permissions can hide process identity.</p>
 <h3 id="83-unix-domain-sockets">8.3 Unix-domain sockets</h3>
 <p>Not all sockets use an IP and a port. <strong>Unix-domain sockets</strong> communicate between processes on the same host/namespace through a filesystem pathname or Linux abstract name. Examples include database or container-runtime control sockets.</p>
-<pre><code class="language-bash">ss -xl                       # listening Unix-domain stream sockets
+<div class="obj-code" data-object="code" data-source="code-12"><p class="obj-label">8.3 Unix-domain sockets — example 12</p><pre aria-label="8.3 Unix-domain sockets — example 12" tabindex="0"><code class="language-bash">ss -xl                       # listening Unix-domain stream sockets
 ls -l /var/run 2&gt;/dev/null   # many systems link /var/run to /run
-</code></pre>
+</code></pre></div>
 <p>Unix sockets can have filesystem permissions and often avoid an IP networking round trip. They are not reachable through a TCP port unless another service intentionally bridges them.</p>
-<hr />
-</section><section class="chapter" aria-labelledby="9-firewalls-nat-and-network-namespaces"><div class="chapter-number">SECTION 10</div><h2 id="9-firewalls-nat-and-network-namespaces">Firewalls, NAT, and network namespaces</h2><h3 id="91-firewall-filtering-versus-packet-routing">9.1 Firewall filtering versus packet routing</h3>
+<hr/>
+</section><section aria-labelledby="9-firewalls-nat-and-network-namespaces" class="chapter"><h2 id="9-firewalls-nat-and-network-namespaces">Firewalls, NAT, and network namespaces</h2><h3 id="91-firewall-filtering-versus-packet-routing">9.1 Firewall filtering versus packet routing</h3>
 <p>A route answers <strong>where a packet should go</strong>. A firewall answers <strong>whether it is allowed</strong>, sometimes before or after forwarding. Linux uses the kernel <strong>netfilter</strong> framework, commonly configured with <strong>nftables</strong>, and on some systems iptables-compatible front ends or tools such as UFW/firewalld.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-1010-caption">
-<strong class="diagram-title">Routing, firewall filtering, and NAT are different</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-1010-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 431" width="680" height="431" role="img" aria-labelledby="v-diagram-1010-title v-diagram-1010-desc">
+<figure aria-labelledby="diagram-1010-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-10">
+<strong class="diagram-title obj-label">Routing, firewall filtering, and NAT are different</strong>
+<div aria-labelledby="diagram-1010-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-1010-title v-diagram-1010-desc" class="vector-diagram obj-svg" height="431" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 431" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-1010-title">Routing, firewall filtering, and NAT are different</title><desc id="v-diagram-1010-desc">Routing, firewall filtering, and NAT are different 1. Private client 192.168.10.20:51842 2. Gateway + firewall Allow / drop / reject rules. SNAT example: source becomes 198.51.100.10:62001. 3. Remote server 203.0.113.20:443. Destination may remain unchanged by source NAT. A path may be routable but blocked. Route = where? Firewall = permitted? NAT = which address / port is rewritten? Routing, firewall decisions, and source NAT</desc>
-<defs><marker id="v-diagram-1010-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="20" y="30" width="190" height="120" rx="12" class="v-panel"/><text x="34" y="58" class="v-label" text-anchor="start">Private client</text><text x="34" y="82" class="v-small" text-anchor="start">192.168.10.20:51842</text><path d="M212 90H245" class="v-wire " marker-end="url(#v-diagram-1010-arrow)"/><rect x="249" y="30" width="190" height="120" rx="12" class="v-focus"/><text x="263" y="58" class="v-small v-label" text-anchor="start">Gateway + firewall</text><text x="263" y="82" class="v-small" text-anchor="start">Allow / drop / reject.</text><path d="M441 90H474" class="v-wire " marker-end="url(#v-diagram-1010-arrow)"/><rect x="478" y="30" width="182" height="120" rx="12" class="v-core"/><text x="492" y="58" class="v-label" text-anchor="start">Remote server</text><text x="492" y="82" class="v-small" text-anchor="start">203.0.113.20:443</text><path d="M344 152V231" class="v-wire " marker-end="url(#v-diagram-1010-arrow)"/><rect x="150" y="235" width="390" height="105" rx="12" class="v-panel"/><text x="164" y="263" class="v-label" text-anchor="start">SNAT example</text><text x="164" y="287" class="v-small" text-anchor="start">Source becomes 198.51.100.10:62001.</text><text x="164" y="308" class="v-small" text-anchor="start">Destination may stay 203.0.113.20:443.</text><text x="20" y="402" class="v-mono" text-anchor="start">Route = where?   Firewall = permitted?   NAT = rewritten?</text>
+<defs><marker id="v-diagram-1010-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-panel" height="120" rx="12" width="190" x="20" y="30"></rect><text class="v-label" text-anchor="start" x="34" y="58">Private client</text><text class="v-small" text-anchor="start" x="34" y="82">192.168.10.20:51842</text><path class="v-wire edge" d="M212 90H245" marker-end="url(#v-diagram-1010-arrow)"></path><rect class="v-focus" height="120" rx="12" width="190" x="249" y="30"></rect><text class="v-small v-label" text-anchor="start" x="263" y="58">Gateway + firewall</text><text class="v-small" text-anchor="start" x="263" y="82">Allow / drop / reject.</text><path class="v-wire edge" d="M441 90H474" marker-end="url(#v-diagram-1010-arrow)"></path><rect class="v-core" height="120" rx="12" width="182" x="478" y="30"></rect><text class="v-label" text-anchor="start" x="492" y="58">Remote server</text><text class="v-small" text-anchor="start" x="492" y="82">203.0.113.20:443</text><path class="v-wire edge" d="M344 152V231" marker-end="url(#v-diagram-1010-arrow)"></path><rect class="v-panel" height="105" rx="12" width="390" x="150" y="235"></rect><text class="v-label" text-anchor="start" x="164" y="263">SNAT example</text><text class="v-small" text-anchor="start" x="164" y="287">Source becomes 198.51.100.10:62001.</text><text class="v-small" text-anchor="start" x="164" y="308">Destination may stay 203.0.113.20:443.</text><text class="v-mono" text-anchor="start" x="20" y="402">Route = where?   Firewall = permitted?   NAT = rewritten?</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">A path may be routable but blocked. Route = where? Firewall = permitted? NAT = which address / port is rewritten?</p>
 <figcaption id="diagram-1010-caption">Routing, firewall decisions, and source NAT</figcaption></figure>
 <p>Rules can match addresses, protocols, interfaces, ports, connection state, and other metadata. A <strong>stateful firewall</strong> may permit return traffic to an established connection without explicitly opening a broad inbound port. Filtering policy is not inferred solely from whether a socket is listening.</p>
 <p>Read-only inspection <em>when installed and permitted</em>:</p>
-<pre><code class="language-bash">sudo nft list ruleset         # optional: requires privileges on most systems
+<div class="obj-code" data-object="code" data-source="code-13"><p class="obj-label">9.1 Firewall filtering versus packet routing — example 13</p><pre aria-label="9.1 Firewall filtering versus packet routing — example 13" tabindex="0"><code class="language-bash">sudo nft list ruleset         # optional: requires privileges on most systems
 sudo ufw status verbose      # optional, Ubuntu when UFW is installed
-</code></pre>
+</code></pre></div>
 <p><strong>Do not flush firewall rules or disable filtering to “test” connectivity</strong>, especially over SSH. A blocked TCP connection can <strong>time out</strong> (silent packet drop) or be <strong>refused/rejected</strong> depending on filtering and target behavior.</p>
 <h3 id="92-snat-dnat-and-port-forwarding">9.2 SNAT, DNAT, and port forwarding</h3>
 <ul>
@@ -619,123 +637,123 @@ sudo ufw status verbose      # optional, Ubuntu when UFW is installed
 <p>NAT changes addressing; it is <strong>not encryption</strong>, and it should not be confused with an authorization/security policy.</p>
 <h3 id="93-containers-are-connected-by-networking-not-magic">9.3 Containers are connected by networking, not magic</h3>
 <p>Linux <strong>network namespaces</strong> isolate interfaces, IP stacks, routes, firewall-related state, and socket/port namespaces. Containers often have their own network namespace; <code>127.0.0.1</code> inside the container refers to <strong>the container's own loopback</strong>.</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-1011-caption">
-<strong class="diagram-title">Containers have separate network namespaces</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-1011-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 516" width="680" height="516" role="img" aria-labelledby="v-diagram-1011-title v-diagram-1011-desc">
+<figure aria-labelledby="diagram-1011-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-11">
+<strong class="diagram-title obj-label">Containers have separate network namespaces</strong>
+<div aria-labelledby="diagram-1011-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-1011-title v-diagram-1011-desc" class="vector-diagram obj-svg" height="516" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 516" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-1011-title">Containers have separate network namespaces</title><desc id="v-diagram-1011-desc">Containers have separate network namespaces 1. Container network namespace lo = 127.0.0.1 (container) eth0 = private container IP Separate sockets and routes. 2. veth pair Virtual cable. 3. Host network namespace Different host loopback. veth peer, bridge and host NIC. Routing / NAT / published ports. Shared Linux kernel Namespaces isolate networking state, not the kernel itself. Loopback, routes and listeners belong to a namespace. Inside a container, localhost points to that container namespace, not automatically to the host. Network namespaces, veth pairs, bridge and container port mapping</desc>
-<defs><marker id="v-diagram-1011-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<rect x="20" y="20" width="290" height="315" rx="12" class="v-panel"/><text x="40" y="55" class="v-tag" text-anchor="start">CONTAINER NAMESPACE</text><rect x="40" y="85" width="250" height="95" rx="12" class="v-panel"/><text x="54" y="113" class="v-label" text-anchor="start">lo: 127.0.0.1</text><text x="54" y="137" class="v-small" text-anchor="start">Container’s own loopback.</text><rect x="40" y="210" width="250" height="95" rx="12" class="v-panel"/><text x="54" y="238" class="v-label" text-anchor="start">eth0: private IP</text><text x="54" y="262" class="v-small" text-anchor="start">Separate sockets / routes.</text><rect x="370" y="20" width="290" height="315" rx="12" class="v-core"/><text x="390" y="55" class="v-tag" text-anchor="start">HOST NAMESPACE</text><rect x="390" y="85" width="250" height="95" rx="12" class="v-panel"/><text x="404" y="113" class="v-label" text-anchor="start">Host loopback</text><text x="404" y="137" class="v-small" text-anchor="start">Different from container.</text><rect x="390" y="210" width="250" height="95" rx="12" class="v-panel"/><text x="404" y="238" class="v-label" text-anchor="start">veth peer / bridge / NIC</text><text x="404" y="262" class="v-small" text-anchor="start">Routing / NAT / published ports.</text><path d="M292 258H386" class="v-wire " marker-end="url(#v-diagram-1011-arrow)"/><text x="340" y="200" class="v-mono" text-anchor="middle">veth</text><text x="340" y="224" class="v-mono" text-anchor="middle">pair</text><path d="M165 337V370H515V337" class="v-bracket"/><rect x="150" y="400" width="380" height="90" rx="12" class="v-focus"/><text x="164" y="428" class="v-label" text-anchor="start">Shared Linux kernel</text><text x="164" y="452" class="v-small" text-anchor="start">Namespaces isolate networking state.</text>
+<defs><marker id="v-diagram-1011-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<rect class="v-panel" height="315" rx="12" width="290" x="20" y="20"></rect><text class="v-tag" text-anchor="start" x="40" y="55">CONTAINER NAMESPACE</text><rect class="v-panel" height="95" rx="12" width="250" x="40" y="85"></rect><text class="v-label" text-anchor="start" x="54" y="113">lo: 127.0.0.1</text><text class="v-small" text-anchor="start" x="54" y="137">Container’s own loopback.</text><rect class="v-panel" height="95" rx="12" width="250" x="40" y="210"></rect><text class="v-label" text-anchor="start" x="54" y="238">eth0: private IP</text><text class="v-small" text-anchor="start" x="54" y="262">Separate sockets / routes.</text><rect class="v-core" height="315" rx="12" width="290" x="370" y="20"></rect><text class="v-tag" text-anchor="start" x="390" y="55">HOST NAMESPACE</text><rect class="v-panel" height="95" rx="12" width="250" x="390" y="85"></rect><text class="v-label" text-anchor="start" x="404" y="113">Host loopback</text><text class="v-small" text-anchor="start" x="404" y="137">Different from container.</text><rect class="v-panel" height="95" rx="12" width="250" x="390" y="210"></rect><text class="v-label" text-anchor="start" x="404" y="238">veth peer / bridge / NIC</text><text class="v-small" text-anchor="start" x="404" y="262">Routing / NAT / published ports.</text><path class="v-wire edge" d="M292 258H386" marker-end="url(#v-diagram-1011-arrow)"></path><text class="v-mono" text-anchor="middle" x="340" y="200">veth</text><text class="v-mono" text-anchor="middle" x="340" y="224">pair</text><path class="v-bracket" d="M165 337V370H515V337"></path><rect class="v-focus" height="90" rx="12" width="380" x="150" y="400"></rect><text class="v-label" text-anchor="start" x="164" y="428">Shared Linux kernel</text><text class="v-small" text-anchor="start" x="164" y="452">Namespaces isolate networking state.</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">Loopback, routes and listeners belong to a namespace. Inside a container, localhost points to that container namespace, not automatically to the host.</p>
 <figcaption id="diagram-1011-caption">Network namespaces, veth pairs, bridge and container port mapping</figcaption></figure>
 <p>Typical bridge-based container setup:</p>
-<pre><code class="language-text">[container netns: eth0] &lt;-- veth pair --&gt; [host-side veth] -- [Linux bridge] -- host NIC
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-14"><p class="obj-label">9.3 Containers are connected by networking, not magic — example 14</p><pre aria-label="9.3 Containers are connected by networking, not magic — example 14" tabindex="0"><code class="language-text">[container netns: eth0] &lt;-- veth pair --&gt; [host-side veth] -- [Linux bridge] -- host NIC
+</code></pre></div>
 <p>The host may route/NAT packets to external networks; published ports can expose a container's service via host-side forwarding. A service bound only to container <code>127.0.0.1</code> is generally <strong>not reachable through ordinary bridge port publication</strong> because packets arrive at the container's non-loopback interface. Pod, host-network, and Kubernetes CNI models can differ.</p>
 <p>The <strong>network namespace</strong> is a key debugging boundary. Seeing <code>ss -lnt</code> in the host does not necessarily show a socket listening inside another network namespace. Likewise, <code>localhost</code> is context-specific.</p>
-<hr />
-</section><section class="chapter" aria-labelledby="10-practical-troubleshooting"><div class="chapter-number">SECTION 11</div><h2 id="10-practical-troubleshooting">Practical troubleshooting</h2><p>A useful diagnosis follows the path from a symptom to the <em>first failing layer</em>. Avoid treating every error as “the network is down.”</p>
-<figure class="lesson-diagram vector-figure" aria-labelledby="diagram-1012-caption">
-<strong class="diagram-title">Diagnose connectivity by finding the first failing layer</strong>
-<div class="vector-scroll" role="region" aria-labelledby="diagram-1012-caption" tabindex="0">
-<svg class="vector-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 715" width="680" height="715" role="img" aria-labelledby="v-diagram-1012-title v-diagram-1012-desc">
+<hr/>
+</section><section aria-labelledby="10-practical-troubleshooting" class="chapter"><h2 id="10-practical-troubleshooting">Practical troubleshooting</h2><p>A useful diagnosis follows the path from a symptom to the <em>first failing layer</em>. Avoid treating every error as “the network is down.”</p>
+<figure aria-labelledby="diagram-1012-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-12">
+<strong class="diagram-title obj-label">Diagnose connectivity by finding the first failing layer</strong>
+<div aria-labelledby="diagram-1012-caption" class="vector-scroll obj-scroll" role="region" tabindex="0">
+<svg aria-labelledby="v-diagram-1012-title v-diagram-1012-desc" class="vector-diagram obj-svg" height="715" role="img" style="--obj-svg-min:600px" viewbox="0 0 680 715" width="680" xmlns="http://www.w3.org/2000/svg">
 <title id="v-diagram-1012-title">Diagnose connectivity by finding the first failing layer</title><desc id="v-diagram-1012-desc">Diagnose connectivity by finding the first failing layer Layer Inspect Possible failure 1. Link / address ip -br link; ip -br addr DOWN, no IP, carrier errors 2. Route / next hop ip route get TARGET; ip neigh Wrong route, failed gateway 3. Name lookup getent ahosts HOST; resolvectl DNS / NSS problem 4. Transport / listener ss -lnt; curl -v; nc -vz Refused versus timed out 5. TLS / application curl -v https://HOST Certificate or HTTP error Each tool answers a different question. Avoid changing the system before locating the fault. A successful lower-layer check does not prove the next layer works. A layered network troubleshooting decision flow</desc>
-<defs><marker id="v-diagram-1012-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"/></marker></defs>
-<circle cx="49" cy="68" r="22" class="v-core"/><text x="49" y="74" class="v-label" text-anchor="middle">1</text><rect x="100" y="20" width="560" height="108" rx="12" class="v-panel"/><text x="114" y="48" class="v-label" text-anchor="start">Link / address</text><text x="114" y="72" class="v-small" text-anchor="start">ip -br link; ip -br addr</text><text x="114" y="93" class="v-small" text-anchor="start">DOWN / no IP / carrier errors</text><path d="M49 92V182" class="v-wire " marker-end="url(#v-diagram-1012-arrow)"/><circle cx="49" cy="208" r="22" class="v-core"/><text x="49" y="214" class="v-label" text-anchor="middle">2</text><rect x="100" y="160" width="560" height="108" rx="12" class="v-panel"/><text x="114" y="188" class="v-label" text-anchor="start">Route / next hop</text><text x="114" y="212" class="v-small" text-anchor="start">ip route get TARGET; ip neigh</text><text x="114" y="233" class="v-small" text-anchor="start">Wrong route / failed gateway</text><path d="M49 232V322" class="v-wire " marker-end="url(#v-diagram-1012-arrow)"/><circle cx="49" cy="348" r="22" class="v-core"/><text x="49" y="354" class="v-label" text-anchor="middle">3</text><rect x="100" y="300" width="560" height="108" rx="12" class="v-panel"/><text x="114" y="328" class="v-label" text-anchor="start">Name lookup</text><text x="114" y="352" class="v-small" text-anchor="start">getent ahosts HOST; resolvectl</text><text x="114" y="373" class="v-small" text-anchor="start">DNS / NSS problem</text><path d="M49 372V462" class="v-wire " marker-end="url(#v-diagram-1012-arrow)"/><circle cx="49" cy="488" r="22" class="v-core"/><text x="49" y="494" class="v-label" text-anchor="middle">4</text><rect x="100" y="440" width="560" height="108" rx="12" class="v-panel"/><text x="114" y="468" class="v-label" text-anchor="start">Transport / listener</text><text x="114" y="492" class="v-small" text-anchor="start">ss -lnt; curl -v; nc -vz</text><text x="114" y="513" class="v-small" text-anchor="start">Refused versus timed out</text><path d="M49 512V602" class="v-wire " marker-end="url(#v-diagram-1012-arrow)"/><circle cx="49" cy="628" r="22" class="v-core"/><text x="49" y="634" class="v-label" text-anchor="middle">5</text><rect x="100" y="580" width="560" height="108" rx="12" class="v-core"/><text x="114" y="608" class="v-label" text-anchor="start">TLS / application</text><text x="114" y="632" class="v-small" text-anchor="start">curl -v https://HOST</text><text x="114" y="653" class="v-small" text-anchor="start">Certificate / HTTP error</text>
+<defs><marker id="v-diagram-1012-arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0 10 5 0 10Z" fill="var(--muted)"></path></marker></defs>
+<circle class="v-core" cx="49" cy="68" r="22"></circle><text class="v-label" text-anchor="middle" x="49" y="74">1</text><rect class="v-panel" height="108" rx="12" width="560" x="100" y="20"></rect><text class="v-label" text-anchor="start" x="114" y="48">Link / address</text><text class="v-small" text-anchor="start" x="114" y="72">ip -br link; ip -br addr</text><text class="v-small" text-anchor="start" x="114" y="93">DOWN / no IP / carrier errors</text><path class="v-wire edge" d="M49 92V182" marker-end="url(#v-diagram-1012-arrow)"></path><circle class="v-core" cx="49" cy="208" r="22"></circle><text class="v-label" text-anchor="middle" x="49" y="214">2</text><rect class="v-panel" height="108" rx="12" width="560" x="100" y="160"></rect><text class="v-label" text-anchor="start" x="114" y="188">Route / next hop</text><text class="v-small" text-anchor="start" x="114" y="212">ip route get TARGET; ip neigh</text><text class="v-small" text-anchor="start" x="114" y="233">Wrong route / failed gateway</text><path class="v-wire edge" d="M49 232V322" marker-end="url(#v-diagram-1012-arrow)"></path><circle class="v-core" cx="49" cy="348" r="22"></circle><text class="v-label" text-anchor="middle" x="49" y="354">3</text><rect class="v-panel" height="108" rx="12" width="560" x="100" y="300"></rect><text class="v-label" text-anchor="start" x="114" y="328">Name lookup</text><text class="v-small" text-anchor="start" x="114" y="352">getent ahosts HOST; resolvectl</text><text class="v-small" text-anchor="start" x="114" y="373">DNS / NSS problem</text><path class="v-wire edge" d="M49 372V462" marker-end="url(#v-diagram-1012-arrow)"></path><circle class="v-core" cx="49" cy="488" r="22"></circle><text class="v-label" text-anchor="middle" x="49" y="494">4</text><rect class="v-panel" height="108" rx="12" width="560" x="100" y="440"></rect><text class="v-label" text-anchor="start" x="114" y="468">Transport / listener</text><text class="v-small" text-anchor="start" x="114" y="492">ss -lnt; curl -v; nc -vz</text><text class="v-small" text-anchor="start" x="114" y="513">Refused versus timed out</text><path class="v-wire edge" d="M49 512V602" marker-end="url(#v-diagram-1012-arrow)"></path><circle class="v-core" cx="49" cy="628" r="22"></circle><text class="v-label" text-anchor="middle" x="49" y="634">5</text><rect class="v-core" height="108" rx="12" width="560" x="100" y="580"></rect><text class="v-label" text-anchor="start" x="114" y="608">TLS / application</text><text class="v-small" text-anchor="start" x="114" y="632">curl -v https://HOST</text><text class="v-small" text-anchor="start" x="114" y="653">Certificate / HTTP error</text>
 </svg></div>
 <p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
 <p class="diagram-note">Each tool answers a different question. Avoid changing the system before locating the fault. A successful lower-layer check does not prove the next layer works.</p>
 <figcaption id="diagram-1012-caption">A layered network troubleshooting decision flow</figcaption></figure>
 <h3 id="101-a-repeatable-investigation">10.1 A repeatable investigation</h3>
 <p><strong>Step A — Clarify the target.</strong> What exact hostname/IP, transport (<code>tcp</code>/<code>udp</code>), port, protocol (HTTP/SSH/DB), and network namespace are involved? Is it a local or remote client?</p>
-<p><strong>Step B — Interface and addresses.</strong></p>
-<pre><code class="language-bash">ip -brief link
+
+<div class="obj-code" data-object="code" data-source="code-15"><p class="obj-label"><strong>Step B — Interface and addresses.</strong></p><pre aria-label="Step B — Interface and addresses." tabindex="0"><code class="language-bash">ip -brief link
 ip -brief address
 ip -s link show
-</code></pre>
+</code></pre></div>
 <p>Check correct interface, administrative/carrier state, assigned address, and increasing errors/drops. Counters alone do not prove the root cause.</p>
-<p><strong>Step C — Routing and neighbor.</strong></p>
-<pre><code class="language-bash">ip route get 1.1.1.1
+
+<div class="obj-code" data-object="code" data-source="code-16"><p class="obj-label"><strong>Step C — Routing and neighbor.</strong></p><pre aria-label="Step C — Routing and neighbor." tabindex="0"><code class="language-bash">ip route get 1.1.1.1
 ip route
 ip neigh show
-</code></pre>
+</code></pre></div>
 <p>For a specific failing destination, replace <code>1.1.1.1</code> with its IP. Check that traffic uses the intended source address/interface/gateway. If the next hop is local, review ARP/ND results.</p>
-<p><strong>Step D — Resolve the name.</strong></p>
-<pre><code class="language-bash">getent ahosts example.com
+
+<div class="obj-code" data-object="code" data-source="code-17"><p class="obj-label"><strong>Step D — Resolve the name.</strong></p><pre aria-label="Step D — Resolve the name." tabindex="0"><code class="language-bash">getent ahosts example.com
 # optional: dig +short example.com A
-</code></pre>
+</code></pre></div>
 <p>If the hostname fails but numeric IP works, focus on resolver policy, DNS server reachability, incorrect search domains, or a stale cached result.</p>
-<p><strong>Step E — Test transport/application.</strong></p>
-<pre><code class="language-bash">curl -v --connect-timeout 5 --max-time 15 https://example.com/
+
+<div class="obj-code" data-object="code" data-source="code-18"><p class="obj-label"><strong>Step E — Test transport/application.</strong></p><pre aria-label="Step E — Test transport/application." tabindex="0"><code class="language-bash">curl -v --connect-timeout 5 --max-time 15 https://example.com/
 # optional: nc -vz -w 3 example.com 443
-</code></pre>
+</code></pre></div>
 <p><code>curl -v</code> helps separate name lookup, TCP connect, TLS handshake/certificate validation, and HTTP response. A proxy may change the actual network path; inspect proxy environment/configuration if behavior is surprising.</p>
-<p><strong>Step F — Inspect the listening server.</strong></p>
-<pre><code class="language-bash">ss -lntp
+
+<div class="obj-code" data-object="code" data-source="code-19"><p class="obj-label"><strong>Step F — Inspect the listening server.</strong></p><pre aria-label="Step F — Inspect the listening server." tabindex="0"><code class="language-bash">ss -lntp
 # if systemd service is known:
 systemctl status YOUR-SERVICE.service --no-pager
 journalctl -u YOUR-SERVICE.service -n 50 --no-pager
-</code></pre>
+</code></pre></div>
 <p>The service might listen only on <code>127.0.0.1</code>; it may not be running, may have failed startup, or may depend on a local reverse proxy. Check firewalls and NAT when the socket exists but remote access fails.</p>
 <h3 id="102-interpret-actual-error-classes">10.2 Interpret actual error classes</h3>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<div aria-label="Practical troubleshooting — Symptom / Likely layer(s) to inspect first / Interpretation / next step" class="table-scroll obj-table" data-object="comparison" data-source="table-8" role="region" tabindex="0"><table><caption>Practical troubleshooting — Symptom / Likely layer(s) to inspect first / Interpretation / next step</caption>
 <thead>
 <tr>
-<th>Symptom</th>
-<th>Likely layer(s) to inspect first</th>
-<th>Interpretation / next step</th>
+<th scope="col">Symptom</th>
+<th scope="col">Likely layer(s) to inspect first</th>
+<th scope="col">Interpretation / next step</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>Could not resolve host</code></td>
+<th scope="row"><code>Could not resolve host</code></th>
 <td>Resolver / DNS / NSS</td>
 <td>Query <code>getent</code>, resolver policy, active DNS servers</td>
 </tr>
 <tr>
-<td><code>Network is unreachable</code></td>
+<th scope="row"><code>Network is unreachable</code></th>
 <td>Routing / local config</td>
 <td>No usable route (or policy); inspect <code>ip route get</code></td>
 </tr>
 <tr>
-<td><code>No route to host</code></td>
+<th scope="row"><code>No route to host</code></th>
 <td>Routing, neighbor, ICMP error, sometimes filtering</td>
 <td>Not necessarily “missing route”; inspect next-hop reachability</td>
 </tr>
 <tr>
-<td><code>Connection refused</code></td>
+<th scope="row"><code>Connection refused</code></th>
 <td>Destination socket or active rejection</td>
 <td>Host was reachable enough to receive a TCP RST or equivalent rejection; verify listener/bind</td>
 </tr>
 <tr>
-<td>Connection timeout</td>
+<th scope="row">Connection timeout</th>
 <td>Packet loss/filtering/path/remote</td>
 <td>Silence can be caused by firewall drop, blackhole route, unreachable host</td>
 </tr>
 <tr>
-<td>TLS certificate error</td>
+<th scope="row">TLS certificate error</th>
 <td>TLS / PKI / hostname / clock</td>
 <td>Do not bypass validation; inspect requested name, trust, system time</td>
 </tr>
 <tr>
-<td>HTTP <code>404</code> / <code>500</code></td>
+<th scope="row">HTTP <code>404</code> / <code>500</code></th>
 <td>Application</td>
 <td>An HTTP responder answered: troubleshoot URL/app, not only network</td>
 </tr>
 <tr>
-<td>Works with IP, not name</td>
+<th scope="row">Works with IP, not name</th>
 <td>Resolution / virtual-host TLS</td>
 <td>Different issue depending on whether hostname was needed for HTTP Host/SNI</td>
 </tr>
 <tr>
-<td>Works on server, not remotely</td>
+<th scope="row">Works on server, not remotely</th>
 <td>Bind address, firewall, routing, NAT</td>
 <td>Check <code>ss</code>, listening address, ingress policy, forwarding</td>
 </tr>
 <tr>
-<td>Small requests work, large ones stall</td>
+<th scope="row">Small requests work, large ones stall</th>
 <td>MTU / PMTU / filtering / middleboxes</td>
 <td>Check tunnel MTUs and ICMP “too big” handling</td>
 </tr>
@@ -764,36 +782,36 @@ journalctl -u YOUR-SERVICE.service -n 50 --no-pager
 <p>Routing and transport succeeded. Focus on trusted issuer, certificate lifetime, hostname/SNI, interception proxies, and machine clock. <code>curl -k</code> suppresses verification and is <strong>not</strong> a production fix.</p>
 <h3 id="104-packet-capture-when-higher-level-inspection-is-insufficient">10.4 Packet capture: when higher-level inspection is insufficient</h3>
 <p><code>tcpdump</code> can show <strong>packet-level facts</strong> such as SYN retransmissions, DNS packets, ICMP errors, and TCP resets (often requires elevated capture privileges).</p>
-<pre><code class="language-bash"># OPTIONAL — only where packet capture is permitted:
+<div class="obj-code" data-object="code" data-source="code-20"><p class="obj-label">10.4 Packet capture: when higher-level inspection is insufficient — example 20</p><pre aria-label="10.4 Packet capture: when higher-level inspection is insufficient — example 20" tabindex="0"><code class="language-bash"># OPTIONAL — only where packet capture is permitted:
 sudo tcpdump -ni any 'tcp port 443' -c 20
 sudo tcpdump -ni any 'udp port 53 or tcp port 53' -c 20
-</code></pre>
+</code></pre></div>
 <p>Packet captures can contain private addresses, domain names, cookies, and other sensitive data. Capture narrowly, store securely, and do not publish raw captures without reviewing them. In HTTPS, encrypted application bodies are not readable simply because packets were captured.</p>
-<hr />
-</section><section class="chapter" aria-labelledby="11-hands-on-labs"><div class="chapter-number">SECTION 12</div><h2 id="11-hands-on-labs">Hands-on labs</h2><p><strong>Practice rules:</strong> use your normal user account; don't change routes, interfaces, firewall settings, or system DNS. All outputs shown in the lesson are illustrative. If a command is missing, identify which tool/package provides it rather than installing software during a read-only exercise. On a container, some interfaces/privileges/services are absent by design.</p>
+<hr/>
+</section><section aria-labelledby="11-hands-on-labs" class="chapter"><h2 id="11-hands-on-labs">Hands-on labs</h2><p><strong>Practice rules:</strong> use your normal user account; don't change routes, interfaces, firewall settings, or system DNS. All outputs shown in the lesson are illustrative. If a command is missing, identify which tool/package provides it rather than installing software during a read-only exercise. On a container, some interfaces/privileges/services are absent by design.</p>
 <h3 id="lab-1--inventory-your-machine-and-interface-states">Lab 1 — Inventory your machine and interface states</h3>
-<pre><code class="language-bash">uname -s
+<div class="obj-code" data-object="code" data-source="code-21"><p class="obj-label">Lab 1 — Inventory your machine and interface states — example 21</p><pre aria-label="Lab 1 — Inventory your machine and interface states — example 21" tabindex="0"><code class="language-bash">uname -s
 ip -brief link
 ip -brief address
 ip -s link show
-</code></pre>
+</code></pre></div>
 <p><strong>Record:</strong> interface names, which is loopback, non-loopback address/prefix, link operational state, RX/TX errors or drops. <strong>Explain:</strong> why <code>UP</code> and “internet works” are separate claims.</p>
 <h3 id="lab-2--discover-the-kernels-network-view">Lab 2 — Discover the kernel's network view</h3>
-<pre><code class="language-bash">ls /sys/class/net
+<div class="obj-code" data-object="code" data-source="code-22"><p class="obj-label">Lab 2 — Discover the kernel's network view — example 22</p><pre aria-label="Lab 2 — Discover the kernel's network view — example 22" tabindex="0"><code class="language-bash">ls /sys/class/net
 cat /proc/net/dev
-</code></pre>
+</code></pre></div>
 <p><strong>Record:</strong> interfaces listed, receive/transmit counters. <strong>Explain:</strong> why <code>/proc/net/dev</code> is a kernel interface and not a traditional file stored on a disk.</p>
 <h3 id="lab-3--decode-real-routes">Lab 3 — Decode real routes</h3>
-<pre><code class="language-bash">ip -4 route
+<div class="obj-code" data-object="code" data-source="code-23"><p class="obj-label">Lab 3 — Decode real routes — example 23</p><pre aria-label="Lab 3 — Decode real routes — example 23" tabindex="0"><code class="language-bash">ip -4 route
 ip -6 route
 ip rule show
 ip route get 1.1.1.1
-</code></pre>
+</code></pre></div>
 <p><strong>Record:</strong> default route if any, gateway, outgoing interface, selected source. <strong>Explain:</strong> difference between route <em>selection</em> and actual reachability. IPv6 output may be empty; no external access is required for a route lookup.</p>
 <h3 id="lab-4--predict-longest-prefix-matches">Lab 4 — Predict longest-prefix matches</h3>
 <p>Use the <em>example</em> route table from §5 (do not install it). Predict routes to <code>192.168.10.55</code>, <code>10.20.5.8</code>, and <code>8.8.8.8</code>; identify the destination whose next hop is not a gateway.</p>
 <h3 id="lab-5--verify-subnet-calculations">Lab 5 — Verify subnet calculations</h3>
-<pre><code class="language-bash">python3 - &lt;&lt;'PY'
+<div class="obj-code" data-object="code" data-source="code-24"><p class="obj-label">Lab 5 — Verify subnet calculations — example 24</p><pre aria-label="Lab 5 — Verify subnet calculations — example 24" tabindex="0"><code class="language-bash">python3 - &lt;&lt;'PY'
 import ipaddress
 for candidate in ['192.168.10.77/26', '10.20.30.40/24', '172.16.9.200/27']:
     iface = ipaddress.ip_interface(candidate)
@@ -801,20 +819,20 @@ for candidate in ['192.168.10.77/26', '10.20.30.40/24', '172.16.9.200/27']:
     print(candidate, '-&gt; network=', n, 'mask=', n.netmask,
           'broadcast=', n.broadcast_address, 'count=', n.num_addresses)
 PY
-</code></pre>
+</code></pre></div>
 <p><strong>Predict</strong> the network address of each prefix before executing. What is <em>not</em> determined by the prefix (e.g., default gateway)? <code>ipaddress</code> computes values but does not configure the interface.</p>
 <h3 id="lab-6--inspect-arpnd">Lab 6 — Inspect ARP/ND</h3>
-<pre><code class="language-bash">ip neigh show
+<div class="obj-code" data-object="code" data-source="code-25"><p class="obj-label">Lab 6 — Inspect ARP/ND — example 25</p><pre aria-label="Lab 6 — Inspect ARP/ND — example 25" tabindex="0"><code class="language-bash">ip neigh show
 ip -6 neigh show
-</code></pre>
+</code></pre></div>
 <p><strong>Record:</strong> one neighbor and its state if present. If none, explain why a newly started namespace or idle interface might have an empty neighbor cache. Do not trigger packets to arbitrary LAN hosts.</p>
 <h3 id="lab-7--test-loopback-only">Lab 7 — Test loopback (only)</h3>
-<pre><code class="language-bash">ping -c 3 127.0.0.1
+<div class="obj-code" data-object="code" data-source="code-26"><p class="obj-label">Lab 7 — Test loopback (only) — example 26</p><pre aria-label="Lab 7 — Test loopback (only) — example 26" tabindex="0"><code class="language-bash">ping -c 3 127.0.0.1
 getent hosts localhost
-</code></pre>
+</code></pre></div>
 <p><strong>Explain:</strong> why these results establish neither internet connectivity nor DNS resolution for a public name. Some minimal environments disallow ICMP echo.</p>
 <h3 id="lab-8--compare-resolver-layers">Lab 8 — Compare resolver layers</h3>
-<pre><code class="language-bash">getent hosts localhost
+<div class="obj-code" data-object="code" data-source="code-27"><p class="obj-label">Lab 8 — Compare resolver layers — example 27</p><pre aria-label="Lab 8 — Compare resolver layers — example 27" tabindex="0"><code class="language-bash">getent hosts localhost
 getent ahosts example.com
 ls -l /etc/resolv.conf
 cat /etc/resolv.conf
@@ -823,60 +841,60 @@ grep '^hosts:' /etc/nsswitch.conf
 resolvectl status
 # Optional, if installed:
 dig example.com A
-</code></pre>
+</code></pre></div>
 <p><strong>Explain:</strong> why <code>getent</code> and <code>dig</code> may differ; why a local stub address in <code>resolv.conf</code> does not indicate upstream DNS servers. Public lookups can be unavailable or restricted.</p>
 <h3 id="lab-9--inspect-tcpudp-sockets">Lab 9 — Inspect TCP/UDP sockets</h3>
-<pre><code class="language-bash">ss -lnt
+<div class="obj-code" data-object="code" data-source="code-28"><p class="obj-label">Lab 9 — Inspect TCP/UDP sockets — example 28</p><pre aria-label="Lab 9 — Inspect TCP/UDP sockets — example 28" tabindex="0"><code class="language-bash">ss -lnt
 ss -lnu
 ss -tan
 ss -s
-</code></pre>
+</code></pre></div>
 <p><strong>Record:</strong> local binding addresses, ports, and one TCP state if any. <strong>Explain:</strong> why a UDP socket isn't a TCP <code>LISTEN</code> state and why binding to <code>0.0.0.0</code> is not proof of reachability.</p>
 <h3 id="lab-10--start-a-controlled-local-http-service">Lab 10 — Start a controlled local HTTP service</h3>
 <p>Requires Python 3 and an available loopback port. Use the <em>same Bash session</em> for all commands:</p>
-<pre><code class="language-bash">(
+<div class="obj-code" data-object="code" data-source="code-29"><p class="obj-label">Lab 10 — Start a controlled local HTTP service — example 29</p><pre aria-label="Lab 10 — Start a controlled local HTTP service — example 29" tabindex="0"><code class="language-bash">(
   work_dir=$(mktemp -d) || exit 1
-  cd &quot;$work_dir&quot; || exit 1
+  cd "$work_dir" || exit 1
   printf 'Hello over loopback\n' &gt; index.html
   python3 -m http.server 8765 --bind 127.0.0.1 &gt; server.log 2&gt;&amp;1 &amp;
   server_pid=$!
-  trap 'kill &quot;$server_pid&quot; 2&gt;/dev/null || true' EXIT
+  trap 'kill "$server_pid" 2&gt;/dev/null || true' EXIT
   sleep 1
   ss -lnt | grep ':8765'
   curl -v --max-time 5 http://127.0.0.1:8765/
   cat server.log
-  kill &quot;$server_pid&quot; 2&gt;/dev/null || true
-  wait &quot;$server_pid&quot; 2&gt;/dev/null || true
-  printf 'Temporary workspace: %s\n' &quot;$work_dir&quot;
+  kill "$server_pid" 2&gt;/dev/null || true
+  wait "$server_pid" 2&gt;/dev/null || true
+  printf 'Temporary workspace: %s\n' "$work_dir"
 )
-</code></pre>
+</code></pre></div>
 <p>The parentheses run the lab in a <strong>subshell</strong>, so your original working directory and variables are preserved. The <code>trap</code> stops the server on normal completion or interruption. If port <code>8765</code> is already in use, choose an unused high port in both commands. <strong>Observe:</strong> your process creates a listening TCP socket; <code>curl</code> is a second process with its own connection; HTTP is served over TCP over IP loopback. <strong>Security:</strong> do not bind to <code>0.0.0.0</code> merely to experiment on a shared host. To clean up the directory afterward, remove only the specific temporary workspace printed by the lab, after checking its path.</p>
 <h3 id="lab-11--observe-an-intentional-connection-refusal">Lab 11 — Observe an intentional connection refusal</h3>
 <p>After stopping the server in Lab 10 (provided nothing else uses the port):</p>
-<pre><code class="language-bash">curl -v --connect-timeout 2 --max-time 4 http://127.0.0.1:8765/
-printf 'curl status: %s\n' &quot;$?&quot;
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-30"><p class="obj-label">Lab 11 — Observe an intentional connection refusal — example 30</p><pre aria-label="Lab 11 — Observe an intentional connection refusal — example 30" tabindex="0"><code class="language-bash">curl -v --connect-timeout 2 --max-time 4 http://127.0.0.1:8765/
+printf 'curl status: %s\n' "$?"
+</code></pre></div>
 <p><strong>Explain:</strong> why <code>Connection refused</code> differs from a DNS failure or a timeout. If a process has taken the port, the result will differ: always verify with <code>ss</code>.</p>
 <h3 id="lab-12--separate-name-lookup-tcp-tls-and-http">Lab 12 — Separate name lookup, TCP, TLS, and HTTP</h3>
 <p>Optional, requires internet egress:</p>
-<pre><code class="language-bash">getent ahosts example.com
+<div class="obj-code" data-object="code" data-source="code-31"><p class="obj-label">Lab 12 — Separate name lookup, TCP, TLS, and HTTP — example 31</p><pre aria-label="Lab 12 — Separate name lookup, TCP, TLS, and HTTP — example 31" tabindex="0"><code class="language-bash">getent ahosts example.com
 curl -v --connect-timeout 5 --max-time 15 https://example.com/
-</code></pre>
+</code></pre></div>
 <p><strong>Find in verbose output:</strong> resolved addresses, chosen IP, connect step, TLS protocol/certificate outcome, HTTP status. <strong>Explain:</strong> why an HTTP <code>404</code> is still an application response.</p>
 <h3 id="lab-13--investigate-routes-versus-http-failures">Lab 13 — Investigate routes versus HTTP failures</h3>
 <p>For an address/host you are authorized to test:</p>
-<pre><code class="language-bash">ip route get 1.1.1.1
+<div class="obj-code" data-object="code" data-source="code-32"><p class="obj-label">Lab 13 — Investigate routes versus HTTP failures — example 32</p><pre aria-label="Lab 13 — Investigate routes versus HTTP failures — example 32" tabindex="0"><code class="language-bash">ip route get 1.1.1.1
 # Optional, if installed and permitted:
 tracepath 1.1.1.1
-</code></pre>
+</code></pre></div>
 <p><strong>Explain:</strong> why <code>ip route get</code> can succeed even when the destination is unreachable, and why traceroute stars are not conclusive evidence of a failed hop.</p>
 <h3 id="lab-14--recognize-service-binding-scope-from-examples">Lab 14 — Recognize service-binding scope from examples</h3>
 <p>For each, answer <strong>“can a remote IPv4 host directly contact this listener through an interface?”</strong> (assuming no proxy/forwarding):</p>
-<pre><code class="language-text">A: 127.0.0.1:5432
+<div class="obj-code" data-object="code" data-source="code-33"><p class="obj-label">Lab 14 — Recognize service-binding scope from examples — example 33</p><pre aria-label="Lab 14 — Recognize service-binding scope from examples — example 33" tabindex="0"><code class="language-text">A: 127.0.0.1:5432
 B: 192.168.10.20:5432
 C: 0.0.0.0:5432
 D: [::1]:5432
-</code></pre>
+</code></pre></div>
 <p>Explain why even <code>B</code> and <code>C</code> do not guarantee a remote client will succeed.</p>
 <h3 id="lab-15--troubleshooting-mini-scenarios">Lab 15 — Troubleshooting mini-scenarios</h3>
 <p>Decide your <strong>first two read-only checks</strong> for each scenario:</p>
@@ -890,177 +908,177 @@ D: [::1]:5432
 </ol>
 <h3 id="lab-16--inspect-a-containers-network-namespace-if-applicable">Lab 16 — Inspect a container's network namespace (if applicable)</h3>
 <p>Inside an existing container (no new container required):</p>
-<pre><code class="language-bash">ip -brief address
+<div class="obj-code" data-object="code" data-source="code-34"><p class="obj-label">Lab 16 — Inspect a container's network namespace (if applicable) — example 34</p><pre aria-label="Lab 16 — Inspect a container's network namespace (if applicable) — example 34" tabindex="0"><code class="language-bash">ip -brief address
 ip route
 ss -lnt
 cat /proc/self/net/route
-</code></pre>
+</code></pre></div>
 <p>Compare with the <em>host</em> results if permitted. <strong>Explain:</strong> why <code>localhost</code>, socket listings, route tables, and interface names can differ despite containers sharing the Linux kernel.</p>
 <h3 id="lab-17--optional-servicelogpacket-inspection">Lab 17 — Optional service/log/packet inspection</h3>
 <p>On a system where you have permission:</p>
-<pre><code class="language-bash">systemctl status systemd-resolved --no-pager
+<div class="obj-code" data-object="code" data-source="code-35"><p class="obj-label">Lab 17 — Optional service/log/packet inspection — example 35</p><pre aria-label="Lab 17 — Optional service/log/packet inspection — example 35" tabindex="0"><code class="language-bash">systemctl status systemd-resolved --no-pager
 journalctl -u systemd-resolved -n 30 --no-pager
 # If systemd-resolved isn't present, inspect the resolver/service in use.
-</code></pre>
+</code></pre></div>
 <p>Optionally inspect packets <em>only if authorized</em> using one of the <code>tcpdump</code> examples from §10.4. <strong>Explain:</strong> which tool best tests name lookup, which tests listener presence, and which reveals actual packet exchanges.</p>
-<hr />
-</section><section class="chapter" aria-labelledby="12-command-reference"><div class="chapter-number">SECTION 13</div><h2 id="12-command-reference">Command reference</h2><p>These commands are inspection-first. Tool presence and privileges vary by Linux environment. Examples intentionally avoid persistent system modification.</p>
-<div class="table-scroll" role="region" aria-label="Reference table" tabindex="0"><table>
+<hr/>
+</section><section aria-labelledby="12-command-reference" class="chapter"><h2 id="12-command-reference">Command reference</h2><p>These commands are inspection-first. Tool presence and privileges vary by Linux environment. Examples intentionally avoid persistent system modification.</p>
+<div aria-label="Command reference — Question / Command / Interpretation / caution" class="table-scroll obj-table" data-object="comparison" data-source="table-9" role="region" tabindex="0"><table><caption>Command reference — Question / Command / Interpretation / caution</caption>
 <thead>
 <tr>
-<th>Question</th>
-<th>Command</th>
-<th>Interpretation / caution</th>
+<th scope="col">Question</th>
+<th scope="col">Command</th>
+<th scope="col">Interpretation / caution</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Which interfaces exist?</td>
+<th scope="row">Which interfaces exist?</th>
 <td><code>ip -br link</code></td>
 <td>Administrative/link states, not internet health</td>
 </tr>
 <tr>
-<td>Which IPs are assigned?</td>
+<th scope="row">Which IPs are assigned?</th>
 <td><code>ip -br addr</code></td>
 <td>Addresses + prefix lengths</td>
 </tr>
 <tr>
-<td>Link packet counters?</td>
+<th scope="row">Link packet counters?</th>
 <td><code>ip -s link</code></td>
 <td>Counters can be transient or device-dependent</td>
 </tr>
 <tr>
-<td>Detailed interface metadata?</td>
+<th scope="row">Detailed interface metadata?</th>
 <td><code>ip -d link show</code></td>
 <td>MTU, kind, flags</td>
 </tr>
 <tr>
-<td>IPv4 routes?</td>
+<th scope="row">IPv4 routes?</th>
 <td><code>ip -4 route</code></td>
 <td>Main table view; policy routes may differ</td>
 </tr>
 <tr>
-<td>IPv6 routes?</td>
+<th scope="row">IPv6 routes?</th>
 <td><code>ip -6 route</code></td>
 <td>Separate IPv6 routing information</td>
 </tr>
 <tr>
-<td>Chosen path for an IP?</td>
+<th scope="row">Chosen path for an IP?</th>
 <td><code>ip route get 1.1.1.1</code></td>
 <td>Local kernel decision, not remote ping</td>
 </tr>
 <tr>
-<td>Policy-routing rules?</td>
+<th scope="row">Policy-routing rules?</th>
 <td><code>ip rule</code></td>
 <td>Advanced multi-table routing</td>
 </tr>
 <tr>
-<td>MAC/neighbor mapping?</td>
+<th scope="row">MAC/neighbor mapping?</th>
 <td><code>ip neigh</code></td>
 <td>ARP/ND cache; STALE is often normal</td>
 </tr>
 <tr>
-<td>Loopback ICMP test?</td>
+<th scope="row">Loopback ICMP test?</th>
 <td><code>ping -c 3 127.0.0.1</code></td>
 <td>Not an internet or TCP check</td>
 </tr>
 <tr>
-<td>Trace some route hops?</td>
+<th scope="row">Trace some route hops?</th>
 <td><code>tracepath example.com</code></td>
 <td>Optional package; ICMP may be filtered</td>
 </tr>
 <tr>
-<td>System hostname lookup?</td>
+<th scope="row">System hostname lookup?</th>
 <td><code>getent ahosts example.com</code></td>
 <td>Follows system name-service policy</td>
 </tr>
 <tr>
-<td>Read host mappings?</td>
+<th scope="row">Read host mappings?</th>
 <td><code>cat /etc/hosts</code></td>
 <td>Local override entries</td>
 </tr>
 <tr>
-<td>Resolver NSS policy?</td>
+<th scope="row">Resolver NSS policy?</th>
 <td><code>grep '^hosts:' /etc/nsswitch.conf</code></td>
 <td>Order/modules for name lookups</td>
 </tr>
 <tr>
-<td>Resolver configuration?</td>
+<th scope="row">Resolver configuration?</th>
 <td><code>ls -l /etc/resolv.conf</code></td>
 <td>Could be managed symlink</td>
 </tr>
 <tr>
-<td>Resolver status?</td>
+<th scope="row">Resolver status?</th>
 <td><code>resolvectl status</code></td>
 <td>Only when systemd-resolved is used</td>
 </tr>
 <tr>
-<td>Raw DNS A record?</td>
+<th scope="row">Raw DNS A record?</th>
 <td><code>dig example.com A</code></td>
 <td>Optional; DNS query rather than full NSS</td>
 </tr>
 <tr>
-<td>Open TCP listeners?</td>
+<th scope="row">Open TCP listeners?</th>
 <td><code>ss -lnt</code></td>
 <td>Local socket binding only</td>
 </tr>
 <tr>
-<td>Open UDP sockets?</td>
+<th scope="row">Open UDP sockets?</th>
 <td><code>ss -lnu</code></td>
 <td>UDP bound socket; not TCP LISTEN</td>
 </tr>
 <tr>
-<td>All TCP states?</td>
+<th scope="row">All TCP states?</th>
 <td><code>ss -tan</code></td>
 <td>Includes ESTAB/TIME-WAIT/etc.</td>
 </tr>
 <tr>
-<td>Listener processes?</td>
+<th scope="row">Listener processes?</th>
 <td><code>ss -lntp</code></td>
 <td>PID may be hidden by permissions</td>
 </tr>
 <tr>
-<td>Unix sockets?</td>
+<th scope="row">Unix sockets?</th>
 <td><code>ss -xl</code></td>
 <td>Local IPC endpoints</td>
 </tr>
 <tr>
-<td>Test HTTP/TLS?</td>
+<th scope="row">Test HTTP/TLS?</th>
 <td><code>curl -v --max-time 15 https://example.com/</code></td>
 <td>Shows stages and errors</td>
 </tr>
 <tr>
-<td>HTTP headers only?</td>
+<th scope="row">HTTP headers only?</th>
 <td><code>curl -I https://example.com/</code></td>
 <td>HEAD request; server may handle differently</td>
 </tr>
 <tr>
-<td>Test TCP port?</td>
+<th scope="row">Test TCP port?</th>
 <td><code>nc -vz -w 3 HOST PORT</code></td>
 <td>Optional; success only proves a TCP connection</td>
 </tr>
 <tr>
-<td>Network manager status?</td>
+<th scope="row">Network manager status?</th>
 <td><code>nmcli device status</code></td>
 <td>NetworkManager-specific</td>
 </tr>
 <tr>
-<td>systemd-networkd status?</td>
+<th scope="row">systemd-networkd status?</th>
 <td><code>networkctl status</code></td>
 <td>systemd-networkd-specific</td>
 </tr>
 <tr>
-<td>Find relevant service logs?</td>
+<th scope="row">Find relevant service logs?</th>
 <td><code>journalctl -u SERVICE -n 50</code></td>
 <td>Only if journald used/readable</td>
 </tr>
 <tr>
-<td>Packet capture?</td>
+<th scope="row">Packet capture?</th>
 <td><code>sudo tcpdump -ni any 'tcp port 443'</code></td>
 <td>Optional, privileged, sensitive data</td>
 </tr>
 <tr>
-<td>Firewall rules?</td>
+<th scope="row">Firewall rules?</th>
 <td><code>sudo nft list ruleset</code></td>
 <td>Optional, privileged and read-only</td>
 </tr>
@@ -1068,8 +1086,8 @@ journalctl -u systemd-resolved -n 30 --no-pager
 </table></div>
 <h3 id="commands-that-change-network-state-awareness-only">Commands that <strong>change</strong> network state (awareness only)</h3>
 <p>You may see <code>ip addr add</code>, <code>ip link set</code>, <code>ip route add</code>, <code>nmcli connection modify</code>, <code>nft add rule</code>, or <code>systemctl restart NetworkManager</code> in real operations. They are <strong>not</strong> in the default labs because changing an address, route, firewall, or network manager on a remote host can immediately terminate your SSH connection. Learn read-only observation first, then practice changes in an isolated VM or disposable namespace.</p>
-<hr />
-</section><section class="chapter" aria-labelledby="13-knowledge-check-and-answers"><div class="chapter-number">SECTION 14</div><h2 id="13-knowledge-check-and-answers">Knowledge check and answers</h2><p>Try the questions before reading the key.</p>
+<hr/>
+</section><section aria-labelledby="13-knowledge-check-and-answers" class="chapter"><h2 id="13-knowledge-check-and-answers">Knowledge check and answers</h2><p>Try the questions before reading the key.</p>
 <h3 id="questions">Questions</h3>
 <ol>
 <li>Why isn't <code>ping</code> enough to prove HTTPS works?</li>
@@ -1136,23 +1154,23 @@ journalctl -u systemd-resolved -n 30 --no-pager
 <li>TLS trust/hostname/protocol negotiation is separate from establishing TCP.</li>
 <li>Sockets can be isolated in another network namespace.</li>
 </ol>
-<hr />
-</section><section class="chapter" aria-labelledby="14-glossary-and-references"><div class="chapter-number">SECTION 15</div><h2 id="14-glossary-and-references">Glossary and references</h2><p><strong>ARP:</strong> IPv4-to-link-layer neighbor lookup on suitable local networks.<br />
-<strong>CIDR:</strong> Prefix-length representation of IP networks, e.g. <code>/24</code>.<br />
-<strong>DHCP:</strong> Dynamic network configuration distribution.<br />
-<strong>DNS:</strong> Naming system mapping domain names to resource records.<br />
-<strong>Gateway:</strong> Next-hop router used by a route.<br />
-<strong>ICMP:</strong> IP control and diagnostic message protocol.<br />
-<strong>IP:</strong> Network-layer addressing and packet delivery protocol family.<br />
-<strong>MAC:</strong> Link-layer address, commonly Ethernet interface identifier.<br />
-<strong>MTU/MSS:</strong> Link-layer IP-packet size limit / TCP data payload size.<br />
-<strong>NAT:</strong> Translation of packet addresses/ports.<br />
-<strong>NSS:</strong> Linux name-service lookup framework integrating sources such as files and DNS.<br />
-<strong>Network namespace:</strong> Kernel isolation boundary for networking state.<br />
-<strong>Port:</strong> TCP/UDP transport endpoint number.<br />
-<strong>Route:</strong> Kernel forwarding decision rule for destinations.<br />
-<strong>Socket:</strong> Process-facing communication endpoint managed by the kernel.<br />
-<strong>TCP/UDP:</strong> Reliable byte-stream transport / best-effort datagram transport.<br />
+<hr/>
+</section><section aria-labelledby="14-glossary-and-references" class="chapter"><h2 id="14-glossary-and-references">Glossary and references</h2><p><strong>ARP:</strong> IPv4-to-link-layer neighbor lookup on suitable local networks.<br/>
+<strong>CIDR:</strong> Prefix-length representation of IP networks, e.g. <code>/24</code>.<br/>
+<strong>DHCP:</strong> Dynamic network configuration distribution.<br/>
+<strong>DNS:</strong> Naming system mapping domain names to resource records.<br/>
+<strong>Gateway:</strong> Next-hop router used by a route.<br/>
+<strong>ICMP:</strong> IP control and diagnostic message protocol.<br/>
+<strong>IP:</strong> Network-layer addressing and packet delivery protocol family.<br/>
+<strong>MAC:</strong> Link-layer address, commonly Ethernet interface identifier.<br/>
+<strong>MTU/MSS:</strong> Link-layer IP-packet size limit / TCP data payload size.<br/>
+<strong>NAT:</strong> Translation of packet addresses/ports.<br/>
+<strong>NSS:</strong> Linux name-service lookup framework integrating sources such as files and DNS.<br/>
+<strong>Network namespace:</strong> Kernel isolation boundary for networking state.<br/>
+<strong>Port:</strong> TCP/UDP transport endpoint number.<br/>
+<strong>Route:</strong> Kernel forwarding decision rule for destinations.<br/>
+<strong>Socket:</strong> Process-facing communication endpoint managed by the kernel.<br/>
+<strong>TCP/UDP:</strong> Reliable byte-stream transport / best-effort datagram transport.<br/>
 <strong>TLS:</strong> Cryptographic protocol used in HTTPS to secure communications.</p>
 <h3 id="further-reading-authoritative">Further reading (authoritative)</h3>
 <ul>
@@ -1167,4 +1185,85 @@ journalctl -u systemd-resolved -n 30 --no-pager
 </ul>
 <p>The same layered diagnostic method applies to VMs, containers, and cloud networks. To explore firewalling and isolation further, look at netfilter/nftables, routing policy, network namespaces, bridge networking, and Kubernetes networking.</p>
 <p><strong>Next lesson:</strong> <a href="11-network-services-and-file-sharing.html">Configure persistent networking, verify an SSH service, and choose a file-sharing workflow</a>.</p>
-</section><footer class="footer"><span>Linux fieldnotes</span><a href="09-boot-services-and-logs.html">← Lesson 09</a><a href="11-network-services-and-file-sharing.html">Lesson 11 →</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>
+</section><footer class="footer"><span>Linux fieldnotes</span><a href="09-boot-services-and-logs.html">← Lesson 09</a><a href="11-network-services-and-file-sharing.html">Lesson 11 →</a><a href="#main">Back to top ↑</a></footer>
+<script>
+/* Restricted expression tree interpreter. Never evaluates arbitrary source text. */
+(function () {
+  'use strict';
+  const finite = x => typeof x === 'number' && Number.isFinite(x);
+  function evaluate(tree, values) {
+    const [op, ...args] = tree;
+    if (op === 'literal') return args[0];
+    if (op === 'ref') return Object.hasOwn(values,args[0]) ? values[args[0]] : null;
+    const get = i => evaluate(args[i],values);
+    const a = get(0);
+    if (op === 'known') return a !== null;
+    if (op === 'if') return a === null ? null : get(a ? 1 : 2);
+    if (op === 'and' || op === 'or') {
+      for (let i=0;i<args.length;i++) { const v=get(i); if(v===null) return null; if(op==='and'&&!v) return false; if(op==='or'&&v) return true; }
+      return op==='and';
+    }
+    if (a === null) return null;
+    if(op==='not') return !a;
+    if(op==='neg') return -a;
+    if(op==='pos') return +a;
+    if(op==='ceil') return Math.ceil(a);
+    if(op==='floor') return Math.floor(a);
+    if(op==='abs') return Math.abs(a);
+    const b=get(1); if(b===null) return null;
+    switch(op) {
+      case '+': return a+b; case '-': return a-b; case '*': return a*b; case '/': return a/b;
+      case '%': return ((a%b)+b)%b;
+      case '<': return a<b; case '<=': return a<=b; case '>': return a>b; case '>=': return a>=b;
+      case '==': return a===b; case '!=': return a!==b; case 'min': return Math.min(a,b); case 'max': return Math.max(a,b);
+      default: throw new Error('Invalid expression operation');
+    }
+  }
+  const format = (v,unit) => (Math.abs(v)>=1e12 || (v!==0&&Math.abs(v)<0.0001) ? v.toExponential(4) : new Intl.NumberFormat('en',{maximumSignificantDigits:5}).format(v))+(unit?' '+unit:'');
+  function compute(s,input) {
+    const values=Object.create(null), formatted=Object.create(null);
+    for (const f of s.inputs) {
+      const v=input[f.id];
+      if(v===null&&f.optional) { values[f.id]=null; formatted[f.id]='Unknown'; continue; }
+      if(!finite(v)||v<(f.min??-Infinity)||v>(f.max??Infinity)||(f.integer&&!Number.isInteger(v))) return {error:'Invalid input: '+f.label};
+      values[f.id]=v; formatted[f.id]=format(v,f.unit);
+    }
+    for (const c of s.constraints) if(evaluate(c.expr,values)!==true) return {error:c.message};
+    for (const f of s.outputs) {
+      const v=evaluate(f.expr,values);
+      if(v!==null&&!finite(v)) return {error:'Result outside numeric range: '+f.label};
+      values[f.id]=v; formatted[f.id]=v===null?f.unknown:format(v,f.unit);
+    }
+    return {values,formatted};
+  }
+  if(typeof module!=='undefined'&&module.exports) {
+    module.exports={compute,evaluate};
+    if(require.main===module&&process.argv.includes('--defaults')) {
+      const specs=JSON.parse(require('node:fs').readFileSync(0,'utf8'));
+      const results=specs.map(s=>compute(s,Object.fromEntries(s.inputs.map(f=>[f.id,f.default]))));
+      if(results.some(r=>r.error)) { console.error(results.filter(r=>r.error)); process.exitCode=1; }
+      else process.stdout.write(JSON.stringify(results));
+    }
+    return;
+  }
+  for(const root of document.querySelectorAll('[data-component="calculator"]')) {
+    const spec=JSON.parse(root.querySelector('[data-calc-spec]').textContent), form=root.querySelector('[data-calc-form]');
+    const results=root.querySelector('[data-calc-results]'), error=root.querySelector('[data-calc-error]');
+    function update() {
+      const data=Object.fromEntries(spec.inputs.map(f=>{const el=form.elements.namedItem(f.id); return [f.id,el.value===''&&!el.validity.badInput?null:el.valueAsNumber];}));
+      const r=compute(spec,data); error.textContent=r.error??''; results.hidden=!!r.error;
+      if(r.error) return;
+      for(const f of spec.outputs) root.querySelector('#'+spec.id+'-'+f.id).textContent=r.formatted[f.id];
+      spec.bars.forEach((b,i)=>{
+        const fig=root.querySelector('[data-calc-bars="'+i+'"]'), vals=b.fields.map(k=>r.values[k]);
+        fig.hidden=vals.some(v=>!finite(v)||v<0); if(fig.hidden)return;
+        const max=Math.max(1,...vals); fig.querySelector('[data-calc-scale]').textContent=format(max,'');
+        for(const k of b.fields){const m=fig.querySelector('[data-calc-meter="'+k+'"]'); m.max=max; m.value=r.values[k]; fig.querySelector('[data-calc-label="'+k+'"]').textContent=r.formatted[k];}
+      });
+    }
+    form.addEventListener('input',update); form.addEventListener('submit',e=>{e.preventDefault();update();}); form.addEventListener('reset',()=>requestAnimationFrame(update));
+    update(); form.hidden=false;
+  }
+})();
+
+</script></main></div></body></html>

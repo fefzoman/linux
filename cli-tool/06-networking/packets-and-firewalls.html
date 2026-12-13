@@ -1,119 +1,92 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Keep the same loopback HTTP server running for capture. Start only one capture at a time and run the curl example again from another terminal. Use privileged inspection only inside an authorized VM; none of these examples adds or removes rules.">
-<meta name="theme-color" content="#f7f5ef">
-<title>Observe packets and firewall state — Linux fieldnotes</title>
-<script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/lesson.css">
-<script src="../../assets/lesson.js" defer></script>
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout">
-<aside>
-<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
-<nav id="lesson-menu" aria-label="On this page"><ol>
-<li><a href="#tcpdump"><span>01</span>tcpdump</a></li>
-<li><a href="#tshark"><span>02</span>tshark</a></li>
-<li><a href="#conntrack"><span>03</span>conntrack</a></li>
-<li><a href="#nft"><span>04</span>nft</a></li>
-<li><a href="#iptables"><span>05</span>iptables</a></li>
-</ol></nav>
-</aside>
-<main id="main">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Keep the same loopback HTTP server running for capture. Start only one capture at a time and run the curl example again from another terminal. Use privileged inspection only inside an authorized VM; none of these examples adds or removes rules."><meta name="theme-color" content="#f7f5ef"><title>Observe packets and firewall state — Linux fieldnotes</title><script src="../../assets/theme.js"></script><link rel="stylesheet" href="../../assets/design-system.css"><link rel="stylesheet" href="../../assets/objects.css"><script src="../../assets/design-system.js" defer></script><script src="../../assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#tcpdump"><span>01</span>tcpdump</a></li><li><a href="#tshark"><span>02</span>tshark</a></li><li><a href="#conntrack"><span>03</span>conntrack</a></li><li><a href="#nft"><span>04</span>nft</a></li><li><a href="#iptables"><span>05</span>iptables</a></li></ol></nav></aside><main id="main">
 <header class="hero">
 <p class="eyebrow">Networking and troubleshooting</p>
 <h1>Observe packets and firewall state</h1>
 <p class="lede">Keep the same loopback HTTP server running for capture. Start only one capture at a time and run the curl example again from another terminal. Use privileged inspection only inside an authorized VM; none of these examples adds or removes rules.</p>
 </header>
 <p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
-<section class="chapter" aria-labelledby="tcpdump">
+<section aria-labelledby="tcpdump" class="chapter">
 <h2 id="tcpdump"><code>tcpdump</code></h2>
-<p><strong>Capture selected packets</strong></p>
-<pre tabindex="0"><code class="language-bash">sudo tcpdump -i lo -nn -c 6 'tcp port 8765'
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label"><strong>Capture selected packets</strong></p><pre aria-label="Capture selected packets" tabindex="0"><code class="language-bash">sudo tcpdump -i lo -nn -c 6 'tcp port 8765'
+</code></pre></div>
 <p>Stops after six matching packets; use Ctrl+C if no traffic arrives. Compare flags and source/destination ports with the HTTP request. The filter limits what you collect; never capture traffic you are not authorized to inspect.</p>
 <p>For the save example, make a fresh HTTP request in the second terminal during the capture. The timeout can end the capture before the packet limit; the file still contains any packets already written. The <code>tshark</code> examples reuse this scratch capture.</p>
-<h3>More examples</h3>
-<ol>
-<li>List capture interfaces before selecting one<br><code>sudo tcpdump -D</code></li>
-<li>Show precise timestamps on a bounded capture<br><code>sudo timeout 15s tcpdump -i lo -nn -tttt -c 6 'tcp port 8765'</code></li>
-<li>Save a small loopback capture in the lab directory<br><code>sudo timeout 15s tcpdump -i lo -nn -c 16 -w - 'tcp port 8765' &gt; lab-http.pcap</code></li>
-<li>Read the saved capture without opening a live interface<br><code>tcpdump -nn -r lab-http.pcap</code></li>
-<li>Show only traffic toward the lab server in the saved capture<br><code>tcpdump -nn -r lab-http.pcap 'tcp dst port 8765'</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-1"><summary>More examples — tcpdump</summary><ol>
+<li>List capture interfaces before selecting one<br/><code>sudo tcpdump -D</code></li>
+<li>Show precise timestamps on a bounded capture<br/><code>sudo timeout 15s tcpdump -i lo -nn -tttt -c 6 'tcp port 8765'</code></li>
+<li>Save a small loopback capture in the lab directory<br/><code>sudo timeout 15s tcpdump -i lo -nn -c 16 -w - 'tcp port 8765' &gt; lab-http.pcap</code></li>
+<li>Read the saved capture without opening a live interface<br/><code>tcpdump -nn -r lab-http.pcap</code></li>
+<li>Show only traffic toward the lab server in the saved capture<br/><code>tcpdump -nn -r lab-http.pcap 'tcp dst port 8765'</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="tshark">
+<section aria-labelledby="tshark" class="chapter">
 <h2 id="tshark"><code>tshark</code></h2>
-<p><strong>Decode protocols in a terminal</strong></p>
-<pre tabindex="0"><code class="language-bash">tshark -i lo -f 'tcp port 8765' -d tcp.port==8765,http -Y http -a duration:15
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-2"><p class="obj-label"><strong>Decode protocols in a terminal</strong></p><pre aria-label="Decode protocols in a terminal" tabindex="0"><code class="language-bash">tshark -i lo -f 'tcp port 8765' -d tcp.port==8765,http -Y http -a duration:15
+</code></pre></div>
 <p>Needs live-capture permission. Issue an HTTP request within 15 seconds. <code>-f</code> selects packets for capture; <code>-Y</code> filters decoded output; <code>-d</code> makes the nonstandard port decode as HTTP.</p>
 <p><a href="https://www.wireshark.org/docs/man-pages/tshark.html">Upstream reference</a></p>
-<h3>More examples</h3>
-<ol>
-<li>List interface names instead of guessing a capture device<br><code>tshark -D</code></li>
-<li>Read the capture created by tcpdump and decode the lab port as HTTP<br><code>tshark -r lab-http.pcap -d tcp.port==8765,http -Y http</code></li>
-<li>Extract frame and port columns from the saved capture<br><code>tshark -r lab-http.pcap -Y tcp -T fields -e frame.number -e tcp.srcport -e tcp.dstport</code></li>
-<li>Print status codes rather than request frames<br><code>tshark -r lab-http.pcap -d tcp.port==8765,http -Y http.response -T fields -e http.response.code</code></li>
-<li>Summarize TCP conversations without printing every frame<br><code>tshark -r lab-http.pcap -q -z conv,tcp</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-2"><summary>More examples — tshark</summary><ol>
+<li>List interface names instead of guessing a capture device<br/><code>tshark -D</code></li>
+<li>Read the capture created by tcpdump and decode the lab port as HTTP<br/><code>tshark -r lab-http.pcap -d tcp.port==8765,http -Y http</code></li>
+<li>Extract frame and port columns from the saved capture<br/><code>tshark -r lab-http.pcap -Y tcp -T fields -e frame.number -e tcp.srcport -e tcp.dstport</code></li>
+<li>Print status codes rather than request frames<br/><code>tshark -r lab-http.pcap -d tcp.port==8765,http -Y http.response -T fields -e http.response.code</code></li>
+<li>Summarize TCP conversations without printing every frame<br/><code>tshark -r lab-http.pcap -q -z conv,tcp</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="conntrack">
+<section aria-labelledby="conntrack" class="chapter">
 <h2 id="conntrack"><code>conntrack</code></h2>
-<p><strong>Inspect tracked connection state</strong></p>
-<pre tabindex="0"><code class="language-bash">sudo conntrack -L -p tcp --dport 8765
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-3"><p class="obj-label"><strong>Inspect tracked connection state</strong></p><pre aria-label="Inspect tracked connection state" tabindex="0"><code class="language-bash">sudo conntrack -L -p tcp --dport 8765
+</code></pre></div>
 <p>Lists tracked TCP flows with this original destination port, if the kernel is tracking them. Compare it with <code>ss</code>: socket state and netfilter connection state are different views.</p>
 <p><a href="https://netfilter.org/projects/conntrack-tools/conntrack-manpage.html">Upstream reference</a></p>
-<h3>More examples</h3>
-<ol>
-<li>Count currently tracked entries without printing flows<br><code>sudo conntrack -C</code></li>
-<li>Display the kernel’s connection-tracking counters<br><code>sudo conntrack -S</code></li>
-<li>Show IPv4 connections to the lab port with extra fields<br><code>sudo conntrack -L -f ipv4 -p tcp --dport 8765 -o extended</code></li>
-<li>Narrow the dump to flows aimed specifically at loopback<br><code>sudo conntrack -L -p tcp -d 127.0.0.1 --dport 8765</code></li>
-<li>Watch tracking events for the lab port; make a request from another terminal<br><code>sudo timeout 10s conntrack -E -p tcp --dport 8765</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-3"><summary>More examples — conntrack</summary><ol>
+<li>Count currently tracked entries without printing flows<br/><code>sudo conntrack -C</code></li>
+<li>Display the kernel’s connection-tracking counters<br/><code>sudo conntrack -S</code></li>
+<li>Show IPv4 connections to the lab port with extra fields<br/><code>sudo conntrack -L -f ipv4 -p tcp --dport 8765 -o extended</code></li>
+<li>Narrow the dump to flows aimed specifically at loopback<br/><code>sudo conntrack -L -p tcp -d 127.0.0.1 --dport 8765</code></li>
+<li>Watch tracking events for the lab port; make a request from another terminal<br/><code>sudo timeout 10s conntrack -E -p tcp --dport 8765</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="nft">
+<section aria-labelledby="nft" class="chapter">
 <h2 id="nft"><code>nft</code></h2>
-<p><strong>Inspect nftables firewall rules</strong></p>
-<pre tabindex="0"><code class="language-bash">sudo nft list ruleset
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-4"><p class="obj-label"><strong>Inspect nftables firewall rules</strong></p><pre aria-label="Inspect nftables firewall rules" tabindex="0"><code class="language-bash">sudo nft list ruleset
+</code></pre></div>
 <p>Read the table family, chain hook, policy, and rule order. This is a read-only listing; an empty ruleset does not tell you what filtering might exist outside this host or namespace.</p>
 <p><a href="https://netfilter.org/projects/nftables/manpage.html">Upstream reference</a></p>
-<h3>More examples</h3>
-<ol>
-<li>List table names without printing their rules<br><code>sudo nft list tables</code></li>
-<li>Include rule handles in read-only output<br><code>sudo nft -a list ruleset</code></li>
-<li>Emit a JSON representation for tooling<br><code>sudo nft -j list ruleset</code></li>
-<li>List all chains so you can see their hooks and priorities<br><code>sudo nft list chains</code></li>
-<li>List defined sets separately from the rules that use them<br><code>sudo nft list sets</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-4"><summary>More examples — nft</summary><ol>
+<li>List table names without printing their rules<br/><code>sudo nft list tables</code></li>
+<li>Include rule handles in read-only output<br/><code>sudo nft -a list ruleset</code></li>
+<li>Emit a JSON representation for tooling<br/><code>sudo nft -j list ruleset</code></li>
+<li>List all chains so you can see their hooks and priorities<br/><code>sudo nft list chains</code></li>
+<li>List defined sets separately from the rules that use them<br/><code>sudo nft list sets</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="iptables">
+<section aria-labelledby="iptables" class="chapter">
 <h2 id="iptables"><code>iptables</code></h2>
-<p><strong>Inspect iptables firewall rules</strong></p>
-<pre tabindex="0"><code class="language-bash">sudo iptables -S
-</code></pre>
+
+<div class="obj-code" data-object="code" data-source="code-5"><p class="obj-label"><strong>Inspect iptables firewall rules</strong></p><pre aria-label="Inspect iptables firewall rules" tabindex="0"><code class="language-bash">sudo iptables -S
+</code></pre></div>
 <p>Lists IPv4 filter-table policies and rules without changing them. The active command may use the nft or legacy backend; <code>iptables -V</code> identifies it. Other tables and IPv6 are separate views.</p>
-<h3>More examples</h3>
-<ol>
-<li>Show just the rules and policy for INPUT<br><code>sudo iptables -t filter -S INPUT</code></li>
-<li>Print INPUT counters without resolving addresses<br><code>sudo iptables -t filter -L INPUT -nvx</code></li>
-<li>Include line numbers in the displayed INPUT rules<br><code>sudo iptables -t filter -L INPUT -n --line-numbers</code></li>
-<li>See the OUTPUT policies and rules without resetting counters<br><code>sudo iptables -t filter -S OUTPUT</code></li>
-<li>Check the NAT table separately from packet filtering<br><code>sudo iptables -t nat -S</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-5"><summary>More examples — iptables</summary><ol>
+<li>Show just the rules and policy for INPUT<br/><code>sudo iptables -t filter -S INPUT</code></li>
+<li>Print INPUT counters without resolving addresses<br/><code>sudo iptables -t filter -L INPUT -nvx</code></li>
+<li>Include line numbers in the displayed INPUT rules<br/><code>sudo iptables -t filter -L INPUT -n --line-numbers</code></li>
+<li>See the OUTPUT policies and rules without resetting counters<br/><code>sudo iptables -t filter -S OUTPUT</code></li>
+<li>Check the NAT table separately from packet filtering<br/><code>sudo iptables -t nat -S</code></li>
+</ol></details>
+
 </section>
 <footer class="footer">
 <a href="sockets-and-http.html">Previous: Connect to a local service</a> <a href="index.html">Networking and troubleshooting</a> <a href="links-throughput-and-tls.html">Next: Separate link, throughput, and TLS symptoms</a>
 </footer>
-</main>
-</div>
-</body>
-</html>
+</main></div></body></html>

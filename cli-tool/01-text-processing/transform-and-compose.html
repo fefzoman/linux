@@ -1,132 +1,104 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Make a visible preview before you save a transformation. Some commands work on records, while others work one character or one argument at a time.">
-<meta name="theme-color" content="#f7f5ef">
-<title>Transform streams and pass them on — Linux fieldnotes</title>
-<script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/lesson.css">
-<script src="../../assets/lesson.js" defer></script>
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout">
-<aside>
-<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
-<nav id="lesson-menu" aria-label="On this page"><ol>
-<li><a href="#sed"><span>01</span>sed</a></li>
-<li><a href="#tr"><span>02</span>tr</a></li>
-<li><a href="#tee"><span>03</span>tee</a></li>
-<li><a href="#xargs"><span>04</span>xargs</a></li>
-<li><a href="#envsubst"><span>05</span>envsubst</a></li>
-<li><a href="#split"><span>06</span>split</a></li>
-</ol></nav>
-</aside>
-<main id="main">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Make a visible preview before you save a transformation. Some commands work on records, while others work one character or one argument at a time."><meta name="theme-color" content="#f7f5ef"><title>Transform streams and pass them on — Linux fieldnotes</title><script src="../../assets/theme.js"></script><link rel="stylesheet" href="../../assets/design-system.css"><link rel="stylesheet" href="../../assets/objects.css"><script src="../../assets/design-system.js" defer></script><script src="../../assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#sed"><span>01</span>sed</a></li><li><a href="#tr"><span>02</span>tr</a></li><li><a href="#tee"><span>03</span>tee</a></li><li><a href="#xargs"><span>04</span>xargs</a></li><li><a href="#envsubst"><span>05</span>envsubst</a></li><li><a href="#split"><span>06</span>split</a></li></ol></nav></aside><main id="main">
 <header class="hero">
 <p class="eyebrow">Text processing and transformation</p>
 <h1>Transform streams and pass them on</h1>
 <p class="lede">Make a visible preview before you save a transformation. Some commands work on records, while others work one character or one argument at a time.</p>
 </header>
 <p><a href="index.html#setup">Prepare this topic’s scratch directory</a> before trying the examples.</p>
-<section class="chapter" aria-labelledby="sed">
+<section aria-labelledby="sed" class="chapter">
 <h2 id="sed"><code>sed</code></h2>
 <p><strong>Edit a text stream</strong> <span class="pill">Essential</span></p>
-<pre tabindex="0"><code class="language-bash">sed 's/,error,/,failed,/' jobs.txt
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label">sed — example 1</p><pre aria-label="sed — example 1" tabindex="0"><code class="language-bash">sed 's/,error,/,failed,/' jobs.txt
+</code></pre></div>
 <p>Replaces the first matching span on each line; the input file stays unchanged. Use the <code>g</code> flag on a substitution only when you want every occurrence on the line.</p>
-<h3>More examples</h3>
-<ol>
-<li>Print only the failed rows; suppress normal output with -n<br><code>sed -n '/,error,/p' jobs.txt</code></li>
-<li>Print only the second and third rows<br><code>sed -n '2,3p' jobs.txt</code></li>
-<li>Drop successful rows from the output, not the file<br><code>sed '/,ok,/d' jobs.txt</code></li>
-<li>Reorder fields with capture groups<br><code>sed -E 's/^([^,]+),([^,]+),([0-9]+)$/\2 \1 \3/' jobs.txt</code></li>
-<li>Normalize line endings before feeding text into another tool<br><code>printf 'api\r\nworker\r\n' | sed 's/\r$//'</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-1"><summary>More examples — sed</summary><ol>
+<li>Print only the failed rows; suppress normal output with -n<br/><code>sed -n '/,error,/p' jobs.txt</code></li>
+<li>Print only the second and third rows<br/><code>sed -n '2,3p' jobs.txt</code></li>
+<li>Drop successful rows from the output, not the file<br/><code>sed '/,ok,/d' jobs.txt</code></li>
+<li>Reorder fields with capture groups<br/><code>sed -E 's/^([^,]+),([^,]+),([0-9]+)$/\2 \1 \3/' jobs.txt</code></li>
+<li>Normalize line endings before feeding text into another tool<br/><code>printf 'api\r\nworker\r\n' | sed 's/\r$//'</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="tr">
+<section aria-labelledby="tr" class="chapter">
 <h2 id="tr"><code>tr</code></h2>
 <p><strong>Translate or delete characters</strong> <span class="pill">Essential</span></p>
-<pre tabindex="0"><code class="language-bash">printf 'api,ok\n' | tr '[:lower:]' '[:upper:]'
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-2"><p class="obj-label">tr — example 2</p><pre aria-label="tr — example 2" tabindex="0"><code class="language-bash">printf 'api,ok\n' | tr '[:lower:]' '[:upper:]'
+</code></pre></div>
 <p>Outputs <code>API,OK</code>. The operands are character sets, not strings to find and replace. <code>tr</code> reads standard input, so redirect a file into it instead of passing a filename.</p>
-<h3>More examples</h3>
-<ol>
-<li>Turn field separators into tabs<br><code>tr ',' '\t' &lt; jobs.txt</code></li>
-<li>Remove carriage returns from a stream<br><code>printf 'api\r\n' | tr -d '\r'</code></li>
-<li>Collapse repeated spaces without changing line breaks<br><code>printf 'api   worker\n' | tr -s ' '</code></li>
-<li>Strip everything but ASCII digits and newlines<br><code>LC_ALL=C tr -cd '0-9\n' &lt; jobs.txt</code></li>
-<li>Join lines with spaces<br><code>printf 'ok\nerror\n' | tr '\n' ' '</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-2"><summary>More examples — tr</summary><ol>
+<li>Turn field separators into tabs<br/><code>tr ',' '\t' &lt; jobs.txt</code></li>
+<li>Remove carriage returns from a stream<br/><code>printf 'api\r\n' | tr -d '\r'</code></li>
+<li>Collapse repeated spaces without changing line breaks<br/><code>printf 'api   worker\n' | tr -s ' '</code></li>
+<li>Strip everything but ASCII digits and newlines<br/><code>LC_ALL=C tr -cd '0-9\n' &lt; jobs.txt</code></li>
+<li>Join lines with spaces<br/><code>printf 'ok\nerror\n' | tr '\n' ' '</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="tee">
+<section aria-labelledby="tee" class="chapter">
 <h2 id="tee"><code>tee</code></h2>
 <p><strong>Write to a file and standard output</strong> <span class="pill">Essential</span></p>
-<pre tabindex="0"><code class="language-bash">grep ',error,' jobs.txt | tee failures.txt | wc -l
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-3"><p class="obj-label">tee — example 3</p><pre aria-label="tee — example 3" tabindex="0"><code class="language-bash">grep ',error,' jobs.txt | tee failures.txt | wc -l
+</code></pre></div>
 <p>Saves the two failed rows in <code>failures.txt</code> and also counts them. <code>tee</code> overwrites the named file by default; use <code>-a</code> when the file is an append-only log.</p>
-<h3>More examples</h3>
-<ol>
-<li>Save a snapshot while still seeing the output<br><code>cut -d, -f2 jobs.txt | tee status.txt</code></li>
-<li>Append a note instead of replacing the file<br><code>printf 'reviewed\n' | tee -a review.txt</code></li>
-<li>Write the same stream to two scratch files<br><code>tee copy-one.txt copy-two.txt &lt; jobs.txt</code></li>
-<li>Keep the output file but suppress its terminal echo<br><code>tee quiet-copy.txt &lt; jobs.txt &gt; /dev/null</code></li>
-<li>Save errors with normal output by combining both streams first<br><code>{ printf 'starting\n'; printf 'warning\n' &gt;&amp;2; } 2&gt;&amp;1 | tee run.log</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-3"><summary>More examples — tee</summary><ol>
+<li>Save a snapshot while still seeing the output<br/><code>cut -d, -f2 jobs.txt | tee status.txt</code></li>
+<li>Append a note instead of replacing the file<br/><code>printf 'reviewed\n' | tee -a review.txt</code></li>
+<li>Write the same stream to two scratch files<br/><code>tee copy-one.txt copy-two.txt &lt; jobs.txt</code></li>
+<li>Keep the output file but suppress its terminal echo<br/><code>tee quiet-copy.txt &lt; jobs.txt &gt; /dev/null</code></li>
+<li>Save errors with normal output by combining both streams first<br/><code>{ printf 'starting\n'; printf 'warning\n' &gt;&amp;2; } 2&gt;&amp;1 | tee run.log</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="xargs">
+<section aria-labelledby="xargs" class="chapter">
 <h2 id="xargs"><code>xargs</code></h2>
 <p><strong>Turn input into command arguments</strong> <span class="pill">Essential</span></p>
-<pre tabindex="0"><code class="language-bash">printf '%s\0' 'job one' 'job two' | xargs -0 -r -n 1 printf '[%s]\n'
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-4"><p class="obj-label">xargs — example 4</p><pre aria-label="xargs — example 4" tabindex="0"><code class="language-bash">printf '%s\0' 'job one' 'job two' | xargs -0 -r -n 1 printf '[%s]\n'
+</code></pre></div>
 <p>Runs printf once per NUL-terminated item, keeping spaces inside each argument. GNU <code>-r</code> skips the invocation on empty input. Pair <code>find -print0</code> with <code>xargs -0</code> for filenames.</p>
-<h3>More examples</h3>
-<ol>
-<li>Pass at most two input items per invocation<br><code>printf 'api\nweb\nworker\n' | xargs -r -n 2 echo batch:</code></li>
-<li>Run one command per line with the name in the middle<br><code>printf 'api\nworker\n' | xargs -r -I '{}' printf 'job [%s] selected\n' '{}'</code></li>
-<li>Keep whitespace in filenames by passing NUL-delimited paths<br><code>find . -maxdepth 1 -name '*.txt' -print0 | xargs -0 -r wc -l --</code></li>
-<li>Suppress invocation when no items are present (GNU)<br><code>printf '' | xargs -r printf 'would run\n'</code></li>
-<li>Use two workers; output order can vary<br><code>printf 'api\nworker\n' | xargs -r -n 1 -P 2 printf '%s ready\n'</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-4"><summary>More examples — xargs</summary><ol>
+<li>Pass at most two input items per invocation<br/><code>printf 'api\nweb\nworker\n' | xargs -r -n 2 echo batch:</code></li>
+<li>Run one command per line with the name in the middle<br/><code>printf 'api\nworker\n' | xargs -r -I '{}' printf 'job [%s] selected\n' '{}'</code></li>
+<li>Keep whitespace in filenames by passing NUL-delimited paths<br/><code>find . -maxdepth 1 -name '*.txt' -print0 | xargs -0 -r wc -l --</code></li>
+<li>Suppress invocation when no items are present (GNU)<br/><code>printf '' | xargs -r printf 'would run\n'</code></li>
+<li>Use two workers; output order can vary<br/><code>printf 'api\nworker\n' | xargs -r -n 1 -P 2 printf '%s ready\n'</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="envsubst">
+<section aria-labelledby="envsubst" class="chapter">
 <h2 id="envsubst"><code>envsubst</code></h2>
 <p><strong>Substitute selected environment variables</strong> <span class="pill">Useful</span></p>
-<pre tabindex="0"><code class="language-bash">printf 'worker=$WORKER\nowner=$OWNER\n' | WORKER=api envsubst '$WORKER'
-</code></pre>
+<div class="obj-code" data-object="code" data-source="code-5"><p class="obj-label">envsubst — example 5</p><pre aria-label="envsubst — example 5" tabindex="0"><code class="language-bash">printf 'worker=$WORKER\nowner=$OWNER\n' | WORKER=api envsubst '$WORKER'
+</code></pre></div>
 <p>Outputs <code>worker=api</code> but leaves <code>$OWNER</code> alone. The quoted argument names the allowed substitutions. The utility comes from GNU gettext; it does not evaluate shell commands or parameter defaults.</p>
-<h3>More examples</h3>
-<ol>
-<li>Expand all references using the environment<br><code>printf 'job=$JOB\n' | JOB=api envsubst</code></li>
-<li>Restrict expansion to one name and leave the other literal<br><code>printf '$JOB:$STATUS\n' | JOB=api STATUS=ok envsubst '$STATUS'</code></li>
-<li>Expand two explicitly allowed names<br><code>printf '$JOB ($STATUS)\n' | JOB=api STATUS=ok envsubst '$JOB $STATUS'</code></li>
-<li>List the names referenced by a template without rendering it<br><code>envsubst --variables '$JOB ($STATUS)'</code></li>
-<li>Use a template fallback by setting the variable before rendering<br><code>printf 'job=$LAB_JOB\n' | LAB_JOB=fallback envsubst '$LAB_JOB'</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-5"><summary>More examples — envsubst</summary><ol>
+<li>Expand all references using the environment<br/><code>printf 'job=$JOB\n' | JOB=api envsubst</code></li>
+<li>Restrict expansion to one name and leave the other literal<br/><code>printf '$JOB:$STATUS\n' | JOB=api STATUS=ok envsubst '$STATUS'</code></li>
+<li>Expand two explicitly allowed names<br/><code>printf '$JOB ($STATUS)\n' | JOB=api STATUS=ok envsubst '$JOB $STATUS'</code></li>
+<li>List the names referenced by a template without rendering it<br/><code>envsubst --variables '$JOB ($STATUS)'</code></li>
+<li>Use a template fallback by setting the variable before rendering<br/><code>printf 'job=$LAB_JOB\n' | LAB_JOB=fallback envsubst '$LAB_JOB'</code></li>
+</ol></details>
+
 </section>
-<section class="chapter" aria-labelledby="split">
+<section aria-labelledby="split" class="chapter">
 <h2 id="split"><code>split</code></h2>
 <p><strong>Split a file into smaller files</strong> <span class="pill">Useful</span></p>
-<pre tabindex="0"><code class="language-bash">split -l 2 jobs.txt chunk-
+<div class="obj-code" data-object="code" data-source="code-6"><p class="obj-label">split — example 6</p><pre aria-label="split — example 6" tabindex="0"><code class="language-bash">split -l 2 jobs.txt chunk-
 wc -l chunk-aa chunk-ab
-</code></pre>
+</code></pre></div>
 <p>Creates two chunks of two lines each. Use a fresh output prefix: split can overwrite files with the names it generates.</p>
-<h3>More examples</h3>
-<ol>
-<li>Use decimal suffixes for a sequence of one-row files<br><code>split -l 1 -d jobs.txt row-</code></li>
-<li>Cut by byte count, even if this splits a record<br><code>split -b 10 jobs.txt bytes-</code></li>
-<li>Keep whole lines where they fit within the byte budget<br><code>split -C 25 jobs.txt lines-</code></li>
-<li>Estimate two chunks by size without breaking lines (GNU)<br><code>split -n l/2 jobs.txt pair-</code></li>
-<li>Add a filename extension to each part<br><code>split -l 2 --additional-suffix=.txt jobs.txt batch-</code></li>
-</ol>
+<details data-object="disclosure" data-source="alternatives-6"><summary>More examples — split</summary><ol>
+<li>Use decimal suffixes for a sequence of one-row files<br/><code>split -l 1 -d jobs.txt row-</code></li>
+<li>Cut by byte count, even if this splits a record<br/><code>split -b 10 jobs.txt bytes-</code></li>
+<li>Keep whole lines where they fit within the byte budget<br/><code>split -C 25 jobs.txt lines-</code></li>
+<li>Estimate two chunks by size without breaking lines (GNU)<br/><code>split -n l/2 jobs.txt pair-</code></li>
+<li>Add a filename extension to each part<br/><code>split -l 2 --additional-suffix=.txt jobs.txt batch-</code></li>
+</ol></details>
+
 </section>
 <footer class="footer">
 <a href="filter-and-extract.html">Previous: Find lines and extract fields</a> <a href="index.html">Text processing and transformation</a> <a href="sort-and-compare.html">Next: Sort, count, and compare</a>
 </footer>
-</main>
-</div>
-</body>
-</html>
+</main></div></body></html>

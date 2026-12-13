@@ -1,78 +1,52 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Copying, renaming, linking, and syncing can all put a familiar name in a new place. The important question is what they do to the original.">
-<meta name="theme-color" content="#f7f5ef">
-<title>File manipulation and synchronization — Linux fieldnotes</title>
-<script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/lesson.css">
-<script src="../../assets/lesson.js" defer></script>
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header>
-<div class="layout">
-<aside>
-<div class="menu-heading"><p class="nav-title eyebrow">Inside this lesson</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div>
-<nav id="lesson-menu" aria-label="On this page"><ol>
-<li><a href="#setup"><span>01</span>Prepare a scratch directory</a></li>
-<li><a href="#copies-and-links"><span>02</span>Copy, rename, remove, or link</a></li>
-<li><a href="#sync-and-byte-ranges"><span>03</span>Sync directories and work with bytes</a></li>
-<li><a href="#check"><span>04</span>Self-check</a></li>
-</ol></nav>
-</aside>
-<main id="main">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Copying, renaming, linking, and syncing can all put a familiar name in a new place. The important question is what they do to the original."><meta name="theme-color" content="#f7f5ef"><title>File manipulation and synchronization — Linux fieldnotes</title><script src="../../assets/theme.js"></script><link rel="stylesheet" href="../../assets/design-system.css"><link rel="stylesheet" href="../../assets/objects.css"><script src="../../assets/design-system.js" defer></script><script src="../../assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../../index.html">linux<span> / </span>fieldnotes</a><span class="edition">Command-line inventory</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#setup"><span>01</span>Prepare a scratch directory</a></li><li><a href="#copies-and-links"><span>02</span>Copy, rename, remove, or link</a></li><li><a href="#sync-and-byte-ranges"><span>03</span>Sync directories and work with bytes</a></li><li><a href="#check"><span>04</span>Check your understanding</a></li></ol></nav></aside><main id="main">
 <header class="hero">
 <p class="eyebrow">CLI inventory / 04</p>
 <h1>File manipulation and synchronization</h1>
 <p class="lede">Copying, renaming, linking, and syncing can all put a familiar name in a new place. The important question is what they do to the original.</p>
 </header>
-<section class="chapter" aria-labelledby="setup">
+<section aria-labelledby="setup" class="chapter">
 <h2 id="setup">Prepare a scratch directory</h2>
 <p>Start in Bash on Linux. This block creates a private directory and changes into it. Use the same terminal for this topic unless an example says otherwise. If setup fails, stop before running the examples.</p>
-<pre tabindex="0"><code class="language-bash">lab=$(mktemp -d) &amp;&amp;
+<div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label">Prepare a scratch directory — example 1</p><pre aria-label="Prepare a scratch directory — example 1" tabindex="0"><code class="language-bash">lab=$(mktemp -d) &amp;&amp;
   cd -- "$lab" &amp;&amp;
   mkdir -p source backup &amp;&amp;
   printf 'draft\n' &gt; source/report.txt &amp;&amp;
   pwd
-</code></pre>
+</code></pre></div>
 </section>
-<section class="chapter" aria-labelledby="copies-and-links">
+<section aria-labelledby="copies-and-links" class="chapter">
 <h2 id="copies-and-links"><a href="copies-and-links.html">Copy, rename, remove, or link</a></h2>
-<div class="table-scroll" role="region" aria-labelledby="copies-and-links" tabindex="0"><table>
+<div aria-label="Copy, rename, remove, or link — Command / Use it to" aria-labelledby="copies-and-links" class="table-scroll obj-table" data-object="comparison" data-source="table-1" role="region" tabindex="0"><table><caption>Copy, rename, remove, or link — Command / Use it to</caption>
 <thead><tr><th scope="col">Command</th><th scope="col">Use it to</th></tr></thead>
 <tbody>
-<tr><td><a href="copies-and-links.html#cp"><code>cp</code></a></td><td>Copy files</td></tr>
-<tr><td><a href="copies-and-links.html#mv"><code>mv</code></a></td><td>Move or rename files</td></tr>
-<tr><td><a href="copies-and-links.html#rm"><code>rm</code></a></td><td>Remove files</td></tr>
-<tr><td><a href="copies-and-links.html#ln"><code>ln</code></a></td><td>Create hard and symbolic links</td></tr>
-<tr><td><a href="copies-and-links.html#touch"><code>touch</code></a></td><td>Create a file or change its timestamps</td></tr>
-<tr><td><a href="copies-and-links.html#install"><code>install</code></a></td><td>Copy with explicit permissions</td></tr>
-<tr><td><a href="copies-and-links.html#mktemp"><code>mktemp</code></a></td><td>Create a temporary file safely</td></tr>
+<tr><th scope="row"><a href="copies-and-links.html#cp"><code>cp</code></a></th><td>Copy files</td></tr>
+<tr><th scope="row"><a href="copies-and-links.html#mv"><code>mv</code></a></th><td>Move or rename files</td></tr>
+<tr><th scope="row"><a href="copies-and-links.html#rm"><code>rm</code></a></th><td>Remove files</td></tr>
+<tr><th scope="row"><a href="copies-and-links.html#ln"><code>ln</code></a></th><td>Create hard and symbolic links</td></tr>
+<tr><th scope="row"><a href="copies-and-links.html#touch"><code>touch</code></a></th><td>Create a file or change its timestamps</td></tr>
+<tr><th scope="row"><a href="copies-and-links.html#install"><code>install</code></a></th><td>Copy with explicit permissions</td></tr>
+<tr><th scope="row"><a href="copies-and-links.html#mktemp"><code>mktemp</code></a></th><td>Create a temporary file safely</td></tr>
 </tbody></table></div>
 </section>
-<section class="chapter" aria-labelledby="sync-and-byte-ranges">
+<section aria-labelledby="sync-and-byte-ranges" class="chapter">
 <h2 id="sync-and-byte-ranges"><a href="sync-and-byte-ranges.html">Sync directories and work with bytes</a></h2>
-<div class="table-scroll" role="region" aria-labelledby="sync-and-byte-ranges" tabindex="0"><table>
+<div aria-label="Sync directories and work with bytes — Command / Use it to" aria-labelledby="sync-and-byte-ranges" class="table-scroll obj-table" data-object="comparison" data-source="table-2" role="region" tabindex="0"><table><caption>Sync directories and work with bytes — Command / Use it to</caption>
 <thead><tr><th scope="col">Command</th><th scope="col">Use it to</th></tr></thead>
 <tbody>
-<tr><td><a href="sync-and-byte-ranges.html#rsync"><code>rsync</code></a></td><td>Synchronize files incrementally</td></tr>
-<tr><td><a href="sync-and-byte-ranges.html#rclone"><code>rclone</code></a></td><td>Copy or synchronize local and cloud paths</td></tr>
-<tr><td><a href="sync-and-byte-ranges.html#dd"><code>dd</code></a></td><td>Copy a specific number of bytes</td></tr>
-<tr><td><a href="sync-and-byte-ranges.html#truncate"><code>truncate</code></a></td><td>Set a file&#x27;s logical size</td></tr>
+<tr><th scope="row"><a href="sync-and-byte-ranges.html#rsync"><code>rsync</code></a></th><td>Synchronize files incrementally</td></tr>
+<tr><th scope="row"><a href="sync-and-byte-ranges.html#rclone"><code>rclone</code></a></th><td>Copy or synchronize local and cloud paths</td></tr>
+<tr><th scope="row"><a href="sync-and-byte-ranges.html#dd"><code>dd</code></a></th><td>Copy a specific number of bytes</td></tr>
+<tr><th scope="row"><a href="sync-and-byte-ranges.html#truncate"><code>truncate</code></a></th><td>Set a file's logical size</td></tr>
 </tbody></table></div>
 </section>
-<section class="chapter" aria-labelledby="check">
+<section aria-labelledby="check" class="chapter">
 <h2 id="check">Check your understanding</h2>
-<details><summary>What changes when the source argument to rsync gains a trailing slash?</summary>
-<p>With the slash, rsync copies the directory&#x27;s contents into the destination; without it, rsync copies the directory itself under the destination.</p></details>
+<details data-object="disclosure" data-source="disclosure-1"><summary>What changes when the source argument to rsync gains a trailing slash?</summary>
+<p>With the slash, rsync copies the directory's contents into the destination; without it, rsync copies the directory itself under the destination.</p></details>
 </section>
 <footer class="footer">
 <a href="../index.html">All CLI topics</a>
 </footer>
-</main>
-</div>
-</body>
-</html>
+</main></div></body></html>

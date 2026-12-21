@@ -67,6 +67,11 @@ The practical lessons point to Brian Ward’s *How Linux Works* (3rd edition); t
 
 Use [Lesson 17 — Linux systems deep dive](17-linux-systems-deep-dive.html) as a capstone after the process and service lessons. Each area links to hands-on work and leads into a [worked service investigation](17-linux-systems-deep-dive.html#capstone).
 
+Two optional readings go with the investigation exercises:
+
+- Brendan Gregg, *Systems Performance: Enterprise and the Cloud*, 2nd ed. (2021): use chapter 2 and appendix A with the [performance baseline and resource checks](17-linux-systems-deep-dive.html#performance-baseline), chapter 9 with [storage metrics](17-linux-systems-deep-dive.html#storage), and chapter 10 with [request latency](10-networking.html#request-latency).
+- Evi Nemeth, Garth Snyder, Trent R. Hein, Ben Whaley, and Dan Mackin, *UNIX and Linux System Administration Handbook*, 5th ed. (2017): use chapters 2 and 10 with [service and log evidence](09-boot-services-and-logs.html#missing-log-evidence), chapter 20 with the [backup restore check](08-storage-and-devices.html#restore-check), and chapters 28–29 with the [capstone](17-linux-systems-deep-dive.html#capstone).
+
 | Area | What to explain and diagnose |
 | --- | --- |
 | [Architecture](17-linux-systems-deep-dive.html#architecture) | Kernel and userspace, system calls, and how kernel entry differs from a context switch. |

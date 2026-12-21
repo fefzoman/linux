@@ -787,6 +787,16 @@ sudo tcpdump -ni any 'tcp port 443' -c 20
 sudo tcpdump -ni any 'udp port 53 or tcp port 53' -c 20
 </code></pre></div>
 <p>Packet captures can contain private addresses, domain names, cookies, and other sensitive data. Capture narrowly, store securely, and do not publish raw captures without reviewing them. In HTTPS, encrypted application bodies are not readable simply because packets were captured.</p>
+<h3 id="request-latency">10.5 A successful request can still be slow</h3>
+<p>For a direct HTTP request, separate name lookup, connection setup, time until the first response byte, and the rest of the transfer. With the <a href="cli-tool/06-networking/sockets-and-http.html#main">loopback lab server</a> running, sample your own server without a proxy:</p>
+<div class="obj-code" data-object="code" data-source="request-timings"><p class="obj-label">Time one local HTTP request</p><pre aria-label="Time one local HTTP request" tabindex="0"><code class="language-bash">curl --noproxy '*' --max-time 5 -sS -o /dev/null \
+  -w 'HTTP=%{http_code} lookup=%{time_namelookup}s connect=%{time_connect}s first_byte=%{time_starttransfer}s total=%{time_total}s\n' \
+  http://127.0.0.1:8765/
+</code></pre></div>
+<p>On loopback with a numeric address, this doesn’t measure DNS or a remote path. The times are cumulative: subtract <code>connect</code> from <code>first_byte</code> to estimate the interval after TCP connection through the first byte. That includes request transit, server work and the start of the response, not just server execution. Compare successful responses for the same endpoint and request under similar load; keep proxy and connection reuse differences in mind.</p>
+<details><summary>Check: where did a successful request spend its time?</summary>
+<p>If a direct plain HTTP request connects at 0.02 s, sees its first byte at 1.20 s, and finishes at 1.22 s, about 1.18 s elapsed after connecting and before the first byte. Check server request logs and downstream dependencies for the same request before blaming transfer bandwidth.</p>
+</details>
 <hr/>
 </section><section aria-labelledby="11-hands-on-labs" class="chapter"><h2 id="11-hands-on-labs">Hands-on labs</h2><p><strong>Practice rules:</strong> use your normal user account; don't change routes, interfaces, firewall settings, or system DNS. All outputs shown in the lesson are illustrative. If a command is missing, identify which tool/package provides it rather than installing software during a read-only exercise. On a container, some interfaces/privileges/services are absent by design.</p>
 <h3 id="lab-1--inventory-your-machine-and-interface-states">Lab 1 — Inventory your machine and interface states</h3>
@@ -1182,6 +1192,7 @@ journalctl -u systemd-resolved -n 30 --no-pager
 <li><code>resolvectl(1)</code> — https://man7.org/linux/man-pages/man1/resolvectl.1.html</li>
 <li><code>ip-route(8)</code> — https://man7.org/linux/man-pages/man8/ip-route.8.html</li>
 <li>Practical local manual pages: <code>man ip</code>, <code>man ip-route</code>, <code>man ip-neighbour</code>, <code>man ss</code>, <code>man getent</code>, <code>man curl</code>.</li>
+<li>Gregg, <cite>Systems Performance</cite>, 2nd ed., §10.5.4 (network latency analysis); Nemeth et al., <cite>UNIX and Linux System Administration Handbook</cite>, 5th ed., chapters 13, 15, and 16 (TCP/IP, routing, and DNS).</li>
 </ul>
 <p>The same layered diagnostic method applies to VMs, containers, and cloud networks. To explore firewalling and isolation further, look at netfilter/nftables, routing policy, network namespaces, bridge networking, and Kubernetes networking.</p>
 <p><strong>Next lesson:</strong> <a href="11-network-services-and-file-sharing.html">Configure persistent networking, verify an SSH service, and choose a file-sharing workflow</a>.</p>

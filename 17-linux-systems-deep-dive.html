@@ -101,19 +101,30 @@ findmnt -t cgroup2 -o TARGET,ROOT,FSTYPE</code></pre></div>
 
 <section class="chapter" aria-labelledby="capstone">
 <h2 id="capstone">Capstone: investigate a slow, empty report</h2>
+<h3 id="performance-baseline">Define the symptom before choosing a tool</h3>
+<p>Record the report’s expected result and runtime, input size, time window, and what changed. Compare a slow run with a known-good run using similar inputs and load. Diagnose correctness and speed separately: a fast run that writes an empty report is not a baseline for a successful one.</p>
+<p>For the slow run, apply Gregg’s <strong>USE method</strong>. For each relevant resource, check <strong>utilization</strong> (how much is in use), <strong>saturation</strong> (whether work waits), and <strong>errors</strong> (what failed or had to retry). Use measurements from the same interval and scope; an unavailable counter means unknown, not zero.</p>
+<ul>
+<li><strong>CPU:</strong> compare host and per-CPU busy time with runnable demand. At the workload’s cgroup, check throttling separately: spare host CPU does not give a capped group more runtime.</li>
+<li><strong>Memory:</strong> compare usage with headroom or a cgroup limit, then look for reclaim stalls or swap traffic and check for OOM events.</li>
+<li><strong>Storage:</strong> map the report path to its backing device, then compare busy time, queue length and latency with the healthy interval. Check kernel logs for device errors rather than taking a busy percentage as proof of saturation.</li>
+</ul>
 <p>On a systemd host a timer launches a script containing <code>collect | summarize &gt;report.txt</code>. Work from this synthetic evidence; nothing needs to be installed or stressed. The journal shows a timer activation, then a service success with a zero-byte report. The producer logs <code>EACCES</code> opening its input; it exits 1, while the consumer exits 0 on empty input. On a separate slow run after access is corrected, host CPUs are mostly idle, the service group has <code>cpu.max</code> of <code>50000 100000</code>, and <code>nr_throttled</code> rises by 85 of 100 periods. Memory event counters are unchanged; sampled block latency is normal.</p>
 <ol>
 <li>Trace which process sets up the pipe and report descriptor, and which crosses into the kernel to open the input. What does timer activation actually establish?</li>
 <li>Why did the service look successful? Which identity and pathname evidence would you collect before changing permissions?</li>
 <li>Which measurement supports a quota bottleneck on the later run? What would you look for instead if the unit died rather than finished slowly?</li>
+<li>A known-good run with the same input and quota had no throttling in its sample. Why is the counter difference more useful than either host CPU average? What result would weaken the quota hypothesis?</li>
 </ol>
 <details><summary>Compare your reasoning</summary>
 <ol>
 <li>The script's shell wires descriptors and opens or truncates the output before running the consumer. The producer's path open reaches the kernel, which checks the caller's credentials against the resolved path and applicable policies. The timer requested unit activation; it did not validate payload or contents.</li>
 <li>The script reported the last stage's zero status. Use explicit status handling or Bash <code>pipefail</code>, and validate the report before publishing it; exit checking alone does not save the old report from truncation. Check the service's effective IDs/groups, its mount view, ancestor search permission, target ACL and mask, and applicable unit restrictions. A successful read as your login is not evidence for the service account.</li>
-<li>The climbing throttling count during the incident and the limited runtime budget explain delays despite spare host CPU; this evidence does not rule out other bottlenecks. For a killed unit, correlate manager termination status and time with cgroup memory event deltas and kernel OOM logs. For a storage hypothesis, map the report path to its filesystem and device, then compare interval I/O latency and pressure.</li>
+<li>The climbing throttling count during the incident supports a quota bottleneck despite spare host CPU; this evidence does not rule out other bottlenecks. For a killed unit, correlate manager termination status and time with cgroup memory event deltas and kernel OOM logs. For a storage hypothesis, map the report path to its filesystem and device, then compare interval I/O latency and pressure.</li>
+<li>The affected group exhausted its budget during the slow window, unlike the known-good run. A similarly slow run with no throttling at the group or its ancestors weakens the quota hypothesis. If you test a quota change in a disposable lab, change only that limit and check both report runtime and contents.</li>
 </ol>
 </details>
+<p>Further reading: Gregg, <cite>Systems Performance</cite>, 2nd ed., §§2.5.9 and 2.5.16 (USE and baselines), and appendix A (Linux resource checklist); Nemeth et al., <cite>UNIX and Linux System Administration Handbook</cite>, 5th ed., chapters 28–29 (monitoring and performance analysis).</p>
 </section>
 <footer class="footer"><span>Linux fieldnotes</span><a href="index.html">All lessons</a><a href="#main">Back to top ↑</a></footer>
 </main></div></body></html>

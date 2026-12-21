@@ -664,6 +664,11 @@ tail -n 30 /var/log/syslog
 tail -n 30 /var/log/messages
 </code></pre></div>
 <p>A system can use the journal <em>without</em> creating either <code>syslog</code> or <code>messages</code> text files.</p>
+<h3 id="missing-log-evidence">Case: a quiet journal after reboot</h3>
+<p>At 08:55 a service fails; at 09:00 the host reboots; at 09:05 a current-boot query shows a successful start. Before concluding that the earlier failure left no evidence, check which boots are visible with <code>journalctl --list-boots</code>. If the previous boot is listed, query that boot and the affected unit without a severity filter first. If it isn’t visible, check authorized application logs, rotated syslog files, or an existing central log collector for the original time window. Compare timestamps in the same time zone.</p>
+<details><summary>Check: does the successful start explain the earlier failure?</summary>
+<p>No. It describes a different boot. If the earlier records are unavailable, report the evidence gap rather than treating a blank result as proof that nothing failed.</p>
+</details>
 </section><section aria-labelledby="13-diagnosing-boot-delays-and-failed-services" class="chapter"><h2 id="13-diagnosing-boot-delays-and-failed-services">Diagnosing boot delays and failed services</h2><p>Start from <strong>symptom → stage → evidence</strong> rather than guessing commands.</p>
 <div aria-label="Diagnosing boot delays and failed services — Symptom / First investigation / Likely areas" class="table-scroll obj-table" data-object="comparison" data-source="table-11" role="region" tabindex="0"><table><caption>Diagnosing boot delays and failed services — Symptom / First investigation / Likely areas</caption>
 <thead>
@@ -986,6 +991,7 @@ systemd-analyze verify "$HOME/linux-boot-lesson/demo.service"
 <li><a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html">systemd.unit — dependencies and unit files</a></li>
 <li><a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html">systemd.service — service types and execution</a></li>
 <li><a href="https://www.freedesktop.org/software/systemd/man/latest/journalctl.html">journalctl — querying the journal</a></li>
+<li>Nemeth et al., <cite>UNIX and Linux System Administration Handbook</cite>, 5th ed., chapters 2 and 10 (service management, journal storage, syslog, and log rotation).</li>
 <li>Locally: <code>man bootup</code>, <code>man systemd.unit</code>, <code>man systemd.service</code>, <code>man journalctl</code> (where available).</li>
 </ul>
 <p><strong>Concept connections:</strong> Processes (PID 1, process supervision), users and permissions (<code>User=</code> and log access), filesystems (root mounting, <code>/boot</code>, <code>/run</code>, <code>/var</code>), shell (<code>stdout</code>/<code>stderr</code> and pipelines), networking (service readiness, sockets).</p>

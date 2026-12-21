@@ -24,6 +24,11 @@ udevadm monitor --kernel --udev --subsystem-match=block  # stop with Ctrl-C
 <li><strong>LVM:</strong> physical volumes (PVs) supply extents to a volume group (VG); logical volumes (LVs) consume those extents and appear as block devices. Read the stack with <code>pvs</code>, <code>vgs</code>, and <code>lvs</code> on an LVM host. Adding storage to an LV and growing its filesystem are separate steps unless a tool explicitly coordinates them. Shrinking is filesystem-dependent and can destroy data; an LVM snapshot is not an independent backup.</li>
 <li><strong>Repair:</strong> diagnose the device and read the kernel logs first. For suspected failing hardware, preserve data on healthy media before running a repair on a copy. Unmount an ext4 filesystem before checking it; <code>e2fsck -n</code> on an unmounted ext4 image is a non-writing check, not a repair. Use the filesystem’s own recovery tools; don’t apply ext4 instructions to XFS or Btrfs.</li>
 </ul>
+<h3 id="restore-check">Verify that a backup can be restored</h3>
+<p>A local snapshot may let you undo a bad edit, but it can disappear with the device or pool it depends on. Keep a separate backup and rehearse restoring a representative directory to an empty scratch location, never over the original. Compare file contents and any metadata the workload relies on, such as permissions and symbolic links. Record which recovery point you restored and how long it took.</p>
+<details><summary>Check: the backup job succeeded. What does that prove?</summary>
+<p>It reports that the job finished, not that the right files were included or that you can restore them in time. A scratch restore tests those two assumptions. Separately, verify that losing the source device or pool would not also lose access to the backup.</p>
+</details>
 </section>
 <section aria-labelledby="image-lab" class="chapter"><h2 id="image-lab">Lab — practice on regular files, not a disk</h2>
 <p>On Linux with util-linux and e2fsprogs, create two scratch images. The first shows a partition table; the second represents the contents of a partition. No loop device, mount, or root access is needed. Nothing below targets <code>/dev</code>.</p>
@@ -42,6 +47,6 @@ udevadm monitor --kernel --udev --subsystem-match=block  # stop with Ctrl-C
 </code></pre></div>
 <p>The single <code>-F</code> allows formatting a regular file. It belongs only in this scratch-image lab, not in a command aimed at a disk.</p>
 <p><strong>Check:</strong> Which output reports a partition’s boundaries, and which reports an ext4 UUID? Why would the UUID be absent if you stopped after partitioning? Compare your answer with <a href="02-filesystems.html#4-partitions-filesystems-and-mount-points">the mount model in Lesson 03</a>.</p>
-<p>Further reading: Ward, <cite>How Linux Works</cite>, chapters 3–4; <a href="https://man7.org/linux/man-pages/man8/sfdisk.8.html"><code>sfdisk(8)</code></a>; <a href="https://man7.org/linux/man-pages/man8/e2fsck.8.html"><code>e2fsck(8)</code></a>.</p>
+<p>Further reading: Nemeth et al., <cite>UNIX and Linux System Administration Handbook</cite>, 5th ed., chapter 20 (storage layers, snapshots, and backup strategy); Ward, <cite>How Linux Works</cite>, chapters 3–4; <a href="https://man7.org/linux/man-pages/man8/sfdisk.8.html"><code>sfdisk(8)</code></a>; <a href="https://man7.org/linux/man-pages/man8/e2fsck.8.html"><code>e2fsck(8)</code></a>.</p>
 </section>
 <footer class="footer"><span>Linux fieldnotes</span><a href="06-package-manager.html">← Lesson 07</a><a href="09-boot-services-and-logs.html">Lesson 09 →</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>

@@ -65,6 +65,21 @@ The practical lessons point to Brian Ward’s *How Linux Works* (3rd edition); t
 
 ## How to study
 
+Use [Lesson 17 — Linux systems deep dive](17-linux-systems-deep-dive.html) as a capstone after the process and service lessons. Each area links to hands-on work and leads into a [worked service investigation](17-linux-systems-deep-dive.html#capstone).
+
+| Area | What to explain and diagnose |
+| --- | --- |
+| [Architecture](17-linux-systems-deep-dive.html#architecture) | Kernel and userspace, system calls, and how kernel entry differs from a context switch. |
+| [Processes](17-linux-systems-deep-dive.html#processes) | PID and thread identity, fork/exec inheritance, signals, zombies, and reaping. |
+| [Memory](17-linux-systems-deep-dive.html#memory) | Virtual memory, RSS/PSS, page cache, swap, pressure, and host vs cgroup OOM evidence. |
+| [CPU](17-linux-systems-deep-dive.html#cpu) | Scheduling, context switches, load average, and quota throttling despite idle CPUs. |
+| [Filesystems](17-linux-systems-deep-dive.html#filesystems) | Inodes, descriptors, mounts, ext4 and XFS journaling and maintenance differences. |
+| [Storage](17-linux-systems-deep-dive.html#storage) | Map files to block devices and distinguish IOPS, throughput, and latency. |
+| [Services](17-linux-systems-deep-dive.html#services) | Separate systemd timer activation, service outcome, and journald evidence. |
+| [Permissions](17-linux-systems-deep-dive.html#permissions) | Users and groups, ACL masks, sudo policy, and running vs file capabilities. |
+| [Isolation](17-linux-systems-deep-dive.html#isolation) | Namespace views versus hierarchical cgroup resource limits. |
+| [Shell](17-linux-systems-deep-dive.html#shell) | Pipes, redirection order, subshells, and exit codes. |
+
 Read the explanation first, then use the diagrams and command examples to trace the mechanism on your own machine. Work through the available labs and self-checks before returning to command references. Aim to explain the result, not just reproduce the output.
 
 Keep connecting later topics to earlier ones. A service is a process running with credentials; it reads configuration through paths and permissions, comes from installed software, and may expose a network socket. A failed request can involve any of those layers.

@@ -6,6 +6,7 @@
 <h1>Linux systems deep dive</h1>
 <p class="lede">Trace a scheduled report from shell syntax to kernel work. When it runs slowly or fails, decide which layer to measure before changing anything.</p>
 </header>
+<p><strong>Prerequisites:</strong> Complete <a href="07-shell-and-text-tools.html">shell streams</a>, <a href="04-linux-processes.html">processes</a>, <a href="05-users-groups-permissions.html">permissions</a>, <a href="09-boot-services-and-logs.html">services</a>, and <a href="12-desktops-and-virtualization.html#container-model">isolation</a>. The C track is optional: you can do the report lab without a compiler or a live systemd service.</p>
 <p>Start after <a href="04-linux-processes.html">Processes</a> and <a href="09-boot-services-and-logs.html">Boot, services, and logs</a>. Follow the links for component labs, or work through the ten sections and predict the results in the capstone. The inspection examples are read-only and require Linux with Bash; optional tools, a systemd manager, or kernel interfaces may be absent. Skip unavailable steps rather than elevating privileges or changing host settings.</p>
 
 <section class="chapter" aria-labelledby="architecture">
@@ -124,6 +125,34 @@ findmnt -t cgroup2 -o TARGET,ROOT,FSTYPE</code></pre></div>
 <li>The affected group exhausted its budget during the slow window, unlike the known-good run. A similarly slow run with no throttling at the group or its ancestors weakens the quota hypothesis. If you test a quota change in a disposable lab, change only that limit and check both report runtime and contents.</li>
 </ol>
 </details>
+<h3 id="publish-lab">Lab — preserve the last good report</h3>
+<p>Use Bash and standard command-line utilities. No service, elevated privileges, or production data are needed. The first pipeline deliberately reads a missing input in a new temporary directory; the next two runs stage their output before deciding whether to publish it. Run the complete block in one terminal.</p>
+<div class="obj-code" data-object="code" data-source="publish-lab"><p class="obj-label">Compare status, output bytes, and staged publication</p><pre aria-label="Compare direct and staged report publication" tabindex="0"><code class="language-bash">(
+  work=$(mktemp -d) || exit 1
+  cd "$work" || exit 1
+  trap 'rm -f -- "$work/report.txt" "$work/staged.txt" "$work/input.txt"; rmdir -- "$work"' EXIT
+
+  set +o pipefail
+  printf 'last good report\n' &gt; report.txt
+  cat missing.txt | sort &gt; report.txt
+  printf 'direct pipeline status: %s\n' "$?"
+  wc -c &lt; report.txt
+
+  set -o pipefail
+  printf 'last good report\n' &gt; report.txt
+  printf '%s\n' beta alpha &gt; input.txt
+  for source in missing.txt input.txt; do
+    if cat "$source" | sort &gt; staged.txt &amp;&amp; test -s staged.txt; then
+      mv -- staged.txt report.txt || exit 1
+    else
+      printf 'Not publishing %s\n' "$source"
+    fi
+    cat report.txt
+  done
+)
+</code></pre></div>
+<p>Expect a diagnostic on stderr but a pipeline status of <code>0</code> and a byte count of <code>0</code> for the first run. The shell truncates <code>report.txt</code> while opening redirects; <code>sort</code> receives no input and succeeds. With <code>pipefail</code>, the missing-file run prints <code>Not publishing missing.txt</code> and leaves <code>last good report</code> available. The valid run publishes two lines, <code>alpha</code> then <code>beta</code>. <code>test -s</code> checks that the staged file is nonempty, not that its contents are correct; adapt the independent check to a schema or expected record count. Try an empty input and predict why the publication is rejected even though both commands succeed.</p>
+<p>On a regular local filesystem, renaming a staged file within the same directory replaces the visible name atomically; a reader already holding the old file open still has that old file. Atomic visibility is not crash durability. User-space buffering may delay the write until a flush, kernel buffered writes usually enter the page cache, and writeback moves dirty pages toward storage later. A durability protocol must check errors, synchronize the file, perform the rename, then synchronize the directory as appropriate; see <a href="https://man7.org/linux/man-pages/man2/fsync.2.html">fsync(2)</a>. Direct I/O can bypass the page cache under filesystem-specific constraints; it does not by itself make a rename durable. The scratch lab has one writer and intentionally does not test power loss.</p>
 <p>Further reading: Gregg, <cite>Systems Performance</cite>, 2nd ed., §§2.5.9 and 2.5.16 (USE and baselines), and appendix A (Linux resource checklist); Nemeth et al., <cite>UNIX and Linux System Administration Handbook</cite>, 5th ed., chapters 28–29 (monitoring and performance analysis).</p>
 </section>
 <footer class="footer"><span>Linux fieldnotes</span><a href="index.html">All lessons</a><a href="18-profiling-and-tracing.html">Lesson 18 →</a><a href="#main">Back to top ↑</a></footer>

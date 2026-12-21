@@ -2,7 +2,7 @@
 
 What happens between typing a command and getting a result? These lessons build a connected picture of Linux: how the kernel runs programs, how files and permissions shape their work, and how services communicate over a network. The material starts with fundamentals and progresses toward practical system investigation.
 
-Open the [course index](index.html) in your browser to browse all lessons, or go straight to [Lesson 01 — Linux fundamentals](01-linux-overview.html). No build or local server is needed to read the lessons.
+Open the [course index](index.html) in your browser to browse all lessons, or go straight to [Lesson 01 — Linux fundamentals](01-linux-overview.html#start). No build or local server is needed to read the lessons.
 
 Use the [Linux command-line inventory](cli-tool/index.html) for hands-on practice with utilities, from text processing and file search to monitoring, troubleshooting, and modern alternatives.
 
@@ -10,10 +10,10 @@ Use the [Linux command-line inventory](cli-tool/index.html) for hands-on practic
 
 ### Beginner path
 
-1. **Get comfortable at the terminal (01–02).** After the overview, focus on [arguments, quoting, expansion, and globs](07-shell-and-text-tools.html#2-parsing-quoting-expansions-and-patterns) and [streams, redirection, and pipes](07-shell-and-text-tools.html#4-standard-streams-redirects-pipes). You'll use these in later labs. Return to Lesson 02 for text processing and scripting as needed.
+1. **Get comfortable at the terminal (01–02).** After the overview, focus on [arguments, quoting, expansion, and globs](07-shell-and-text-tools.html#2-parsing-quoting-expansions-and-patterns) and [streams, redirection, and pipes](07-shell-and-text-tools.html#4-standard-streams-redirects-pipes). You'll use these in later labs. Run the core shell labs in the order identified at the top of Lesson 02; defer its system-inspection and permissions labs until their topics are introduced.
 2. **Understand the system (03–06).** Follow files and mounts into the directory tree, then see how processes run and how their credentials determine what they can access.
 3. **Work with the system (07–08).** Inspect packages, dependencies, and repositories. Lesson 08 is an optional storage lab you can take any time after Lesson 03.
-4. **Investigate the system (09–10).** Use service state and logs to check whether an application is running, then follow a network request to find out whether it's reachable.
+4. **Investigate the system (09–10).** Use service state and logs to check whether an application is running, then follow a network request to find out whether it's reachable. Continue through Lesson 11 and the [isolation section of Lesson 12](12-desktops-and-virtualization.html#container-model) before the capstone.
 
 Follow the numbers shown on the pages and in the tables below. Some Linux lesson filenames still use the old numbers so existing links keep working.
 
@@ -50,12 +50,12 @@ These lessons aren't required for the beginner path. If you're comfortable runni
 | Lesson | What you’ll practice |
 | --- | --- |
 | [11 — Network services and file sharing](11-network-services-and-file-sharing.html) | Find persistent configuration, verify SSH on a private guest, and rehearse a file sync locally. |
-| [12 — Desktops and virtualization](12-desktops-and-virtualization.html) | Inspect desktop and print services, and distinguish a VM’s kernel from a container’s namespaces. |
+| [12 — Desktops and virtualization](12-desktops-and-virtualization.html) | Distinguish shared-kernel containers from VMs; trace filesystem views, signals, and container startup. Desktop and printing details are optional. |
 | [13 — Building software from source](13-building-software.html) | Build multiple C files with Make and understand staged installation. |
 
 ## Optional track — Linux systems programming in C
 
-Start after the basic shell and process lessons. Use Lesson 13 for a refresher on C builds. Each lesson has a small program you can compile and run without root.
+Start after the shell, process, and networking lessons. Use Lesson 13 to build the first supplied C program; Lessons 14–16 assume basic C. You can skip the C track and still do the capstone and advanced operations labs. Each lesson has a small program you can compile and run without root.
 
 1. [14 — Linux file I/O in C](14-linux-file-io-in-c.html): descriptor I/O, short transfers, filesystem events, locking, and readiness.
 2. [15 — Linux processes and threads in C](15-linux-processes-and-threads-in-c.html): child cleanup, signals, clocks, thread coordination, memory, and privileges.
@@ -80,7 +80,7 @@ Start after the [Lesson 17 capstone](17-linux-systems-deep-dive.html#capstone) a
 
 ## How to study
 
-Use [Lesson 17 — Linux systems deep dive](17-linux-systems-deep-dive.html) as a capstone after the process and service lessons. Each area links to hands-on work and leads into a [worked service investigation](17-linux-systems-deep-dive.html#capstone).
+Use [Lesson 17 — Linux systems deep dive](17-linux-systems-deep-dive.html) as a capstone after the process and service lessons. Each area links to hands-on work and leads into a [worked service investigation](17-linux-systems-deep-dive.html#capstone) and a [safe publication lab](17-linux-systems-deep-dive.html#publish-lab). For maintainers, the [curriculum review ledger](curriculum-review.md) records the dependency map and verification boundaries.
 
 Two optional readings go with the investigation exercises:
 
@@ -106,7 +106,7 @@ Keep connecting later topics to earlier ones. A service is a process running wit
 
 ## Practice environment and safety
 
-The pre-Linux Python experiments use the standard library; native samples require a C11 compiler. Portable examples support Linux/macOS on x86-64 and ARM64; `/proc`, `/sys`, affinity and device tools are labeled Linux-only. Samples are bounded and need no root access.
+The optional architecture track’s Python experiments use the standard library; native samples require a C11 compiler. Portable examples support Linux/macOS on x86-64 and ARM64; `/proc`, `/sys`, affinity and device tools are labeled Linux-only. Samples are bounded and need no root access.
 
 For the existing Linux lessons, use a Linux environment with Bash and common GNU utilities for the exercises. Package-manager examples differ by distribution; the boot and service lesson targets systemd-based hosts. Networking uses `ip` and `ss`, with additional tools marked where needed. Minimal containers and other restricted environments may not expose all the services, devices, or logs shown in the lessons.
 

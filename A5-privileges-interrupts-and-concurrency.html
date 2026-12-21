@@ -60,7 +60,7 @@
 <p class="vector-hint">Scroll horizontally to read the full diagram.</p>
 <p class="diagram-note">This illustrates separately atomic loads/stores. Unsynchronized conflicting non-atomic C accesses are undefined behavior, not just a lost update.</p>
 <figcaption id="arch-lost-update-caption">Protect the whole update with read-modify-write or a lock; coherence alone is not enough.</figcaption></figure>
-</section><section aria-labelledby="experiment-1--a-defined-lost-update-then-a-repair" class="chapter"><h2 id="experiment-1--a-defined-lost-update-then-a-repair">Experiment 1 — A defined lost update, then a repair</h2><p><strong>Setup:</strong> C11 compiler and POSIX threads. Use <code>work=$(mktemp -d); cd "$work"</code>. The broken algorithm uses atomic loads/stores, so its lost update is defined behavior rather than a C data race. A reusable mutex/condition-variable barrier forces both reads before either write.</p>
+</section><section aria-labelledby="experiment-1--a-defined-lost-update-then-a-repair" class="chapter"><h2 id="experiment-1--a-defined-lost-update-then-a-repair">Experiment 1 — A defined lost update, then a repair</h2><p><strong>Setup:</strong> C11 compiler and POSIX threads. Use <code>work=$(mktemp -d) &amp;&amp; cd "$work"</code>. Stop if setup fails. The broken algorithm uses atomic loads/stores, so its lost update is defined behavior rather than a C data race. A reusable mutex/condition-variable barrier forces both reads before either write.</p>
 <div class="obj-code" data-object="code" data-source="code-1"><p class="obj-label">Experiment 1 — A defined lost update, then a repair — example 1</p><pre aria-label="Experiment 1 — A defined lost update, then a repair — example 1" tabindex="0"><code class="language-bash">cat &gt; counter.c &lt;&lt;'C'
 #include &lt;assert.h&gt;
 #include &lt;pthread.h&gt;
@@ -119,9 +119,8 @@ else:
     print("this Python/platform does not expose sched_getaffinity")
 print("PID:", os.getpid())
 PYTHON
-# Optional, Linux only:
-strace -e trace=write python3 -c 'import os; os.write(1, b"hello\n")'
 </code></pre></div>
+<p>Optional Linux observation if <code>strace</code> is installed and permitted: <code>strace -e trace=write python3 -c 'import os; os.write(1, b"hello\n")'</code>.</p>
 <p><strong>Observe and interpret:</strong> Affinity can restrict where a thread runs without changing the host’s reported logical CPU count. CPU quotas can further limit total runtime. Pinning does not reserve a physical core or prevent an SMT sibling from running. The optional trace shows a kernel <code>write</code> request and returned byte count, not proof of a process switch. Tracing perturbs timing; it is not a benchmark. Cleanup: none; no affinity is changed.</p>
 </section><section aria-labelledby="linux-connection-and-self-check" class="chapter"><h2 id="linux-connection-and-self-check">Linux connection and self-check</h2><p><a href="04-linux-processes.html">Processes</a> explains scheduling, signals and thread lifecycles; <a href="05-users-groups-permissions.html">Permissions</a> explains credentials checked by kernel services. Parallel data operators need synchronization if they share metadata even when each worker processes a different partition.</p>
 <ol>

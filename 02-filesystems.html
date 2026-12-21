@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="How does a pathname lead to bytes on a disk—or to information supplied by the kernel? Follow directory entries, inodes, links, and mounts to find out."><meta name="theme-color" content="#f7f5ef"><title>Lesson 03 — Filesystems, Inodes, Links, and Mount Points</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/design-system.css"><link rel="stylesheet" href="assets/objects.css"><script src="assets/design-system.js" defer></script><script src="assets/objects.js" defer></script></head>
 <body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="index.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 03</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#1-the-big-picture-what-is-a-filesystem"><span>01</span>The big picture: what is a filesystem?</a></li><li><a href="#2-inodes-what-identifies-a-file"><span>02</span>Inodes: what identifies a file?</a></li><li><a href="#3-hard-links-and-symbolic-links"><span>03</span>Hard links and symbolic links</a></li><li><a href="#4-partitions-filesystems-and-mount-points"><span>04</span>Partitions, filesystems, and mount points</a></li><li><a href="#5-vfs-why-the-same-commands-work-everywhere"><span>05</span>VFS: why the same commands work everywhere</a></li><li><a href="#6-quick-mental-model-and-practice"><span>06</span>Quick mental model and practice</a></li></ol></nav></aside><main id="main"><header class="hero"><div class="eyebrow">03 / Filesystems &amp; storage</div><h1>Filesystems.<br/><em>Follow the names to the data.</em></h1><p class="lede">How does a pathname lead to bytes on a disk—or to information supplied by the kernel? Follow directory entries, inodes, links, and mounts to find out.</p>
 </header>
+<p><strong>Before you begin:</strong> Use <a href="01-linux-overview.html#section-5">paths</a> and <a href="07-shell-and-text-tools.html#4-standard-streams-redirects-pipes">redirection</a>. By the end, predict what happens to a name, its inode, and a process's open file when a report is renamed or removed.</p>
 <section aria-labelledby="1-the-big-picture-what-is-a-filesystem" class="chapter"><h2 id="1-the-big-picture-what-is-a-filesystem">The big picture: what is a filesystem?</h2><p>A <strong>filesystem</strong> is the set of rules and data structures used to <strong>organize, store, locate, retrieve, and manage files</strong>. A disk/SSD exposes addressable storage blocks; those blocks have no inherent filenames, directories, ownership, permissions, or file sizes. The filesystem supplies those abstractions.</p>
 <figure aria-labelledby="diagram-0201-caption" class="lesson-diagram vector-figure" data-object="topology" data-source="diagram-1">
 <strong class="diagram-title obj-label">How Linux reads a file</strong>
@@ -335,9 +336,11 @@ mount → makes a filesystem accessible at a directory
 VFS → common Linux interface across filesystem types
 FD → process-local handle for an opened file
 </code></pre></div>
-<p>Try the following in a disposable directory:</p>
-<div class="obj-code" data-object="code" data-source="code-13"><p class="obj-label">Quick mental model and practice — example 13</p><pre aria-label="Quick mental model and practice — example 13" tabindex="0"><code class="language-bash">mkdir -p /tmp/linux-fs-lesson &amp;&amp; cd /tmp/linux-fs-lesson
-echo 'Hello' &gt; original.txt
+<p>On Linux with Bash, core utilities, and <code>findmnt</code>, run the whole block in one shell. Parentheses isolate the directory change. The workspace is new on every run; the block removes only the files it creates.</p>
+<div class="obj-code" data-object="code" data-source="code-13"><p class="obj-label">Quick mental model and practice — example 13</p><pre aria-label="Quick mental model and practice — example 13" tabindex="0"><code class="language-bash">(
+work=$(mktemp -d) || exit 1
+cd "$work" || exit 1
+printf 'Hello\n' &gt; original.txt
 ln original.txt hard.txt
 ln -s original.txt soft.txt
 ls -li original.txt hard.txt soft.txt
@@ -347,6 +350,14 @@ rm original.txt
 cat hard.txt         # works: shared inode is still linked
 cat soft.txt         # fails: target pathname is missing
 findmnt -T .         # identify filesystem hosting this directory
+exec 3&lt;hard.txt      # open the file on descriptor 3 of this shell
+rm -- hard.txt       # remove the last name
+cat &lt;&amp;3             # read the still-open file: Hello
+exec 3&lt;&amp;-            # close the shell's descriptor
+rm -- soft.txt
+cd / &amp;&amp; rmdir "$work"
+)
 </code></pre></div>
+<p><strong>Interpret:</strong> The first two columns in <code>ls -li</code> identify the inode and show the mode; compare the inode numbers for <code>original.txt</code> and <code>hard.txt</code>. The link count starts at two. The symlink remains but resolves to a missing name after <code>rm original.txt</code>. <code>exec</code> with only a redirection changes the current shell’s open descriptors; <code>cat &lt;&amp;3</code> uses the existing open file as input without looking up its old pathname. A log writer can likewise keep consuming disk space after someone deletes its log. Predict what a second <code>cat &lt;&amp;3</code> before closing would print: the first read advanced the shared file position to the end.</p>
 <p><strong>Remember:</strong> <em>Storage supplies blocks; a filesystem creates file semantics; directory entries provide names; inodes describe objects; hard links share inodes; symlinks store paths; mounts join filesystem trees; VFS provides one API.</em></p>
 </section><footer class="footer"><span>Linux fieldnotes</span><a href="07-shell-and-text-tools.html">← Lesson 02</a><a href="03-root-directory-tree.html">Lesson 04 →</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>

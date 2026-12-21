@@ -6,6 +6,7 @@
 <h1>Cloud, kernel, and data-center operations</h1>
 <p class="lede">Follow a service from provisioned capacity to a healthy rollout, then plan maintenance around real failure domains and recovery options.</p>
 </header>
+<p><strong>Entry check:</strong> Review the <a href="12-desktops-and-virtualization.html#container-model">Linux container model</a> and bring the alert criteria from <a href="24-monitoring-and-alerting.html#alerts">Lesson 24</a>. The exercise uses supplied release evidence; no cluster or kernel change is needed.</p>
 <p>Use the <a href="12-desktops-and-virtualization.html#virtualization">VM and container comparison</a> and the <a href="09-boot-services-and-logs.html#13-diagnosing-boot-delays-and-failed-services">boot troubleshooting lesson</a>. All decisions below use synthetic evidence; no cloud account or cluster is needed.</p>
 
 <section class="chapter" aria-labelledby="provision">
@@ -16,7 +17,7 @@
 
 <section class="chapter" aria-labelledby="rollout">
 <h2 id="rollout">Distinguish container startup, readiness, and health</h2>
-<p>In Kubernetes, a Deployment manages ReplicaSets during a rollout, the scheduler assigns Pods to nodes, and a Service gives clients a stable way to reach eligible endpoints. Resource requests influence scheduling; a CPU limit can throttle work, and a memory limit can lead to an OOM kill. Set those values from measurements and leave enough node capacity to absorb a replica or node loss.</p>
+<p>In Kubernetes, a Deployment manages ReplicaSets during a rollout, the scheduler assigns Pods to nodes, and a Service gives clients a stable way to reach eligible endpoints. Resource requests influence scheduling; they are not generally CPU caps. On Linux, the runtime applies limits through mechanisms such as cgroups. A CPU limit can throttle work without killing the process. A memory-limit incident can kill a process; correlate the termination reason and time with group memory events. Set requests and limits from measurements and leave enough capacity to absorb a replica or node loss. See <a href="https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/">Kubernetes resource management</a>.</p>
 <p>A startup probe allows initialization before the other probes take effect. Readiness controls whether a Pod should receive normal Service traffic. Liveness is for a container that needs restarting, not for every transient dependency failure. Restarting every replica because a shared database stalls can make recovery harder. During rollout, compare desired and ready replicas, events, and request-level metrics instead of treating <em>Running</em> as proof of a healthy release.</p>
 </section>
 

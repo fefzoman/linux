@@ -102,9 +102,8 @@ print("representation checks passed")
 PY
 </code></pre></div>
 <p><strong>Observe and interpret:</strong> <code>04030201</code> reverses significance under big-endian decoding. Integer bits <code>0x3f800000</code> become float 1.0 when reinterpreted. The lost increment at 2 raised to 53 demonstrates spacing, not an arithmetic unit failure. Cleanup: none. See Python’s <a href="https://docs.python.org/3/library/struct.html">format byte-order and alignment rules</a> when defining interchange formats.</p>
-</section><section aria-labelledby="experiment-2--measure-native-layout" class="chapter"><h2 id="experiment-2--measure-native-layout">Experiment 2 — Measure native layout</h2><p><strong>Setup:</strong> Linux/macOS with a C compiler (<code>cc</code>), either architecture. Work in a fresh temporary directory; remove only the listed files afterward.</p>
-<div class="obj-code" data-object="code" data-source="code-2"><p class="obj-label">Experiment 2 — Measure native layout — example 2</p><pre aria-label="Experiment 2 — Measure native layout — example 2" tabindex="0"><code class="language-bash">work=$(mktemp -d)
-cd "$work"
+</section><section aria-labelledby="experiment-2--measure-native-layout" class="chapter"><h2 id="experiment-2--measure-native-layout">Experiment 2 — Measure native layout</h2><p><strong>Setup:</strong> Linux/macOS with a C compiler (<code>cc</code>), either architecture. Work in a fresh temporary directory; stop if setup fails and remove only the listed files afterward.</p>
+<div class="obj-code" data-object="code" data-source="code-2"><p class="obj-label">Experiment 2 — Measure native layout — example 2</p><pre aria-label="Experiment 2 — Measure native layout — example 2" tabindex="0"><code class="language-bash">if work=$(mktemp -d) &amp;&amp; cd "$work"; then
 cat &gt; layout.c &lt;&lt;C
 #include &lt;stddef.h&gt;
 #include &lt;stdint.h&gt;
@@ -120,6 +119,7 @@ int main(void) {
 }
 C
 cc -std=c11 -Wall -Wextra layout.c -o layout &amp;&amp; ./layout
+fi
 </code></pre></div>
 <p><strong>Observe and interpret:</strong> Common 64-bit platforms print pointer size 8, int size 4, record size 8 and count offset 4. Those are observations about this application binary interface, not universal C requirements. Compare the five-byte Python packed record with this native struct; the difference is padding, not missing data. Cleanup: <code>rm layout layout.c</code>, then <code>cd /</code> and <code>rmdir "$work"</code>.</p>
 </section><section aria-labelledby="linux-connection-and-self-check" class="chapter"><h2 id="linux-connection-and-self-check">Linux connection and self-check</h2><p>File formats and executable headers specify binary layouts; system calls take arguments with defined widths and pointers. Filesystem blocks group bytes into allocation and transfer units. <a href="01-linux-overview.html">Linux fundamentals</a> and <a href="02-filesystems.html">Filesystems</a> build on these distinctions.</p>

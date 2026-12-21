@@ -63,6 +63,21 @@ Start after the basic shell and process lessons. Use Lesson 13 for a refresher o
 
 The practical lessons point to Brian Ward’s *How Linux Works* (3rd edition); the C track points to Michael Kerrisk’s *The Linux Programming Interface*. Both are in [`books/`](books/).
 
+## Optional track — Advanced Linux performance and operations
+
+Start after the [Lesson 17 capstone](17-linux-systems-deep-dive.html#capstone). The following lessons use Gregg’s *Systems Performance* and Nemeth et al.’s *UNIX and Linux System Administration Handbook*. Exercises use local commands or synthetic evidence; no cloud credentials, cluster, or production access is needed.
+
+| Lesson | What you’ll practice |
+| --- | --- |
+| [18 — Profiling and tracing](18-profiling-and-tracing.html) | Distinguish CPU work from waits, read flame graphs, and choose kernel events or request traces. |
+| [19 — Benchmarking and capacity planning](19-benchmarking-and-capacity.html) | Design a valid load test, interpret tail latency, and set a capacity target. |
+| [20 — Resource and cloud performance](20-resource-and-cloud-performance.html) | Diagnose CPU, memory locality, I/O and network queues, or contention outside a guest. |
+| [21 — Production network services](21-production-network-services.html) | Follow physical paths, dynamic routing, DNS authorities, web proxies, and mail queues. |
+| [22 — Centralized identity and fleet automation](22-identity-and-fleet-automation.html) | Diagnose directory-backed logins and plan idempotent configuration and staged releases. |
+| [23 — Storage and file service operations](23-storage-and-file-service-operations.html) | Separate rebuild from restore, explain snapshot usage, and troubleshoot shared files. |
+| [24 — Monitoring and alerting](24-monitoring-and-alerting.html) | Interpret metrics, calculate error rates, and correlate alerts with logs and traces. |
+| [25 — Cloud, kernel, and data-center operations](25-platform-operations.html) | Evaluate a cluster rollout, plan a kernel change, and identify shared failure domains. |
+
 ## How to study
 
 Use [Lesson 17 — Linux systems deep dive](17-linux-systems-deep-dive.html) as a capstone after the process and service lessons. Each area links to hands-on work and leads into a [worked service investigation](17-linux-systems-deep-dive.html#capstone).

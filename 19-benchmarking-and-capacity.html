@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Design a comparison that answers a workload question, then find the highest load that still meets the latency and error goals."><meta name="theme-color" content="#f7f5ef"><title>Lesson 19 — Benchmarking and capacity planning</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/design-system.css"><link rel="stylesheet" href="assets/objects.css"><script src="assets/design-system.js" defer></script><script src="assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="index.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 19</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#design"><span>01</span>Decide what the benchmark represents</a></li><li><a href="#model"><span>02</span>Use simple models, with their assumptions</a></li><li><a href="#ramp"><span>03</span>Lab — choose an operating point from a ramp</a></li></ol></nav></aside><main id="main">
+<header class="hero">
+<div class="eyebrow">19 / Advanced Linux</div>
+<h1>Benchmarking and capacity planning</h1>
+<p class="lede">Design a comparison that answers a workload question, then find the highest load that still meets the latency and error goals.</p>
+</header>
+<p>Start with the <a href="17-linux-systems-deep-dive.html#performance-baseline">performance baseline</a>. Practice on the synthetic measurements below; do not load-test a shared service.</p>
+
+<section class="chapter" aria-labelledby="design">
+<h2 id="design">Decide what the benchmark represents</h2>
+<p>A microbenchmark isolates one mechanism, such as reading a scratch file. An application benchmark tests the complete request path. Replay uses representative requests and arrival times; simulation replaces part of that work with a model. Pick the benchmark that matches the decision you have to make. The <a href="cli-tool/07-disk-and-filesystems/benchmark-and-health.html#fio">fio exercise</a> and <a href="cli-tool/06-networking/links-throughput-and-tls.html#iperf3">iperf3 exercise</a> are component checks, not service capacity estimates.</p>
+<p>Write down request mix, data size, client count, arrival pattern, cache condition, warmup, measurement duration, and versions. Repeat runs, change one factor, and record offered load as well as completed work and failures. Verify that the client is not the bottleneck. Report both successful-request latency and timeouts or other errors; fast successful responses alone can hide overload.</p>
+<p>A closed-loop client waits for a response before sending another request, so a stall reduces the load it sends. An arrival-driven test schedules work independently of responses. If a delayed generator or stalled client silently omits scheduled arrivals, its recorded latency can look better than what those arrivals would have experienced. Record late or missed starts instead of dropping them from the report.</p>
+</section>
+
+<section class="chapter" aria-labelledby="model">
+<h2 id="model">Use simple models, with their assumptions</h2>
+<p>Little’s law relates average in-flight work, throughput, and time in a stable system: <var>L</var> = <var>λ</var> × <var>W</var>. For 120 completions/s and 50 ms mean time across the same boundary, that is six requests in flight on average. Use the mean, not p99; do not assume a growing queue has reached steady state.</p>
+<p>Amdahl’s law asks how much a fixed job can speed up when only one part improves. If 25% of runtime is unaffected, doubling the rest leaves 25% + 37.5% = 62.5% of the original runtime, or 1.6× speedup. The long-run ceiling is 4× under those assumptions. Fleet capacity can also bend down with contention and coordination overhead; don’t extrapolate one instance’s throughput linearly without measuring.</p>
+<p>Plot throughput and latency against offered load, and inspect latency histograms or time-binned heat maps for bursts and multiple modes. A mean can conceal a slow cohort. Record the quantile method for small samples and do not average p99 values across workers to get a fleet p99.</p>
+</section>
+
+<section class="chapter" aria-labelledby="ramp">
+<h2 id="ramp">Lab — choose an operating point from a ramp</h2>
+<p>Each step runs after warmup for the same duration. The goal is p99 latency at most 200 ms and a failed-request fraction below 1%. The p99 values describe successful requests.</p>
+<ul>
+<li>100 requests/s offered: 100 completed/s, 75 ms p99, 0% failed.</li>
+<li>160 requests/s offered: 160 completed/s, 140 ms p99, 0% failed.</li>
+<li>220 requests/s offered: 195 completed/s, 420 ms p99, 4% failed; the queue is still growing.</li>
+</ul>
+<p>Which tested rate meets the goal at the highest load? What would you test before advertising it as normal capacity?</p>
+<details><summary>Check your reasoning</summary><p>160 requests/s is the highest tested passing rate, not a proven maximum or a safe operating target. Repeat the test for longer, measure intermediate rates, test a burst and a replica loss, and leave measured headroom. At 220 the queue is growing and both goals fail.</p></details>
+</section>
+
+<p>Further reading: Gregg, <cite>Systems Performance</cite>, 2nd ed., chapters 2 and 12; Nemeth et al., <cite>UNIX and Linux System Administration Handbook</cite>, 5th ed., chapter 29.</p>
+<footer class="footer"><span>Linux fieldnotes</span><a href="18-profiling-and-tracing.html">← Lesson 18</a><a href="20-resource-and-cloud-performance.html">Lesson 20 →</a><a href="#main">Back to top ↑</a></footer>
+</main></div></body></html>

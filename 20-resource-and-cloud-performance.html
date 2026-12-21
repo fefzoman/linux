@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Follow a bottleneck across CPUs, memory, disks, network queues, and the boundary between a guest and its host."><meta name="theme-color" content="#f7f5ef"><title>Lesson 20 — Resource and cloud performance</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/design-system.css"><link rel="stylesheet" href="assets/objects.css"><script src="assets/design-system.js" defer></script><script src="assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="index.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 20</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#cpu-memory"><span>01</span>Distinguish CPU work, memory locality, and scheduling</a></li><li><a href="#io-network"><span>02</span>Trace queues from the application to the device</a></li><li><a href="#guest"><span>03</span>Lab — separate guest quota, host contention, and storage</a></li></ol></nav></aside><main id="main">
+<header class="hero">
+<div class="eyebrow">20 / Advanced Linux</div>
+<h1>Resource and cloud performance</h1>
+<p class="lede">Follow a bottleneck across CPUs, memory, disks, network queues, and the boundary between a guest and its host.</p>
+</header>
+<p>Use the <a href="17-linux-systems-deep-dive.html#performance-baseline">USE baseline</a> and the <a href="A3-memory-hierarchy-and-caches.html">cache and NUMA lesson</a> first. The evidence in this lesson is synthetic; performance counters and host telemetry can be unavailable in real guests.</p>
+
+<section class="chapter" aria-labelledby="cpu-memory">
+<h2 id="cpu-memory">Distinguish CPU work, memory locality, and scheduling</h2>
+<p>Compare instructions and cycles for the same completed work. Instructions per cycle can fall when the CPU waits on memory, but the ratio alone can’t identify a cause. Compare stack samples and relevant hardware events for cache misses or stalled cycles. Event names and counting behavior vary across CPUs; check whether events were supported and whether counters were multiplexed before comparing runs. Frequency and power states can change how quickly the same number of cycles elapses.</p>
+<p>NUMA placement adds another boundary: a CPU can use memory attached to a different socket. Compare where worker threads run with where their pages reside. CPU affinity alone does not relocate existing allocations. Test the same workload with memory and worker placement aligned in an isolated lab before concluding that remote memory caused a regression.</p>
+<p><strong>Worked comparison:</strong> a report still executes 2 billion instructions, but cycles rise from 1 to 2 billion, so IPC falls from 2 to 1. That shows lower instruction throughput per cycle, not why. Check locality, cache behavior, frequency, and run-queue evidence rather than tuning from the ratio alone.</p>
+</section>
+
+<section class="chapter" aria-labelledby="io-network">
+<h2 id="io-network">Trace queues from the application to the device</h2>
+<p>For storage, compare application latency with block-device latency and queue depth, using the same time window. An application <code>write</code> can finish into cache while writeback is still pending. If application latency rises without block delay, consider filesystem locks, metadata work, or remote storage. Check what the device row actually represents before comparing I/O scheduler choices; stacked or virtual devices may account for the same work more than once.</p>
+<p>For networking, distinguish a full application accept queue, a slow receiver, and packet loss on the path. Compare per-connection timing, interface drop deltas, retransmissions, and application wait time. A growing send queue doesn’t identify which hop is responsible. Buffer increases can raise throughput for a high bandwidth-delay path, but can also lengthen queues; compare tail latency and drops before and after one controlled change.</p>
+</section>
+
+<section class="chapter" aria-labelledby="guest">
+<h2 id="guest">Lab — separate guest quota, host contention, and storage</h2>
+<p>Three otherwise similar slow-run samples show different signals. Match each sample to the next team or metric you would consult:</p>
+<ol>
+<li>The service’s cgroup throttling rises rapidly, and the guest reports little steal time.</li>
+<li>Guest CPU steal rises during the incident, but group quota counters stay flat.</li>
+<li>CPU metrics match baseline, while guest device latency rises alongside a longer queue.</li>
+</ol>
+<details><summary>Check your reasoning</summary><ol>
+<li>Check the workload’s CPU budget and its ancestor limits first. Spare guest CPU does not override quota.</li>
+<li>Check hypervisor-side scheduling or provider telemetry. Guest-reported steal is evidence that virtual CPU time was unavailable, not proof of a particular noisy neighbor. Not every platform exposes steal.</li>
+<li>Map the application path to its device; compare with virtual volume throughput or IOPS limits and host/provider storage metrics. The guest does not by itself distinguish its workload from shared storage pressure.</li>
+</ol><p>Compare against the same input size and request mix. A missing hypervisor metric is an evidence gap; don’t treat it as zero.</p></details>
+</section>
+
+<p>Further reading: Gregg, <cite>Systems Performance</cite>, 2nd ed., chapters 6–11; Nemeth et al., <cite>UNIX and Linux System Administration Handbook</cite>, 5th ed., chapters 24 and 29.</p>
+<footer class="footer"><span>Linux fieldnotes</span><a href="19-benchmarking-and-capacity.html">← Lesson 19</a><a href="21-production-network-services.html">Lesson 21 →</a><a href="#main">Back to top ↑</a></footer>
+</main></div></body></html>

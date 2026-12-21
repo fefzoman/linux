@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Find out whether a slow thread was running, waiting to run, or blocked—and choose the measurement that can tell the difference."><meta name="theme-color" content="#f7f5ef"><title>Lesson 18 — Profiling and tracing</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/design-system.css"><link rel="stylesheet" href="assets/objects.css"><script src="assets/design-system.js" defer></script><script src="assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="index.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 18</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#cpu-wait"><span>01</span>Separate CPU time from elapsed time</a></li><li><a href="#measure"><span>02</span>Lab — reproduce slow work with little CPU</a></li><li><a href="#stacks"><span>03</span>Read stacks, events, and traces together</a></li></ol></nav></aside><main id="main">
+<header class="hero">
+<div class="eyebrow">18 / Advanced Linux</div>
+<h1>Profiling and tracing</h1>
+<p class="lede">Find out whether a slow thread was running, waiting to run, or blocked—and choose the measurement that can tell the difference.</p>
+</header>
+<p>Build on <a href="17-linux-systems-deep-dive.html#cpu">CPU scheduling and quota</a> and the <a href="cli-tool/09-debugging-and-profiling/trace-and-profile.html">CLI profiling examples</a>. The local experiment uses Python 3 and needs neither root nor kernel tracing.</p>
+
+<section class="chapter" aria-labelledby="cpu-wait">
+<h2 id="cpu-wait">Separate CPU time from elapsed time</h2>
+<p>Elapsed time includes running, runnable-but-not-scheduled, and blocked time. An on-CPU profile samples executing stacks. It can show which functions consume CPU, but it rarely explains a mostly sleeping request. An off-CPU profile attributes time away from CPU to stacks captured around scheduling transitions. A blocking stack gives you a place to investigate; it doesn’t necessarily identify the thread holding a lock or the device that made a read slow.</p>
+<p>For a single-threaded program, compare elapsed time with process CPU time before sampling stacks. For a multithreaded program, use per-thread time or put total CPU seconds in context: two threads can each run for most of the same second. Runnable delay is different from waiting for a lock or I/O; wake-to-run timing helps distinguish them.</p>
+</section>
+
+<section class="chapter" aria-labelledby="measure">
+<h2 id="measure">Lab — reproduce slow work with little CPU</h2>
+<p>Predict how a deliberate wait affects both clocks. Run this in a terminal. The assertion checks the relationship between the clocks, not an exact duration.</p>
+<div class="obj-code" data-object="code" data-source="cpu-vs-wall"><p class="obj-label">Measure a sleeping Python process</p><pre aria-label="Measure a sleeping Python process" tabindex="0"><code class="language-bash">python3 - &lt;&lt;'PY'
+from time import perf_counter, process_time, sleep
+
+wall, cpu = perf_counter(), process_time()
+sleep(0.25)
+elapsed, running = perf_counter() - wall, process_time() - cpu
+print(f"elapsed={elapsed:.3f}s CPU={running:.3f}s")
+assert running &lt; elapsed
+PY
+</code></pre></div>
+<p>This simulates blocked time, not a disk fault. In a real service, confirm where waits accumulate and whether they line up with the slow requests; don’t label every difference between wall and CPU time “I/O.”</p>
+</section>
+
+<section class="chapter" aria-labelledby="stacks">
+<h2 id="stacks">Read stacks, events, and traces together</h2>
+<ul>
+<li><strong>Stack samples:</strong> in a flame graph, frame width represents sample weight; height represents stack depth; horizontal position is not a timeline. A wide frame in an off-CPU graph means accumulated wait in that profile, not heavy CPU use. Missing symbols or failed unwinding can hide the actual caller.</li>
+<li><strong>Kernel events:</strong> Ftrace exposes kernel events through tracefs, including scheduler wakeups and switches. An approved eBPF tracer can aggregate durations instead of dumping every event; prefer available documented tracepoints over relying on internal function names. Filter to the relevant process or workload and bound collection time. Do not change global tracing settings on a shared host.</li>
+<li><strong>Request spans:</strong> distributed traces relate timed operations across services using shared context. Overlapping child spans do not add up to request duration. Missing or sampled spans and unsynchronized clocks can leave gaps. Use logs or metrics to confirm whether a pattern is widespread.</li>
+</ul>
+<p>For example, in a folded on-CPU profile, <code>serve;parse 30</code> and <code>serve;render 70</code> give the parent frame <code>serve</code> 100 samples, with its children accounting for 30 and 70. This does not mean the request spent 70% of its wall time rendering. To look for scheduler delay instead, match a thread’s wakeup to the next scheduler switch onto that thread; a large gap puts the wait after wakeup, not inside the blocked operation.</p>
+<p><strong>Worked case:</strong> during a 1 s request the handler uses 45 ms of CPU. Eight hundred milliseconds are attributed to a stack entering a mutex wait. What would you collect next?</p>
+<details><summary>Check your reasoning</summary><p>Inspect the lock owner’s hold time and what it does while holding the lock. Correlate timestamps and request spans with the wait; the owner may be doing I/O or may itself be delayed. An on-CPU profile of the waiting thread won’t explain most of the second.</p></details>
+</section>
+
+<p>Further reading: Gregg, <cite>Systems Performance</cite>, 2nd ed., chapters 4–6 and 13–15; <a href="https://docs.kernel.org/trace/ftrace.html">Linux Ftrace documentation</a>.</p>
+<footer class="footer"><span>Linux fieldnotes</span><a href="17-linux-systems-deep-dive.html">← Lesson 17</a><a href="19-benchmarking-and-capacity.html">Lesson 19 →</a><a href="#main">Back to top ↑</a></footer>
+</main></div></body></html>

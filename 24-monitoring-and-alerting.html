@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Turn request signals into an actionable alert, then use centralized logs and traces to find the affected dependency."><meta name="theme-color" content="#f7f5ef"><title>Lesson 24 — Monitoring and alerting</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/design-system.css"><link rel="stylesheet" href="assets/objects.css"><script src="assets/design-system.js" defer></script><script src="assets/objects.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="index.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 24</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#metrics"><span>01</span>Collect and interpret the right signal</a></li><li><a href="#alerts"><span>02</span>Make missing evidence and alerts explicit</a></li><li><a href="#case"><span>03</span>Lab — calculate the error rate, then follow one request</a></li></ol></nav></aside><main id="main">
+<header class="hero">
+<div class="eyebrow">24 / Advanced Linux</div>
+<h1>Monitoring and alerting</h1>
+<p class="lede">Turn request signals into an actionable alert, then use centralized logs and traces to find the affected dependency.</p>
+</header>
+<p>Start with <a href="09-boot-services-and-logs.html#missing-log-evidence">log evidence</a> and <a href="10-networking.html#request-latency">request latency</a>. The worked incident runs on supplied data; it does not require a monitoring stack.</p>
+
+<section class="chapter" aria-labelledby="metrics">
+<h2 id="metrics">Collect and interpret the right signal</h2>
+<p>In a Prometheus-style pipeline, an application or exporter exposes metrics; a collector scrapes them; dashboards and alert rules query the stored time series. A counter accumulates events and can reset when the process restarts. Use rates over a window that accounts for resets rather than subtracting raw endpoints blindly. A gauge can rise and fall, such as workers currently busy. A histogram counts observations in buckets; compatible buckets from several instances can be combined before estimating a fleet percentile.</p>
+<p>Track request rate, errors and duration for a service, then check resource utilization, saturation and errors underneath it. Use bounded metric labels such as service and method; arbitrary user IDs and request IDs create too many series and can expose sensitive data. Keep request IDs in authorized logs or traces instead. SNMP is useful for polling counters and status on managed devices; it is not a substitute for application request metrics. Compare device counter deltas over time and account for resets.</p>
+</section>
+
+<section class="chapter" aria-labelledby="alerts">
+<h2 id="alerts">Make missing evidence and alerts explicit</h2>
+<p>Define a user-visible objective: for example, 99.9% of eligible requests succeed over 30 days. The other 0.1% is the error budget. A rate of 1% failed requests burns that budget ten times as fast as the target allows while that rate holds. Alert for sustained user impact, and monitor scrape failures or missing data separately. Decide which traffic is eligible and use failed requests divided by total requests, not a simple average of per-replica percentages.</p>
+<p>Send logs to a controlled collector with source, timestamps, environment, and request correlation IDs. Limit retention and access, redact secrets before forwarding, and monitor drops, duplicate events, and clock discrepancies. An alert should name the failing condition, scope, and an initial check; on-call responders need a documented owner and a way to distinguish recovery from missing observations.</p>
+</section>
+
+<section class="chapter" aria-labelledby="case">
+<h2 id="case">Lab — calculate the error rate, then follow one request</h2>
+<p>During the same interval, instance A reports 10 failures out of 100 requests; instance B reports 9 out of 900. Run this portable shell example to calculate the combined fraction:</p>
+<div class="obj-code" data-object="code" data-source="combined-error-rate"><p class="obj-label">Weight the error rate by request counts</p><pre aria-label="Weight the error rate by request counts" tabindex="0"><code class="language-bash">printf '%s\n' '10 100' '9 900' |
+  awk '{ failed += $1; total += $2 } END {
+    if (total == 0) { print "no samples"; exit 1 }
+    printf "%.1f%% failed\n", 100 * failed / total
+  }'
+</code></pre></div>
+<p>One failed request has proxy status 504, a backend log for the same request ID, and a backend span spent mostly waiting on a database call. Another instance stopped reporting metrics halfway through the interval. Is the calculated rate 5.5%, 1.9%, or a complete fleet result?</p>
+<details><summary>Check your reasoning</summary><p>It is 1.9% across the supplied observations, not 5.5% and not necessarily fleet-wide. Investigate the missing scrape separately. The example request points at database wait, not necessarily the database engine itself: compare connection-pool queue time, downstream evidence, and a sample of other failed requests.</p></details>
+</section>
+
+<p>Further reading: Nemeth et al., <cite>UNIX and Linux System Administration Handbook</cite>, 5th ed., chapters 10 and 28; Gregg, <cite>Systems Performance</cite>, 2nd ed., §§2.9–2.10; <a href="https://prometheus.io/docs/concepts/metric_types/">Prometheus metric types</a>.</p>
+<footer class="footer"><span>Linux fieldnotes</span><a href="23-storage-and-file-service-operations.html">← Lesson 23</a><a href="25-platform-operations.html">Lesson 25 →</a><a href="#main">Back to top ↑</a></footer>
+</main></div></body></html>

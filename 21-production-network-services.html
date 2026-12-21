@@ -33,6 +33,23 @@
 <li>The client-to-proxy path works. Verify the expected upstream port, listener location, bind address and application startup logs; retrying the browser does not fix an absent listener.</li>
 <li>The initial relay accepted responsibility for the message, not that the recipient received it. The later 451 is temporary; inspect queue status and retries.</li>
 </ol></details>
+<h3 id="report-edge">Reproduce a successful report request, then compare failed hops</h3>
+<p>Serve only the generated report on loopback. Run the first block in a terminal from the repository root and wait for the server’s startup message. If the port is in use, stop rather than querying another service. This exercise does not emulate a real gateway.</p>
+<div class="obj-code" data-object="code" data-source="report-origin"><p class="obj-label">Start a scratch report origin</p><pre aria-label="Start a scratch report origin" tabindex="0"><code class="language-bash">(
+  set -eu
+  work=$(mktemp -d)
+  trap 'rm -f -- "$work/report.json"; rmdir -- "$work"' EXIT
+  python3 labs/report-service/report.py &gt; "$work/report.json"
+  python3 -m http.server 8765 --bind 127.0.0.1 --directory "$work"
+)
+</code></pre></div>
+<div class="obj-code" data-object="code" data-source="report-request"><p class="obj-label">Fetch the report directly, then compare incident records</p><pre aria-label="Fetch the report directly, then compare incident records" tabindex="0"><code class="language-bash">curl --noproxy '*' --fail --silent --show-error --max-time 3 \
+  -w 'status=%{http_code} connect=%{time_connect}s first_byte=%{time_starttransfer}s\n' \
+  http://127.0.0.1:8765/report.json &amp;&amp;
+awk -F '\t' 'NR == 1 || $1 == "r18" || $1 == "r20"' labs/report-service/requests.tsv
+</code></pre></div>
+<p>The second block runs in another terminal from the repository root. Check both <code>rows</code> and <code>total</code>, not only HTTP 200, then stop your scratch server with Ctrl+C. The <a href="labs/report-service/requests.tsv">incident log</a> is separate: match the edge and worker rows by request ID. For each failure, record whether the edge connected to a worker and whether the worker returned before the edge deadline.</p>
+<details><summary>Check the two failure paths</summary><p>For <code>r18</code>, the edge hit 800 ms and returned 504. The worker finished after 914 ms, spending 903 ms opening input; that later success does not change what the client saw. For <code>r20</code>, the edge saw a refusal after 2 ms and there is no worker request row. Investigate the configured endpoint, listener and service startup rather than waiting longer. This is the canary startup problem in <a href="22-identity-and-fleet-automation.html#delivery">Lesson 22</a>.</p></details>
 </section>
 
 <p>Further reading: Nemeth et al., <cite>UNIX and Linux System Administration Handbook</cite>, 5th ed., chapters 14–19; <a href="https://nginx.org/en/docs/http/ngx_http_proxy_module.html">NGINX proxy module reference</a>.</p>

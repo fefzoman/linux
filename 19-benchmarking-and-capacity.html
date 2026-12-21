@@ -13,6 +13,14 @@
 <p>A microbenchmark isolates one mechanism, such as reading a scratch file. An application benchmark tests the complete request path. Replay uses representative requests and arrival times; simulation replaces part of that work with a model. Pick the benchmark that matches the decision you have to make. The <a href="cli-tool/07-disk-and-filesystems/benchmark-and-health.html#fio">fio exercise</a> and <a href="cli-tool/06-networking/links-throughput-and-tls.html#iperf3">iperf3 exercise</a> are component checks, not service capacity estimates.</p>
 <p>Write down request mix, data size, client count, arrival pattern, cache condition, warmup, measurement duration, and versions. Repeat runs, change one factor, and record offered load as well as completed work and failures. Verify that the client is not the bottleneck. Report both successful-request latency and timeouts or other errors; fast successful responses alone can hide overload.</p>
 <p>A closed-loop client waits for a response before sending another request, so a stall reduces the load it sends. An arrival-driven test schedules work independently of responses. If a delayed generator or stalled client silently omits scheduled arrivals, its recorded latency can look better than what those arrivals would have experienced. Record late or missed starts instead of dropping them from the report.</p>
+<p>Measure only the report builder first. In a subshell, run three groups of four builds in each mode. Python’s printed best group is a useful sanity check, not a p99. Each command times repeated builds inside its own Python process; neither times interpreter startup.</p>
+<div class="obj-code" data-object="code" data-source="report-benchmark"><p class="obj-label">Separate build time from the simulated input wait</p><pre aria-label="Separate build time from the simulated input wait" tabindex="0"><code class="language-bash">(
+  cd labs/report-service || exit
+  python3 -B -m timeit -n 4 -r 3 -s 'from report import build_report' 'build_report()' &amp;&amp;
+  python3 -B -m timeit -n 4 -r 3 -s 'from report import build_report' 'build_report(wait=True)'
+)
+</code></pre></div>
+<p>Now write the full-service test plan: keep the request mix, input size, reporting period, and warm-cache condition unchanged. Record offered requests, completed requests, errors and timeouts, and backlog at each step. Choose an arrival-driven ramp when you want to see what an externally paced workload does during stalls. Your local build timings cannot substitute for any of these service measurements.</p>
 </section>
 
 <section class="chapter" aria-labelledby="model">
@@ -32,6 +40,7 @@
 </ul>
 <p>Which tested rate meets the goal at the highest load? What would you test before advertising it as normal capacity?</p>
 <details><summary>Check your reasoning</summary><p>160 requests/s is the highest tested passing rate, not a proven maximum or a safe operating target. Repeat the test for longer, measure intermediate rates, test a burst and a replica loss, and leave measured headroom. At 220 the queue is growing and both goals fail.</p></details>
+<p><strong>Carry forward:</strong> The three rates are synthetic refresh traffic for this report service. In the last window the offered and completed rates differ by 25/s; count queued and abandoned attempts separately. <a href="20-resource-and-cloud-performance.html#guest">Investigate that window</a> rather than simply adding replicas to a resource they already share.</p>
 </section>
 
 <p>Further reading: Gregg, <cite>Systems Performance</cite>, 2nd ed., chapters 2 and 12; Nemeth et al., <cite>UNIX and Linux System Administration Handbook</cite>, 5th ed., chapter 29.</p>

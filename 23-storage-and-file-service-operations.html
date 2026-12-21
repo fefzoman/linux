@@ -26,6 +26,23 @@
 <p>For SMB in a domain, distinguish authentication to the domain, mapping the domain identity to local IDs, share policy, and filesystem ACLs. A valid login doesn’t rule out denial by either policy layer. Avoid changing identity mappings on a live file server while diagnosing an individual share.</p>
 <p><strong>Case:</strong> one SMB user can list a share but cannot open a particular file; a second authorized user can open it. Separately, storage usage stayed high after a large deletion on a snapshotting pool. What evidence would you collect?</p>
 <details><summary>Check your reasoning</summary><p>Compare the two users’ effective identities and groups, both share-level and file-level access, and the failing request’s server log. For capacity, compare snapshot retention and exclusive usage with the live dataset; don’t delete snapshots or discard backups based only on one usage figure.</p></details>
+<h3 id="report-restore">Rehearse a report restore while storage is degraded</h3>
+<p>The file server’s mirror is degraded and its remaining device services both reconstruction and foreground reads. The live input shares a pool with hourly snapshots. From <a href="20-resource-and-cloud-performance.html#guest">Lesson 20</a> you have rising input and server read latency in the same window, but you still need the array’s rebuild timing and device queues to tie those observations together. Copying more jobs onto the same pool may deepen the queues.</p>
+<p>Practice recovering the report artifact, not the whole input share. This copies only a locally generated regular file into a scratch backup directory and restores it to a fresh directory. The scratch backup is on the same host, so this rehearses the restore and verifies the contents; it does <strong>not</strong> test survival of device or pool loss.</p>
+<div class="obj-code" data-object="code" data-source="report-restore"><p class="obj-label">Restore a report to scratch and verify it byte for byte</p><pre aria-label="Restore a report to scratch and verify it byte for byte" tabindex="0"><code class="language-bash">(
+  set -eu
+  work=$(mktemp -d)
+  trap 'rm -f -- "$work"/{live,backup,restore}/report.json; rmdir -- "$work"/{live,backup,restore} "$work"' EXIT
+  mkdir -- "$work"/{live,backup,restore}
+  python3 labs/report-service/report.py &gt; "$work/live/report.json"
+  cp -- "$work/live/report.json" "$work/backup/"
+  cp -- "$work/backup/report.json" "$work/restore/"
+  cmp -- "$work/live/report.json" "$work/restore/report.json"
+)
+</code></pre></div>
+<p><strong>Recovery decision:</strong> the service can tolerate a report at most 60 minutes old and must restore within 20 minutes. The separate backup is 35 minutes old, and a measured restore to staging takes 12 minutes. Assuming the report age increases throughout recovery, can you publish it at the end? What additional validation is needed?</p>
+<details><summary>Check the recovery decision</summary><p>At the end of the 12-minute restore it is 47 minutes old, within both limits, before any further validation or switching time. That leaves eight minutes of the recovery budget and 13 minutes of freshness budget; the shorter one governs. Verify the report timestamp and contents, the service account’s read access, and one edge fetch before publishing. This temporary artifact does not repair the share or guarantee that an on-demand refresh will succeed.</p></details>
+<p><strong>Carry forward:</strong> <a href="24-monitoring-and-alerting.html#case">Decide what the alert should measure</a> while the service may serve a valid but aging report.</p>
 </section>
 
 <p>Further reading: Nemeth et al., <cite>UNIX and Linux System Administration Handbook</cite>, 5th ed., chapters 20–22; <a href="https://docs.kernel.org/admin-guide/nfs/nfs-idmapper.html">Linux NFS ID mapper documentation</a>.</p>

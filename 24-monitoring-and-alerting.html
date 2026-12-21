@@ -29,8 +29,24 @@
     printf "%.1f%% failed\n", 100 * failed / total
   }'
 </code></pre></div>
-<p>One failed request has proxy status 504, a backend log for the same request ID, and a backend span spent mostly waiting on a database call. Another instance stopped reporting metrics halfway through the interval. Is the calculated rate 5.5%, 1.9%, or a complete fleet result?</p>
-<details><summary>Check your reasoning</summary><p>It is 1.9% across the supplied observations, not 5.5% and not necessarily fleet-wide. Investigate the missing scrape separately. The example request points at database wait, not necessarily the database engine itself: compare connection-pool queue time, downstream evidence, and a sample of other failed requests.</p></details>
+<p>These are aggregate edge counts for the report service. A third edge stopped reporting halfway through the interval. Is the calculated rate 5.5%, 1.9%, or a complete fleet result?</p>
+<details><summary>Check your reasoning</summary><p>It is 1.9% across the supplied observations, not 5.5% and not a complete fleet result. Investigate the missing scrape separately. Aggregates also don’t tell you which component failed; for that you need the individual request records below.</p></details>
+<h3 id="report-alert">Count user outcomes at the edge, not worker outcomes</h3>
+<p>Use the same seven-row incident excerpt from <a href="21-production-network-services.html#report-edge">the network lab</a>. Pick the boundary that sees one response per client request. Calculate the observed error fraction from that boundary, then compare it with worker results.</p>
+<div class="obj-code" data-object="code" data-source="report-edge-errors"><p class="obj-label">Count failed requests separately at the edge and worker</p><pre aria-label="Count failed requests separately at the edge and worker" tabindex="0"><code class="language-bash">awk -F '\t' 'NR &gt; 1 {
+  seen[$2]++
+  if ($3 &gt;= 500) failed[$2]++
+}
+END {
+  if (!seen["edge"] || !seen["worker"]) exit 1
+  printf "edge: %d/%d; worker: %d/%d\n",
+    failed["edge"], seen["edge"], failed["worker"], seen["worker"]
+}' labs/report-service/requests.tsv
+</code></pre></div>
+<p><code>r18</code> succeeded at the worker after the client deadline; <code>r20</code> never reached the worker. Counting both rows as requests would double-count some attempts and omit the actual client outcome in others. The incident excerpt is deliberately small: do not page on a 50% figure drawn from it as though it represented steady production traffic.</p>
+<p>Draft three checks for the service: edge error rate and refresh latency, age of the currently served report, and whether the relevant targets are reporting at all. A restored artifact can keep reads green while freshness degrades. Define the freshness check from the report’s data timestamp, not when the file was copied. Arrive at thresholds from the service objectives and a sustained observation window, not just the most recent sample.</p>
+<details><summary>Check your alert design</summary><p>The client-facing sample is 2/4 failures; the worker is 0/3. For the steady-state check, alert on sustained edge failures and latency over comparable traffic. Keep a separate freshness alert as the artifact approaches or exceeds the 60-minute limit, and alert separately on missing edge or worker telemetry. Use the request IDs and error reasons to split deadline misses from refused connections in the response playbook, not as metric labels.</p></details>
+<p><strong>Carry forward:</strong> Use those checks for the <a href="25-platform-operations.html#report-go-no-go">release decision</a>. A healthy probe does not cancel a user-facing alert.</p>
 </section>
 
 <p>Further reading: Nemeth et al., <cite>UNIX and Linux System Administration Handbook</cite>, 5th ed., chapters 10 and 28; Gregg, <cite>Systems Performance</cite>, 2nd ed., §§2.9–2.10; <a href="https://prometheus.io/docs/concepts/metric_types/">Prometheus metric types</a>.</p>

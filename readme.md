@@ -65,7 +65,7 @@ The practical lessons point to Brian Ward’s *How Linux Works* (3rd edition); t
 
 ## Optional track — Advanced Linux performance and operations
 
-Start after the [Lesson 17 capstone](17-linux-systems-deep-dive.html#capstone). The following lessons use Gregg’s *Systems Performance* and Nemeth et al.’s *UNIX and Linux System Administration Handbook*. Exercises use local commands or synthetic evidence; no cloud credentials, cluster, or production access is needed.
+Start after the [Lesson 17 capstone](17-linux-systems-deep-dive.html#capstone) and take Lessons 18–25 in order. They follow one daily reporting service from slow refreshes and gateway errors through recovery and a release decision. Keep your evidence and conclusions from each lab for the next one. The lessons draw on Gregg’s *Systems Performance* and Nemeth et al.’s *UNIX and Linux System Administration Handbook*. Run local examples from the repository root with Bash, Python 3, and curl; production evidence is supplied, so no cloud account or cluster is needed.
 
 | Lesson | What you’ll practice |
 | --- | --- |

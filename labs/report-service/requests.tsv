@@ -1,0 +1,8 @@
+request	component	status	elapsed_ms	detail
+r17	edge	200	45	upstream_ok
+r17	worker	200	40	build=39
+r18	edge	504	800	upstream_deadline
+r18	worker	200	914	input_open=903
+r19	edge	200	57	upstream_ok
+r19	worker	200	52	build=49
+r20	edge	502	2	connection_refused

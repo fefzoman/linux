@@ -7,6 +7,8 @@
 <p class="lede">Find out whether a slow thread was running, waiting to run, or blocked—and choose the measurement that can tell the difference.</p>
 </header>
 <p>Build on <a href="17-linux-systems-deep-dive.html#cpu">CPU scheduling and quota</a> and the <a href="cli-tool/09-debugging-and-profiling/trace-and-profile.html">CLI profiling examples</a>. The local experiment uses Python 3 and needs neither root nor kernel tracing.</p>
+<p><strong>Running case:</strong> The timer from Lesson 17 now builds a daily report for an internal HTTP service. The worker reads an input share, builds a document, and publishes it for the edge to serve. Requests that refresh the report wait for the worker. Last week refreshes were fast; today some hit the edge’s 800 ms deadline. The timer is still green. The goal is to serve a complete, current report at p99 of 200 ms or less in steady state, with fewer than 1% failed requests.</p>
+<p>Keep two columns in your notes: <strong>observation</strong> and <strong>what it cannot prove</strong>. Carry the same notes into each lesson. Run the local examples from the repository root; the small report generator and incident log are in <code>labs/report-service/</code>. Local measurements are not production measurements.</p>
 
 <section class="chapter" aria-labelledby="cpu-wait">
 <h2 id="cpu-wait">Separate CPU time from elapsed time</h2>
@@ -16,18 +18,12 @@
 
 <section class="chapter" aria-labelledby="measure">
 <h2 id="measure">Lab — reproduce slow work with little CPU</h2>
-<p>Predict how a deliberate wait affects both clocks. Run this in a terminal. The assertion checks the relationship between the clocks, not an exact duration.</p>
-<div class="obj-code" data-object="code" data-source="cpu-vs-wall"><p class="obj-label">Measure a sleeping Python process</p><pre aria-label="Measure a sleeping Python process" tabindex="0"><code class="language-bash">python3 - &lt;&lt;'PY'
-from time import perf_counter, process_time, sleep
-
-wall, cpu = perf_counter(), process_time()
-sleep(0.25)
-elapsed, running = perf_counter() - wall, process_time() - cpu
-print(f"elapsed={elapsed:.3f}s CPU={running:.3f}s")
-assert running &lt; elapsed
-PY
+<p>Run a baseline and a delayed build. First verify that both publish the same report. Then compare the shell's elapsed and CPU time with the Python function timings.</p>
+<div class="obj-code" data-object="code" data-source="cpu-vs-wall"><p class="obj-label">Profile the same report with and without an input wait</p><pre aria-label="Profile the same report with and without an input wait" tabindex="0"><code class="language-bash">python3 labs/report-service/report.py --self-test
+time python3 -m cProfile -s cumulative labs/report-service/report.py
+time python3 -m cProfile -s cumulative labs/report-service/report.py --wait
 </code></pre></div>
-<p>This simulates blocked time, not a disk fault. In a real service, confirm where waits accumulate and whether they line up with the slow requests; don’t label every difference between wall and CPU time “I/O.”</p>
+<p><strong>Record:</strong> compare <code>real</code> with <code>user</code> + <code>sys</code>, then find <code>build_report</code> and <code>time.sleep</code> in the profile. <code>cumtime</code> includes time in callees; <code>tottime</code> excludes it. Expect roughly 150 ms more elapsed time, but not 150 ms more CPU. The wall-time profiler attributes the wait to the call stack; an on-CPU sampler would rarely see the sleeping thread. This simulates wait, not a particular disk, network, or lock failure.</p>
 </section>
 
 <section class="chapter" aria-labelledby="stacks">
@@ -40,6 +36,7 @@ PY
 <p>For example, in a folded on-CPU profile, <code>serve;parse 30</code> and <code>serve;render 70</code> give the parent frame <code>serve</code> 100 samples, with its children accounting for 30 and 70. This does not mean the request spent 70% of its wall time rendering. To look for scheduler delay instead, match a thread’s wakeup to the next scheduler switch onto that thread; a large gap puts the wait after wakeup, not inside the blocked operation.</p>
 <p><strong>Worked case:</strong> during a 1 s request the handler uses 45 ms of CPU. Eight hundred milliseconds are attributed to a stack entering a mutex wait. What would you collect next?</p>
 <details><summary>Check your reasoning</summary><p>Inspect the lock owner’s hold time and what it does while holding the lock. Correlate timestamps and request spans with the wait; the owner may be doing I/O or may itself be delayed. An on-CPU profile of the waiting thread won’t explain most of the second.</p></details>
+<p><strong>Carry forward:</strong> You have isolated a way for the report to get slower without much extra CPU. <a href="19-benchmarking-and-capacity.html#ramp">Measure where the full service stops meeting its objective</a> before deciding how many workers to add.</p>
 </section>
 
 <p>Further reading: Gregg, <cite>Systems Performance</cite>, 2nd ed., chapters 4–6 and 13–15; <a href="https://docs.kernel.org/trace/ftrace.html">Linux Ftrace documentation</a>.</p>

@@ -2,7 +2,7 @@
 
 What happens between typing a command and getting a result? These lessons build a connected picture of Linux: how the kernel runs programs, how files and permissions shape their work, and how services communicate over a network. The material starts with fundamentals and progresses toward practical system investigation.
 
-Start with [Lesson 01 — Linux fundamentals](01-linux-overview.html). Open the HTML file directly in a browser; no build or local server is needed. The course is organized around the HTML lessons.
+Open the [course index](index.html) in your browser to browse all lessons, or go straight to [Lesson 01 — Linux fundamentals](01-linux-overview.html). No build or local server is needed to read the lessons.
 
 Use the [Linux command-line inventory](cli-tool/index.html) for hands-on practice with utilities, from text processing and file search to monitoring, troubleshooting, and modern alternatives.
 
@@ -23,27 +23,27 @@ These lessons aren't required for the beginner path. If you're comfortable runni
 
 | Lesson | Learning objective |
 | --- | --- |
-| [A1 — Binary Data & Computer Organization](A1-binary-and-computer-organization.html) · [Markdown](md/00-01-binary-and-computer-organization.md) | Encode values and explain byte order, layout and the stored-program machine. |
-| [A2 — CPU Architecture & Instruction Execution](A2-cpu-and-instruction-execution.html) · [Markdown](md/00-02-cpu-and-instruction-execution.md) | Trace instructions, registers and calls; separate ISA behavior from implementation. |
-| [A3 — Memory Hierarchy & CPU Caches](A3-memory-hierarchy-and-caches.html) · [Markdown](md/00-03-memory-hierarchy-and-caches.md) | Explain locality, cache contention, bandwidth and NUMA effects. |
-| [A4 — Memory Addressing & Virtual Memory](A4-memory-addressing-and-virtual-memory.html) · [Markdown](md/00-04-memory-addressing-and-virtual-memory.md) | Translate addresses and distinguish mappings, faults and resident pages. |
-| [A5 — CPU Privileges, Interrupts & Concurrency](A5-privileges-interrupts-and-concurrency.html) · [Markdown](md/00-05-privileges-interrupts-and-concurrency.md) | Trace kernel entry and scheduling; repair shared-state updates. |
-| [A6 — I/O Architecture, Storage & Boot Process](A6-io-storage-and-boot.html) · [Markdown](md/00-06-io-storage-and-boot.md) | Follow device transfers, cached reads and firmware-to-kernel startup. |
+| [A1 — Binary Data & Computer Organization](A1-binary-and-computer-organization.html) | Encode values and explain byte order, layout and the stored-program machine. |
+| [A2 — CPU Architecture & Instruction Execution](A2-cpu-and-instruction-execution.html) | Trace instructions, registers and calls; separate ISA behavior from implementation. |
+| [A3 — Memory Hierarchy & CPU Caches](A3-memory-hierarchy-and-caches.html) | Explain locality, cache contention, bandwidth and NUMA effects. |
+| [A4 — Memory Addressing & Virtual Memory](A4-memory-addressing-and-virtual-memory.html) | Translate addresses and distinguish mappings, faults and resident pages. |
+| [A5 — CPU Privileges, Interrupts & Concurrency](A5-privileges-interrupts-and-concurrency.html) | Trace kernel entry and scheduling; repair shared-state updates. |
+| [A6 — I/O Architecture, Storage & Boot Process](A6-io-storage-and-boot.html) | Follow device transfers, cached reads and firmware-to-kernel startup. |
 
 ## Linux lessons and context
 
 | Lesson | Focus | What it helps you explain or investigate |
 | --- | --- | --- |
-| [01 — Linux fundamentals](01-linux-overview.html) · [Markdown](md/01-linux-overview.md) | Kernel vs distribution; terminal vs shell; programs, processes, paths, and users. | How the main components cooperate when you run a command or read a file. |
-| [02 — Shell and text tools](07-shell-and-text-tools.html) · [Markdown](md/07-shell-and-text-tools.md) | Bash quoting and expansion, streams, redirection, pipelines, exit status, text processing, scripts, and 50 practical commands. | How commands receive arguments and exchange data, and how to build useful combinations rather than memorize isolated commands. |
-| [03 — Filesystems](02-filesystems.html) · [Markdown](md/02-filesystems.md) | Inodes, directory entries, hard links, symbolic links, mounts, and VFS. | Why filenames are not file identities, and how multiple filesystems appear under one tree. |
-| [04 — Root directory tree](03-root-directory-tree.html) · [Markdown](md/03-root-directory-tree.md) | Path resolution; program locations; configuration, state, logs, and temporary data; `/dev`, `/proc`, and `/sys`. | Where to look for an application's files and how to distinguish stored data from kernel interfaces. |
-| [05 — Processes](04-linux-processes.html) · [Markdown](md/04-linux-processes.md) | Process creation and lifecycle, PID relationships, scheduling, memory, file descriptors, jobs, and signals. | What a running program owns, how it connects to other processes, and why it is sleeping, stopped, or consuming resources. |
-| [06 — Users, groups, and permissions](05-users-groups-permissions.html) · [Markdown](md/05-users-groups-permissions.md) | Process credentials, ownership, file and directory modes, `umask`, special bits, and ACLs. | Why access succeeds or fails, including when a readable file is blocked by a parent directory. |
-| [07 — Package management](06-package-manager.html) · [Markdown](md/06-package-manager.md) | Packages, repositories, dependency resolution, trust, transactions, installed files, and removal. | How software reaches the system, which package owns a file, and what an installation or removal may change. |
+| [01 — Linux fundamentals](01-linux-overview.html) | Kernel vs distribution; terminal vs shell; programs, processes, paths, and users. | How the main components cooperate when you run a command or read a file. |
+| [02 — Shell and text tools](07-shell-and-text-tools.html) | Bash quoting and expansion, streams, redirection, pipelines, exit status, text processing, scripts, and 50 practical commands. | How commands receive arguments and exchange data, and how to build useful combinations rather than memorize isolated commands. |
+| [03 — Filesystems](02-filesystems.html) | Inodes, directory entries, hard links, symbolic links, mounts, and VFS. | Why filenames are not file identities, and how multiple filesystems appear under one tree. |
+| [04 — Root directory tree](03-root-directory-tree.html) | Path resolution; program locations; configuration, state, logs, and temporary data; `/dev`, `/proc`, and `/sys`. | Where to look for an application's files and how to distinguish stored data from kernel interfaces. |
+| [05 — Processes](04-linux-processes.html) | Process creation and lifecycle, PID relationships, scheduling, memory, file descriptors, jobs, and signals. | What a running program owns, how it connects to other processes, and why it is sleeping, stopped, or consuming resources. |
+| [06 — Users, groups, and permissions](05-users-groups-permissions.html) | Process credentials, ownership, file and directory modes, `umask`, special bits, and ACLs. | Why access succeeds or fails, including when a readable file is blocked by a parent directory. |
+| [07 — Package management](06-package-manager.html) | Packages, repositories, dependency resolution, trust, transactions, installed files, and removal. | How software reaches the system, which package owns a file, and what an installation or removal may change. |
 | [08 — Storage and devices](08-storage-and-devices.html) (optional lab) | Device discovery, partitions, and filesystems. | Identify devices, distinguish partitioning from formatting, and check a scratch filesystem image. |
-| [09 — Boot, services, and logs](09-boot-services-and-logs.html) · [Markdown](md/09-boot-services-and-logs.md) | Firmware-to-login startup, PID 1, systemd units, dependencies, service state, timers, and the journal. | Why a service did or did not start, how enabled differs from running, and how to find evidence of a failure. |
-| [10 — Networking](10-networking.html) · [Markdown](md/10-networking.md) | Interfaces, packets, IP addressing, routing, DNS, transport protocols, sockets, firewalls, NAT, and namespaces. | Where a connection breaks: name resolution, routing, a listening socket, transport, or application behavior. |
+| [09 — Boot, services, and logs](09-boot-services-and-logs.html) | Firmware-to-login startup, PID 1, systemd units, dependencies, service state, timers, and the journal. | Why a service did or did not start, how enabled differs from running, and how to find evidence of a failure. |
+| [10 — Networking](10-networking.html) | Interfaces, packets, IP addressing, routing, DNS, transport protocols, sockets, firewalls, NAT, and namespaces. | Where a connection breaks: name resolution, routing, a listening socket, transport, or application behavior. |
 
 ## Practical administration and source builds
 
@@ -61,11 +61,11 @@ Start after the basic shell and process lessons. Use Lesson 13 for a refresher o
 2. [15 — Linux processes and threads in C](15-linux-processes-and-threads-in-c.html): child cleanup, signals, clocks, thread coordination, memory, and privileges.
 3. [16 — Linux IPC, sockets, and terminals](16-linux-ipc-sockets-and-terminals.html): message queues, shared memory, socket streams, and pseudoterminals.
 
-The practical lessons point to Brian Ward’s *How Linux Works* (3rd edition); the C track points to Michael Kerrisk’s *The Linux Programming Interface*. Both are in [`books/`](books/).
+The practical lessons point to Brian Ward’s *How Linux Works* (3rd edition); the C track points to Michael Kerrisk’s *The Linux Programming Interface*. These are optional references; book files are not included in the repository.
 
 ## Optional track — Advanced Linux performance and operations
 
-Start after the [Lesson 17 capstone](17-linux-systems-deep-dive.html#capstone) and take Lessons 18–25 in order. They follow one daily reporting service from slow refreshes and gateway errors through recovery and a release decision. Keep your evidence and conclusions from each lab for the next one. The lessons draw on Gregg’s *Systems Performance* and Nemeth et al.’s *UNIX and Linux System Administration Handbook*. Run local examples from the repository root with Bash, Python 3, and curl; production evidence is supplied, so no cloud account or cluster is needed.
+Start after the [Lesson 17 capstone](17-linux-systems-deep-dive.html#capstone) and take Lessons 18–25 in order. Follow a daily reporting service from [profiling a slow refresh](18-profiling-and-tracing.html#measure) through recovery to a [go/no-go release decision](25-platform-operations.html#report-go-no-go). Keep your evidence and conclusions from each lab for the next one. The lessons draw on Gregg’s *Systems Performance* and Nemeth et al.’s *UNIX and Linux System Administration Handbook*. Run local examples from the repository root with Bash, Python 3, and curl; production evidence is supplied, so no cloud account or cluster is needed.
 
 | Lesson | What you’ll practice |
 | --- | --- |

@@ -21,7 +21,7 @@ The left-hand prerequisites are the knowledge the learner brings; the right-hand
 | Lesson | Entry knowledge | Exit checkpoint / review outcome |
 | --- | --- | --- |
 | 01 Linux fundamentals | None; use a Linux VM or supplied machine | Identify kernel and distro, get a normal Bash session, trace a command across the user/kernel boundary. New start section closes the terminal/host gap; the detailed boot path remains a preview. |
-| 02 Shell and text | 01: commands, paths, processes | Predict arguments and redirections, form a pipeline, distinguish no match from failure, and see where an exported variable goes. Core labs now form one sequence; Labs 10 and 11 are return visits after processes/networking and permissions. |
+| 02 Shell and text | 01: commands, paths, processes | Predict arguments and redirections, form a pipeline, distinguish no match from failure, and see where an exported variable goes. Core Labs 1–12 run in order. Optional follow-ups are linked from Lessons 06 (permissions) and 10 (networking); legacy lab anchors remain valid. |
 | 03 Filesystems | 01–02: paths, redirection, file commands | Predict what a link or mount changes and why an open descriptor outlives the last name. Fresh lab distinguishes lookup failure from end-of-file on an open descriptor. |
 | 04 Root tree | 03: names and mounts | Locate executable, configuration, variable state, logs and virtual evidence without confusing a pathname with a storage device. Preserve the existing path-walk lab. |
 | 05 Processes | 02–04: pipelines, paths, and virtual directories | Explain fork return paths, exec identity, wait, task state, resident memory, and open-file limits. Use the existing lifecycle lab; the Python example is optional. |
@@ -29,7 +29,7 @@ The left-hand prerequisites are the knowledge the learner brings; the right-hand
 | 07 Packages | 01, 04, 06: distro, file roles and privileges | Predict what a package transaction changes and use the right manager to identify ownership; keep installation/removal off shared hosts. |
 | 08 Storage (optional lab) | 03: block-backed filesystems and mounts | Distinguish partition layout, filesystem identity, mount and backup. Image exercise needs Linux tools, not a spare device. |
 | 09 Boot and services | 04–06: paths, processes and credentials | Distinguish boot phases, unit activation, running state and journal evidence. Confirm PID 1 first; unit-file lab stages rather than installs. |
-| 10 Networking | 05, 09: processes and service evidence | Differentiate DNS, route, listener, TCP, TLS and HTTP. Start from a known loopback endpoint, compare an application error and absence of a listener. |
+| 10 Networking | 05, 09: processes and service evidence | Differentiate DNS, route, listener, TCP, TLS and HTTP. Use a controlled loopback endpoint to compare success, an application error, and absence of a listener before trying external DNS. |
 | 11 Network services | 06, 09, 10: access, services and sockets | Separate persistent config from live state and SSH authentication from file access. A second transfer dry run reveals what a repeat copy would change. |
 | 12 Virtualization | 03, 05, 10: mounts, signals and network views | Predict sharing of kernels, files, loopback and PID views; explain why a wrapper changes shutdown. Desktop topics need a matching session and are optional. |
 | 13 Source build | 02, 05, 07: shell, process execution, installed software | Build a supplied program, change a dependency, and separate compile, link and loader failures. No C authoring needed for this lab. |

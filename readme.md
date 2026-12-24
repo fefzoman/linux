@@ -10,7 +10,7 @@ Use the [Linux command-line inventory](cli-tool/index.html) for hands-on practic
 
 ### Beginner path
 
-1. **Get comfortable at the terminal (01–02).** After the overview, focus on [arguments, quoting, expansion, and globs](07-shell-and-text-tools.html#2-parsing-quoting-expansions-and-patterns) and [streams, redirection, and pipes](07-shell-and-text-tools.html#4-standard-streams-redirects-pipes). You'll use these in later labs. Run the core shell labs in the order identified at the top of Lesson 02; defer its system-inspection and permissions labs until their topics are introduced.
+1. **Get comfortable at the terminal (01–02).** After the overview, learn [quoting and expansion](07-shell-and-text-tools.html#2-parsing-quoting-expansions-and-patterns) and [streams, redirection, and pipes](07-shell-and-text-tools.html#4-standard-streams-redirects-pipes). Run [shell Labs 1–12](07-shell-and-text-tools.html#lab-1--create-an-isolated-workspace) in order. Lessons 06 and 10 link back to the optional follow-ups.
 2. **Understand the system (03–06).** Follow files and mounts into the directory tree, then see how processes run and how their credentials determine what they can access.
 3. **Work with the system (07–08).** Inspect packages, dependencies, and repositories. Lesson 08 is an optional storage lab you can take any time after Lesson 03.
 4. **Investigate the system (09–10).** Use service state and logs to check whether an application is running, then follow a network request to find out whether it's reachable. Continue through Lesson 11 and the [isolation section of Lesson 12](12-desktops-and-virtualization.html#container-model) before the capstone.
@@ -80,7 +80,7 @@ Start after the [Lesson 17 capstone](17-linux-systems-deep-dive.html#capstone) a
 
 ## How to study
 
-Use [Lesson 17 — Linux systems deep dive](17-linux-systems-deep-dive.html) as a capstone after the process and service lessons. Each area links to hands-on work and leads into a [worked service investigation](17-linux-systems-deep-dive.html#capstone) and a [safe publication lab](17-linux-systems-deep-dive.html#publish-lab). For maintainers, the [curriculum review ledger](curriculum-review.md) records the dependency map and verification boundaries.
+Use [Lesson 17 — Linux systems deep dive](17-linux-systems-deep-dive.html) as a capstone after Lesson 12 (or Lesson 16 if you take the optional C track). Each area links to hands-on work and leads into a [worked service investigation](17-linux-systems-deep-dive.html#capstone) and a [safe publication lab](17-linux-systems-deep-dive.html#publish-lab). For maintainers, the [curriculum review ledger](curriculum-review.md) records the dependency map and verification boundaries.
 
 Two optional readings go with the investigation exercises:
 

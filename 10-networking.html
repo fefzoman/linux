@@ -9,7 +9,7 @@
 </style></head>
 <body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="index.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 10</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#learning-map"><span>01</span>Learning map</a></li><li><a href="#1-the-mental-model-one-http-request"><span>02</span>The mental model: one HTTP request</a></li><li><a href="#2-interfaces-and-the-link-layer"><span>03</span>Interfaces and the link layer</a></li><li><a href="#3-encapsulation-frames-packets-and-mtu"><span>04</span>Encapsulation, frames, packets, and MTU</a></li><li><a href="#4-ip-addresses-subnetting-and-ipv6"><span>05</span>IP addresses, subnetting, and IPv6</a></li><li><a href="#5-routing-gateways-and-neighbor-discovery"><span>06</span>Routing, gateways, and neighbor discovery</a></li><li><a href="#6-dhcp-dns-and-name-resolution"><span>07</span>DHCP, DNS, and name resolution</a></li><li><a href="#7-tcp-udp-ports-and-the-connection-lifecycle"><span>08</span>TCP, UDP, ports, and the connection lifecycle</a></li><li><a href="#8-linux-sockets-and-service-accessibility"><span>09</span>Linux sockets and service accessibility</a></li><li><a href="#9-firewalls-nat-and-network-namespaces"><span>10</span>Firewalls, NAT, and network namespaces</a></li><li><a href="#10-practical-troubleshooting"><span>11</span>Practical troubleshooting</a></li><li><a href="#11-hands-on-labs"><span>12</span>Hands-on labs</a></li><li><a href="#12-command-reference"><span>13</span>Command reference</a></li><li><a href="#13-knowledge-check-and-answers"><span>14</span>Knowledge check and answers</a></li><li><a href="#14-glossary-and-references"><span>15</span>Glossary and references</a></li></ol></nav></aside><main id="main"><header class="hero"><div class="eyebrow">10 / Networking</div><h1>Follow the packet.<br/><em>Find the failing layer.</em></h1><p class="lede">A working application needs more than an IP address. Connect name lookup, routing, sockets, transport, and application behavior to diagnose a connection one layer at a time.</p>
 </header>
-<p><strong>Prerequisites:</strong> Know how to inspect processes and service state from <a href="04-linux-processes.html">Lesson 05</a> and <a href="09-boot-services-and-logs.html">Lesson 09</a>. For practice, start with <a href="#lab-10--start-a-controlled-local-http-service">a local connection</a> before trying any external name lookups.</p>
+<p><strong>Prerequisites:</strong> Know how to inspect processes and service state from <a href="04-linux-processes.html">Lesson 05</a> and <a href="09-boot-services-and-logs.html">Lesson 09</a>. The labs build from local inspection to <a href="#lab-10--start-a-controlled-local-http-service">a controlled HTTP connection</a> and an intentional refusal before trying external name lookups.</p>
 <section aria-labelledby="learning-map" class="chapter"><h2 id="learning-map">Learning map</h2><ol>
 <li><a href="#1-the-mental-model-one-http-request">The mental model: one HTTP request</a></li>
 <li><a href="#2-interfaces-and-the-link-layer">Interfaces and the link layer</a></li>
@@ -790,7 +790,7 @@ sudo tcpdump -ni any 'udp port 53 or tcp port 53' -c 20
 </code></pre></div>
 <p>Packet captures can contain private addresses, domain names, cookies, and other sensitive data. Capture narrowly, store securely, and do not publish raw captures without reviewing them. In HTTPS, encrypted application bodies are not readable simply because packets were captured.</p>
 <h3 id="request-latency">10.5 A successful request can still be slow</h3>
-<p>For a direct HTTP request, separate name lookup, connection setup, time until the first response byte, and the rest of the transfer. With the <a href="cli-tool/06-networking/sockets-and-http.html#main">loopback lab server</a> running, sample your own server without a proxy:</p>
+<p>For a direct HTTP request, separate name lookup, connection setup, time until the first response byte, and the rest of the transfer. Try this during <a href="#lab-10--start-a-controlled-local-http-service">Lab 9</a>, after the first successful response and before stopping the server. Use the same port as in the lab:</p>
 <div class="obj-code" data-object="code" data-source="request-timings"><p class="obj-label">Time one local HTTP request</p><pre aria-label="Time one local HTTP request" tabindex="0"><code class="language-bash">curl --noproxy '*' --max-time 5 -sS -o /dev/null \
   -w 'HTTP=%{http_code} lookup=%{time_namelookup}s connect=%{time_connect}s first_byte=%{time_starttransfer}s total=%{time_total}s\n' \
   http://127.0.0.1:8765/
@@ -843,8 +843,31 @@ ip -6 neigh show
 getent hosts localhost
 </code></pre></div>
 <p><strong>Explain:</strong> why these results establish neither internet connectivity nor DNS resolution for a public name. Some minimal environments disallow ICMP echo.</p>
-<h3 id="lab-8--compare-resolver-layers">Lab 8 — Compare resolver layers</h3>
-<div class="obj-code" data-object="code" data-source="code-27"><p class="obj-label">Lab 8 — Compare resolver layers — example 27</p><pre aria-label="Lab 8 — Compare resolver layers — example 27" tabindex="0"><code class="language-bash">getent hosts localhost
+<h3 id="lab-9--inspect-tcpudp-sockets">Lab 8 — Inspect TCP/UDP sockets</h3>
+<div class="obj-code" data-object="code" data-source="code-28"><p class="obj-label">Lab 8 — Inspect TCP/UDP sockets — example 27</p><pre aria-label="Lab 8 — Inspect TCP/UDP sockets — example 27" tabindex="0"><code class="language-bash">ss -lnt
+ss -lnu
+ss -tan
+ss -s
+</code></pre></div>
+<p><strong>Record:</strong> local binding addresses, ports, and one TCP state if any. <strong>Explain:</strong> why a UDP socket isn't a TCP <code>LISTEN</code> state and why binding to <code>0.0.0.0</code> is not proof of reachability.</p>
+<h3 id="lab-10--start-a-controlled-local-http-service">Lab 9 — Start a controlled local HTTP service</h3>
+<p><strong>Goal:</strong> prove that an application opened a listening socket, then send an HTTP request to it. Use two Bash terminals in a disposable Linux VM, with Python 3, <code>ss</code>, and curl. In the first terminal, create an empty workspace and run the server in the foreground:</p>
+<div class="obj-code" data-object="code" data-source="code-29"><p class="obj-label">Terminal 1 — serve one lab file</p><pre aria-label="Start a loopback HTTP server in an empty workspace" tabindex="0"><code class="language-bash">work_dir=$(mktemp -d) &amp;&amp; cd "$work_dir" &amp;&amp; printf 'Hello over loopback\n' &gt; index.html &amp;&amp;
+  python3 -m http.server --bind 127.0.0.1 8765
+</code></pre></div>
+<p>Wait for the <code>Serving HTTP</code> message. If the port is already taken, do not query that listener; choose another unused high port and change it in both terminals. The server serves this scratch directory only. <code>--bind 127.0.0.1</code> keeps the listener on IPv4 loopback, not on a network-facing interface. In the second terminal:</p>
+<div class="obj-code" data-object="code" data-source="loopback-client"><p class="obj-label">Terminal 2 — inspect the listener and make one request</p><pre aria-label="Inspect TCP listener and request lab file" tabindex="0"><code class="language-bash">ss -lnt 'sport = :8765'
+curl --noproxy '*' -i --max-time 5 http://127.0.0.1:8765/
+</code></pre></div>
+<p><code>ss</code> shows a TCP listener (<code>-lt</code>) with numeric addresses (<code>-n</code>). Curl bypasses any proxy here and includes HTTP headers (<code>-i</code>). Expect <code>200 OK</code> and <code>Hello over loopback</code>; the server should log a request for <code>/</code>. The kernel associates a listening socket with an address and port in the server's network namespace; it hands a new connection to the server, which reads the HTTP request and returns file contents. Change the URL to <code>/missing</code>: a <code>404</code> still proves that TCP and HTTP reached the server. Before stopping, optionally <a href="#request-latency">time a successful request</a>. Use Ctrl+C in terminal 1, then run <code>cd ~ &amp;&amp; rm -i "${work_dir:?Create the workspace first}/index.html" &amp;&amp; rmdir "$work_dir"</code>. Compare with Lab 10 after stopping the server.</p>
+<h3 id="lab-11--observe-an-intentional-connection-refusal">Lab 10 — Observe an intentional connection refusal</h3>
+<p>After stopping the server in Lab 9, use <code>ss</code> to confirm that nothing else is listening on the same port. Use that port in the command below:</p>
+<div class="obj-code" data-object="code" data-source="code-30"><p class="obj-label">Lab 10 — Observe an intentional connection refusal — example 29</p><pre aria-label="Lab 10 — Observe an intentional connection refusal — example 29" tabindex="0"><code class="language-bash">curl --noproxy '*' -v --connect-timeout 2 --max-time 4 http://127.0.0.1:8765/
+printf 'curl status: %s\n' "$?"
+</code></pre></div>
+<p><strong>Explain:</strong> why <code>Connection refused</code> differs from a DNS failure or a timeout. If a process has taken the port, the result will differ: always verify with <code>ss</code>.</p>
+<h3 id="lab-8--compare-resolver-layers">Lab 11 — Compare resolver layers</h3>
+<div class="obj-code" data-object="code" data-source="code-27"><p class="obj-label">Lab 11 — Compare resolver layers — example 30</p><pre aria-label="Lab 11 — Compare resolver layers — example 30" tabindex="0"><code class="language-bash">getent hosts localhost
 getent ahosts example.com
 ls -l /etc/resolv.conf
 cat /etc/resolv.conf
@@ -855,29 +878,6 @@ resolvectl status
 dig example.com A
 </code></pre></div>
 <p><strong>Explain:</strong> why <code>getent</code> and <code>dig</code> may differ; why a local stub address in <code>resolv.conf</code> does not indicate upstream DNS servers. Public lookups can be unavailable or restricted.</p>
-<h3 id="lab-9--inspect-tcpudp-sockets">Lab 9 — Inspect TCP/UDP sockets</h3>
-<div class="obj-code" data-object="code" data-source="code-28"><p class="obj-label">Lab 9 — Inspect TCP/UDP sockets — example 28</p><pre aria-label="Lab 9 — Inspect TCP/UDP sockets — example 28" tabindex="0"><code class="language-bash">ss -lnt
-ss -lnu
-ss -tan
-ss -s
-</code></pre></div>
-<p><strong>Record:</strong> local binding addresses, ports, and one TCP state if any. <strong>Explain:</strong> why a UDP socket isn't a TCP <code>LISTEN</code> state and why binding to <code>0.0.0.0</code> is not proof of reachability.</p>
-<h3 id="lab-10--start-a-controlled-local-http-service">Lab 10 — Start a controlled local HTTP service</h3>
-<p><strong>Goal:</strong> prove that an application opened a listening socket, then send an HTTP request to it. Use two Bash terminals in a disposable Linux VM, with Python 3, <code>ss</code>, and curl. In the first terminal, create an empty workspace and run the server in the foreground:</p>
-<div class="obj-code" data-object="code" data-source="code-29"><p class="obj-label">Terminal 1 — serve one lab file</p><pre aria-label="Start a loopback HTTP server in an empty workspace" tabindex="0"><code class="language-bash">work_dir=$(mktemp -d) &amp;&amp; cd "$work_dir" &amp;&amp; printf 'Hello over loopback\n' &gt; index.html &amp;&amp;
-  python3 -m http.server --bind 127.0.0.1 8765
-</code></pre></div>
-<p>Wait for the <code>Serving HTTP</code> message. If the port is already taken, do not query that listener; choose another unused high port and change it in both terminals. The server serves this scratch directory only. <code>--bind 127.0.0.1</code> keeps the listener on IPv4 loopback, not on a network-facing interface. In the second terminal:</p>
-<div class="obj-code" data-object="code" data-source="loopback-client"><p class="obj-label">Terminal 2 — inspect the listener and make one request</p><pre aria-label="Inspect TCP listener and request lab file" tabindex="0"><code class="language-bash">ss -lnt 'sport = :8765'
-curl --noproxy '*' -i --max-time 5 http://127.0.0.1:8765/
-</code></pre></div>
-<p><code>ss</code> shows a TCP listener (<code>-lt</code>) with numeric addresses (<code>-n</code>). Curl bypasses any proxy here and includes HTTP headers (<code>-i</code>). Expect <code>200 OK</code> and <code>Hello over loopback</code>; the server should log a request for <code>/</code>. The kernel associates a listening socket with an address and port in the server's network namespace; it hands a new connection to the server, which reads the HTTP request and returns file contents. Change the URL to <code>/missing</code>: a <code>404</code> still proves that TCP and HTTP reached the server. Use Ctrl+C in terminal 1, then run <code>cd ~ &amp;&amp; rm -i "${work_dir:?Create the workspace first}/index.html" &amp;&amp; rmdir "$work_dir"</code>. Compare with Lab 11 after stopping the server.</p>
-<h3 id="lab-11--observe-an-intentional-connection-refusal">Lab 11 — Observe an intentional connection refusal</h3>
-<p>After stopping the server in Lab 10 (provided nothing else uses the port):</p>
-<div class="obj-code" data-object="code" data-source="code-30"><p class="obj-label">Lab 11 — Observe an intentional connection refusal — example 30</p><pre aria-label="Lab 11 — Observe an intentional connection refusal — example 30" tabindex="0"><code class="language-bash">curl --noproxy '*' -v --connect-timeout 2 --max-time 4 http://127.0.0.1:8765/
-printf 'curl status: %s\n' "$?"
-</code></pre></div>
-<p><strong>Explain:</strong> why <code>Connection refused</code> differs from a DNS failure or a timeout. If a process has taken the port, the result will differ: always verify with <code>ss</code>.</p>
 <h3 id="lab-12--separate-name-lookup-tcp-tls-and-http">Lab 12 — Separate name lookup, TCP, TLS, and HTTP</h3>
 <p>Optional, requires internet egress:</p>
 <div class="obj-code" data-object="code" data-source="code-31"><p class="obj-label">Lab 12 — Separate name lookup, TCP, TLS, and HTTP — example 31</p><pre aria-label="Lab 12 — Separate name lookup, TCP, TLS, and HTTP — example 31" tabindex="0"><code class="language-bash">getent ahosts example.com
@@ -1188,6 +1188,7 @@ journalctl -u systemd-resolved -n 30 --no-pager
 <li>Gregg, <cite>Systems Performance</cite>, 2nd ed., §10.5.4 (network latency analysis); Nemeth et al., <cite>UNIX and Linux System Administration Handbook</cite>, 5th ed., chapters 13, 15, and 16 (TCP/IP, routing, and DNS).</li>
 </ul>
 <p>The same layered diagnostic method applies to VMs, containers, and cloud networks. To explore firewalling and isolation further, look at netfilter/nftables, routing policy, network namespaces, bridge networking, and Kubernetes networking.</p>
+<p><strong>Shell follow-up:</strong> Revisit <a href="07-shell-and-text-tools.html#lab-10--inspect-local-process-and-network-state-read-only">local process and network inspection</a>.</p>
 <p><strong>Next lesson:</strong> <a href="11-network-services-and-file-sharing.html">Configure persistent networking, verify an SSH service, and choose a file-sharing workflow</a>.</p>
 </section><footer class="footer"><span>Linux fieldnotes</span><a href="09-boot-services-and-logs.html">← Lesson 09</a><a href="11-network-services-and-file-sharing.html">Lesson 11 →</a><a href="#main">Back to top ↑</a></footer>
 <script>

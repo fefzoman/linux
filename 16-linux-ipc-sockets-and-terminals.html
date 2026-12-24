@@ -55,6 +55,6 @@ int main(void) {
 <section aria-labelledby="terminals" class="chapter"><h2 id="terminals">A terminal is not just another pipe</h2>
 <p><code>isatty</code> tells a program whether a descriptor is a terminal. The terminal line discipline can echo characters, buffer complete lines, and turn control characters into signals for the foreground process group. <code>tcgetattr</code> and <code>tcsetattr</code> inspect or change these settings. Save the original state and restore it on all ordinary exits and handled interruptions. Inspect without changing anything using <code>stty -a</code> in an interactive terminal.</p>
 <p>A pseudoterminal has a master side for a terminal emulator or SSH server and a slave side that behaves like a terminal for the interactive program. On Linux, <code>posix_openpt</code>, <code>grantpt</code>, <code>unlockpt</code> and <code>ptsname</code> are the building blocks. Using a pipe in place of a PTY changes buffering, job control, and how programs decide whether to prompt.</p>
-<p>Further reading: Kerrisk, chapters 43–48 and 51–63; see <a href="04-linux-processes.html">Lesson 05</a> for process groups and job control.</p>
+<p>Further reading: Kerrisk, chapters 43–48 and 51–63; see <a href="05-linux-processes.html">Lesson 05</a> for process groups and job control.</p>
 </section>
 <footer class="footer"><span>Linux fieldnotes</span><a href="15-linux-processes-and-threads-in-c.html">← Lesson 15</a><a href="17-linux-systems-deep-dive.html">Lesson 17 →</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>

@@ -1,6 +1,6 @@
 # Curriculum review ledger
 
-This is a maintainer record, not a second student syllabus. The [course index](index.html) is the entry point. The table uses displayed lesson numbers, not legacy filenames. A classroom-ready reading path and a runtime-verified lab are different things; this ledger records both independently.
+This is a maintainer record, not a second student syllabus. The [course index](index.html) is the entry point. Lesson filename prefixes match the numbering in the index and the table below. A classroom-ready reading path and a runtime-verified lab are different things; this ledger records both independently.
 
 ## Findings and priority
 
@@ -11,7 +11,7 @@ This is a maintainer record, not a second student syllabus. The [course index](i
 | Major | The first lesson assumed the learner knew where to run a command. The shell lesson mixed foundational practice with exercises requiring later chapters. | Add an environment checkpoint and hardware/library/service distinctions; declare the core shell lab order and mark later-dependent labs as return visits. |
 | Major | Reading about a mechanism did not always let the learner predict a failure: unlinked-but-open files, fork return paths, allocation versus residency, and loader versus permission failures. | Add a live descriptor experiment and connect process, memory, storage, and executable mechanisms to symptoms. |
 | Major | Production explanations used good isolated cases but left jumps from containers to quotas, and from detecting failure to preserving yesterday's output. | Connect namespace, runtime, and cgroup behavior; add the staged publication experiment and data-workload interpretations. |
-| Minor | Legacy filenames and optional-track positioning made the next lesson or the fastest route unclear. | Keep filenames and IDs stable, update homepage and README, add explicit entry points and restore the C-to-capstone link. |
+| Minor | Legacy filenames and optional-track positioning made the next lesson or the fastest route unclear. | Align filename prefixes with lesson numbers, update incoming links without changing section IDs, and make optional routes explicit. |
 | Enhancement | Some advanced labs are evidence exercises, not demonstrations of live Linux behavior. | Keep them safe and usable offline; label synthetic evidence and distinguish it from measured behavior. Add a disposable Linux lab pass before claiming full validation. |
 
 ## Dependency map and second simulation

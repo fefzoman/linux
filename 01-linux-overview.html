@@ -351,7 +351,7 @@ cat note.txt
 cat note.txt
 </code></pre></div>
 <p><strong>Reason:</strong> How do <code>&gt;</code> and <code>&gt;&gt;</code> differ? What does the <code>-rw-r--r--</code>-like mode in <code>ls -l</code> represent? (Your exact mode may differ.)</p>
-<p>In the next two exercises, <code>$$</code> stands for the current shell's process ID; <code>&amp;</code> starts a command in the background, and <code>$!</code> identifies the most recent background command. Run Exercise 5 promptly in this same shell; if your job has already ended, skip <code>kill</code>. <a href="04-linux-processes.html">Lesson 05</a> explains signals and waiting in depth.</p>
+<p>In the next two exercises, <code>$$</code> stands for the current shell's process ID; <code>&amp;</code> starts a command in the background, and <code>$!</code> identifies the most recent background command. Run Exercise 5 promptly in this same shell; if your job has already ended, skip <code>kill</code>. <a href="05-linux-processes.html">Lesson 05</a> explains signals and waiting in depth.</p>
 <h3>Exercise 4 — Inspect your identity and shell process</h3>
 <div class="obj-code" data-object="code" data-source="code-14"><p class="obj-label">Exercise 4 — Inspect your identity and shell process — example 14</p><pre aria-label="Exercise 4 — Inspect your identity and shell process — example 14" tabindex="0"><code class="language-bash">whoami
 id
@@ -367,7 +367,7 @@ ps -p "$child_pid" -o pid,ppid,comm
 kill "$child_pid"        # Request termination of that process
 wait "$child_pid"        # Collect its exit status
 </code></pre></div>
-<p><strong>Observe:</strong> The <code>sleep</code> program is stored on disk; the displayed PID represents this particular running instance. The PPID column shows its parent process ID. A nonzero status after <code>wait</code> is expected when the child ends because of our signal; see <a href="04-linux-processes.html#9-signals-and-shutdown-behavior">signal handling</a>.</p>
+<p><strong>Observe:</strong> The <code>sleep</code> program is stored on disk; the displayed PID represents this particular running instance. The PPID column shows its parent process ID. A nonzero status after <code>wait</code> is expected when the child ends because of our signal; see <a href="05-linux-processes.html#9-signals-and-shutdown-behavior">signal handling</a>.</p>
 <p><strong>Reason:</strong> What changes if you run <code>sleep 120 &amp;</code> twice? Does the underlying executable become two separate files?</p>
 <blockquote>
 <p><code>kill</code> here uses the PID captured from <strong>your own</strong> background command. If the process has already exited, <code>ps</code> may show nothing and <code>kill</code> may report that no such process exists.</p>
@@ -443,7 +443,7 @@ wait "$child_pid"        # Collect its exit status
 </tbody>
 </table></div>
 </section>
-<footer class="footer"><span>Linux fieldnotes</span><a href="index.html#linux">Course index</a><a href="07-shell-and-text-tools.html">Lesson 02 →</a><a href="#main">Back to top ↑</a></footer>
+<footer class="footer"><span>Linux fieldnotes</span><a href="index.html#linux">Course index</a><a href="02-shell-and-text-tools.html">Lesson 02 →</a><a href="#main">Back to top ↑</a></footer>
 <script>
 const roleText = {
   owner: 'alex matches the owner class: read and write, but no execute bit.',

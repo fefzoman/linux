@@ -297,16 +297,16 @@ grep -F 'ERROR' access.log | cut -d ' ' -f 2 | sort | uniq -c
 <td>Run <code>cmd2</code> if <code>cmd1</code> succeeds (status <code>0</code>)</td>
 </tr>
 <tr>
-<th scope="row">`cmd1</th>
-<td></td>
+<th scope="row"><code>cmd1 || cmd2</code></th>
+<td>Run <code>cmd2</code> if <code>cmd1</code> fails (nonzero status)</td>
 </tr>
 <tr>
 <th scope="row"><code>cmd1 ; cmd2</code></th>
 <td>Run both, regardless of prior status</td>
 </tr>
 <tr>
-<th scope="row">`cmd1</th>
-<td>cmd2`</td>
+<th scope="row"><code>cmd1 | cmd2</code></th>
+<td>Pipe stdout from <code>cmd1</code> to stdin of <code>cmd2</code></td>
 </tr>
 <tr>
 <th scope="row"><code>set -o pipefail</code></th>

@@ -68,7 +68,7 @@ def rewrite(source, path, anchors, files):
 
 def build():
     names = check_output(["git", "ls-files", "-z", "--", "*.html"], cwd=ROOT).decode().rstrip("\0").split("\0")
-    paths = [INDEX] + sorted(set(names) - {INDEX})
+    paths = [INDEX] + sorted(set(names) - {INDEX, OUTPUT.name})
     shells, bodies, ids = {}, {}, {}
     for path in paths:
         # shortcut: uses the shared course page shell; update these markers if that shell changes.

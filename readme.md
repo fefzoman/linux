@@ -6,7 +6,7 @@ Open the [course index](index.html) in your browser to browse all lessons, or go
 
 Use the [Linux command-line inventory](cli-tool/index.html) for hands-on practice with utilities, from text processing and file search to monitoring, troubleshooting, and modern alternatives.
 
-For offline reading, download `linux-fieldnotes-offline.html` from the latest **Offline course** run under **Actions**, then open it in a browser. To build it locally, run `python3 scripts/bundle-offline.py`; the file is written to the repository root. External references still need internet, and some labs require a Linux environment.
+For offline reading, open the checked-in [linux-fieldnotes-offline.html](linux-fieldnotes-offline.html) in a browser. Refresh this copy with `python3 scripts/bundle-offline.py` after editing the course. The latest **Offline course** run under **Actions** also provides a fresh HTML download. External references still need internet, and some labs require a Linux environment.
 
 ## Learning structure
 

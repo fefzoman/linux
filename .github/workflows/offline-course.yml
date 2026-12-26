@@ -1,0 +1,22 @@
+name: Offline course
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python3 scripts/bundle-offline.py
+      - uses: actions/upload-artifact@v7
+        with:
+          path: linux-fieldnotes-offline.html
+          archive: false
+          if-no-files-found: error

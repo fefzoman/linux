@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="How does a pathname lead to bytes on a disk—or to information supplied by the kernel? Follow directory entries, inodes, links, and mounts to find out."><meta name="theme-color" content="#f7f5ef"><title>Lesson 03 — Filesystems, Inodes, Links, and Mount Points</title><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/design-system.css"><link rel="stylesheet" href="assets/objects.css"><script src="assets/design-system.js" defer></script><script src="assets/objects.js" defer></script></head>
-<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="index.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 03</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#1-the-big-picture-what-is-a-filesystem"><span>01</span>The big picture: what is a filesystem?</a></li><li><a href="#2-inodes-what-identifies-a-file"><span>02</span>Inodes: what identifies a file?</a></li><li><a href="#3-hard-links-and-symbolic-links"><span>03</span>Hard links and symbolic links</a></li><li><a href="#4-partitions-filesystems-and-mount-points"><span>04</span>Partitions, filesystems, and mount points</a></li><li><a href="#5-vfs-why-the-same-commands-work-everywhere"><span>05</span>VFS: why the same commands work everywhere</a></li><li><a href="#6-quick-mental-model-and-practice"><span>06</span>Quick mental model and practice</a></li></ol></nav></aside><main id="main"><header class="hero"><div class="eyebrow">03 / Filesystems &amp; storage</div><h1>Filesystems.<br/><em>Follow the names to the data.</em></h1><p class="lede">How does a pathname lead to bytes on a disk—or to information supplied by the kernel? Follow directory entries, inodes, links, and mounts to find out.</p>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="index.html">linux<span> / </span>fieldnotes</a><span class="edition">A practical guide · Lesson 03</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">Contents</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="Contents"><ol><li><a href="#1-the-big-picture-what-is-a-filesystem"><span>01</span>The big picture: what is a filesystem?</a></li><li><a href="#2-inodes-what-identifies-a-file"><span>02</span>Inodes: what identifies a file?</a></li><li><a href="#3-hard-links-and-symbolic-links"><span>03</span>Hard links and symbolic links</a></li><li><a href="#4-partitions-filesystems-and-mount-points"><span>04</span>Partitions, filesystems, and mount points</a></li><li><a href="#5-vfs-why-the-same-commands-work-everywhere"><span>05</span>VFS: why the same commands work everywhere</a></li><li><a href="#6-quick-mental-model-and-practice"><span>06</span>Quick mental model and practice</a></li><li><a href="#filesystem-deep-dive"><span>07</span>Deep dive: from names to bytes</a></li></ol></nav></aside><main id="main"><header class="hero"><div class="eyebrow">03 / Filesystems &amp; storage</div><h1>Filesystems.<br/><em>Follow the names to the data.</em></h1><p class="lede">How does a pathname lead to bytes on a disk—or to information supplied by the kernel? Follow directory entries, inodes, links, and mounts to find out.</p>
 </header>
 <p><strong>Before you begin:</strong> Use <a href="01-linux-overview.html#section-5">paths</a> and <a href="02-shell-and-text-tools.html#4-standard-streams-redirects-pipes">redirection</a>. By the end, predict what happens to a name, its inode, and a process's open file when a report is renamed or removed.</p>
 <section aria-labelledby="1-the-big-picture-what-is-a-filesystem" class="chapter"><h2 id="1-the-big-picture-what-is-a-filesystem">The big picture: what is a filesystem?</h2><p>A <strong>filesystem</strong> is the set of rules and data structures used to <strong>organize, store, locate, retrieve, and manage files</strong>. A disk/SSD exposes addressable storage blocks; those blocks have no inherent filenames, directories, ownership, permissions, or file sizes. The filesystem supplies those abstractions.</p>
@@ -328,6 +328,7 @@ close(fd);
 <p>The same calls work across supported filesystem types because VFS handles pathname resolution and dispatches operations to the appropriate filesystem. Virtual files such as <code>/proc/cpuinfo</code> report kernel information rather than ordinary stored bytes:</p>
 <div class="obj-code" data-object="code" data-source="code-11"><p class="obj-label">VFS: why the same commands work everywhere — example 11</p><pre aria-label="VFS: why the same commands work everywhere — example 11" tabindex="0"><code class="language-bash">cat /proc/cpuinfo
 </code></pre></div>
+<p>For a worked example of what VFS looks up and caches, see the <a href="#filesystem-deep-dive">ext4 and VFS deep dive</a> after the practice section.</p>
 </section><section aria-labelledby="6-quick-mental-model-and-practice" class="chapter"><h2 id="6-quick-mental-model-and-practice">Quick mental model and practice</h2><div class="obj-code" data-object="code" data-source="code-12"><p class="obj-label">Quick mental model and practice — example 12</p><pre aria-label="Quick mental model and practice — example 12" tabindex="0"><code class="language-text">SSD/device → [partition or other backing store] → filesystem
 filesystem → directory entry (name → inode) → metadata + data
 hard link → another name for that same inode
@@ -360,4 +361,939 @@ cd / &amp;&amp; rmdir "$work"
 </code></pre></div>
 <p><strong>Interpret:</strong> The first two columns in <code>ls -li</code> identify the inode and show the mode; compare the inode numbers for <code>original.txt</code> and <code>hard.txt</code>. The link count starts at two. The symlink remains but resolves to a missing name after <code>rm original.txt</code>. <code>exec</code> with only a redirection changes the current shell’s open descriptors; <code>cat &lt;&amp;3</code> uses the existing open file as input without looking up its old pathname. A log writer can likewise keep consuming disk space after someone deletes its log. Predict what a second <code>cat &lt;&amp;3</code> before closing would print: the first read advanced the shared file position to the end.</p>
 <p><strong>Remember:</strong> <em>Storage supplies blocks; a filesystem creates file semantics; directory entries provide names; inodes describe objects; hard links share inodes; symlinks store paths; mounts join filesystem trees; VFS provides one API.</em></p>
+</section><section class="chapter" aria-labelledby="filesystem-deep-dive"><h2 id="filesystem-deep-dive">Deep dive: Linux directories, directory entries, inodes and data blocks</h2>
+<p>Jump to <a href="#deep-filesystem-layer--on-disk">on-disk ext4</a>, <a href="#deep-kernel-layer--in-ram">kernel objects in RAM</a>, <a href="#deep-what-happens-when-you-execute-cat">the <code>cat</code> walkthrough</a>, or <a href="#deep-what-changes-during-filesystem-operations">what changes when you modify files</a>.</p>
+<p>To understand how these four objects are connected, we need to examine two layers of Linux.</p>
+<ul>
+<li><strong>Filesystem layer (disk)</strong> — how information is physically stored and organized.</li>
+<li><strong>Kernel layer (RAM)</strong> — how Linux represents, accesses and caches filesystem objects through the Virtual File System (VFS).</li>
+</ul>
+<p>Let's use <strong>ext4</strong> as the underlying filesystem and follow one example throughout.</p>
+<div class="obj-code" data-object="code" data-source="deep-code-1"><p class="obj-label">Example directory tree</p><pre aria-label="Example directory tree" tabindex="0"><code class="language-text">/home/user/
+├── notes.txt    → &quot;Hello World&quot;
+└── script.py    → &quot;print(123)&quot;
+</code></pre></div>
+<h3 id="deep-filesystem-layer--on-disk">Filesystem layer — on disk</h3><p>A filesystem consists of multiple structures, including inode tables and data blocks.</p>
+<p>Assume the following inode numbers and block numbers.</p>
+<div class="table-scroll obj-table" data-object="comparison" data-source="deep-table-1" role="region" aria-label="Inodes and blocks in the worked example" tabindex="0"><table><caption>Inodes and blocks in the worked example</caption>
+<thead>
+<tr>
+<th scope="col">Object</th>
+<th scope="col">Inode number</th>
+<th scope="col">Data block number</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row"><code>/home</code></th>
+<td style="text-align:right">50</td>
+<td style="text-align:right">1000</td>
+</tr>
+<tr>
+<th scope="row"><code>/home/user</code></th>
+<td style="text-align:right">100</td>
+<td style="text-align:right">2000</td>
+</tr>
+<tr>
+<th scope="row"><code>notes.txt</code></th>
+<td style="text-align:right">201</td>
+<td style="text-align:right">3000</td>
+</tr>
+<tr>
+<th scope="row"><code>script.py</code></th>
+<td style="text-align:right">202</td>
+<td style="text-align:right">4000</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="deep-physical-relationships">Physical relationships</h4>
+<figure class="lesson-diagram vector-figure" data-object="topology" data-source="deep-fig-1" aria-labelledby="deep-fig-1-caption">
+<strong class="diagram-title obj-label">How ext4 connects directory records to file bytes</strong>
+<div class="vector-scroll obj-scroll" role="region" tabindex="0" aria-labelledby="deep-fig-1-caption">
+<svg class="vector-diagram obj-svg" role="img" aria-labelledby="deep-fig-1-title deep-fig-1-desc" viewBox="0 0 640 456" width="640" height="456" style="--obj-svg-min:640px" xmlns="http://www.w3.org/2000/svg">
+<title id="deep-fig-1-title">How ext4 connects directory records to file bytes</title><desc id="deep-fig-1-desc">Inode 50 maps block 1000, whose user entry points to inode 100. Inode 100 maps block 2000, containing dot, dot-dot, notes.txt and script.py. Their inode numbers are 100, 50, 201, and 202, respectively. Inodes 201 and 202 map blocks 3000 and 4000, containing Hello World and print(123).</desc>
+<defs><marker id="deep-fig-1-arrow" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" refX="7" refY="4" orient="auto-start-reverse"><path class="arrow" d="M0 0 L8 4 L0 8 Z"/></marker></defs>
+<rect class="v-soft" x="286" y="8" width="336" height="77" rx="9"/><text class="v-tag" x="298" y="27">BLOCK 1000 · /home</text>
+<rect class="v-soft" x="286" y="114" width="336" height="128" rx="9"/><text class="v-tag" x="298" y="133">BLOCK 2000 · /home/user</text>
+<rect class="v-core" x="16" y="24" width="196" height="50" rx="7"/>
+<text class="v-small" x="114" y="45.5" text-anchor="middle">Inode 50</text>
+<text class="v-small" x="114" y="62.5" text-anchor="middle">Directory</text>
+<rect class="v-focus" x="304" y="37" width="304" height="36" rx="7"/>
+<text class="v-small" x="456" y="60" text-anchor="middle">user → inode 100</text>
+<rect class="v-core" x="16" y="132" width="196" height="52" rx="7"/>
+<text class="v-small" x="114" y="154.5" text-anchor="middle">Inode 100</text>
+<text class="v-small" x="114" y="171.5" text-anchor="middle">Directory · 0755</text>
+<rect class="v-focus" x="304" y="147" width="144" height="34" rx="7"/>
+<text class="v-small" x="376" y="169" text-anchor="middle">. → 100</text>
+<rect class="v-focus" x="464" y="147" width="144" height="34" rx="7"/>
+<text class="v-small" x="536" y="169" text-anchor="middle">.. → 50</text>
+<rect class="v-focus" x="304" y="196" width="144" height="34" rx="7"/>
+<text class="v-small" x="376" y="218" text-anchor="middle">notes.txt → 201</text>
+<rect class="v-focus" x="464" y="196" width="144" height="34" rx="7"/>
+<text class="v-small" x="536" y="218" text-anchor="middle">script.py → 202</text>
+<rect class="v-core" x="294" y="278" width="150" height="58" rx="7"/>
+<text class="v-small" x="369" y="303.5" text-anchor="middle">Inode 201</text>
+<text class="v-small" x="369" y="320.5" text-anchor="middle">0644 · 11 bytes</text>
+<rect class="v-core" x="466" y="278" width="150" height="58" rx="7"/>
+<text class="v-small" x="541" y="303.5" text-anchor="middle">Inode 202</text>
+<text class="v-small" x="541" y="320.5" text-anchor="middle">0644 · 10 bytes</text>
+<rect class="v-panel" x="294" y="388" width="150" height="52" rx="7"/>
+<text class="v-small" x="369" y="410.5" text-anchor="middle">Block 3000</text>
+<text class="v-small" x="369" y="427.5" text-anchor="middle">Hello World</text>
+<rect class="v-panel" x="466" y="388" width="150" height="52" rx="7"/>
+<text class="v-small" x="541" y="410.5" text-anchor="middle">Block 4000</text>
+<text class="v-small" x="541" y="427.5" text-anchor="middle">print(123)</text>
+<path class="edge" d="M212 49H304" marker-end="url(#deep-fig-1-arrow)"/>
+<text class="edge-label" x="254" y="42" text-anchor="middle">maps</text>
+<path class="edge" d="M304 64H260V158H212" marker-end="url(#deep-fig-1-arrow)"/>
+<text class="edge-label" x="233" y="112" text-anchor="middle">inode #</text>
+<path class="edge" d="M212 174H286" marker-end="url(#deep-fig-1-arrow)"/>
+<text class="edge-label" x="250" y="194" text-anchor="middle">maps</text>
+<path class="edge" d="M376 230V250H369V278" marker-end="url(#deep-fig-1-arrow)"/>
+<path class="edge" d="M536 230V250H541V278" marker-end="url(#deep-fig-1-arrow)"/>
+<path class="edge" d="M369 336V388" marker-end="url(#deep-fig-1-arrow)"/>
+<text class="edge-label" x="394" y="366" text-anchor="middle">maps</text>
+<path class="edge" d="M541 336V388" marker-end="url(#deep-fig-1-arrow)"/>
+<text class="edge-label" x="566" y="366" text-anchor="middle">maps</text>
+</svg>
+</div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<figcaption id="deep-fig-1-caption">Directory blocks hold name-to-inode records. The regular files use their own block mappings.</figcaption>
+</figure>
+<ul>
+<li><strong>Inode</strong> — metadata and information about where data is stored.</li>
+<li><strong>Directory entry</strong> — filename and referenced inode number.</li>
+<li><strong>Regular file data</strong> — actual file contents.</li>
+</ul>
+<p>The directory itself consists of an inode and its directory data. In the usual block-based ext4 layout, directory entries reside inside the directory's data blocks. See <a href="https://docs.kernel.org/filesystems/ext4/directory.html">ext4 directory entries</a> and <a href="https://docs.kernel.org/filesystems/ext4/inodes.html">ext4 index nodes</a>.</p>
+<h4 id="deep-inode-table">Inode table</h4>
+<p>Inodes are stored in dedicated filesystem structures called inode tables.</p>
+<p>Conceptually, they look like this.</p>
+<div class="table-scroll obj-table" data-object="comparison" data-source="deep-table-2" role="region" aria-label="A simplified ext4 inode table" tabindex="0"><table><caption>A simplified ext4 inode table</caption>
+<thead>
+<tr>
+<th scope="col">Inode</th>
+<th scope="col">Type</th>
+<th scope="col">Permissions</th>
+<th scope="col">UID</th>
+<th scope="col">Size</th>
+<th scope="col">Data block mapping</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">50</th>
+<td>Directory</td>
+<td>0755</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">4096</td>
+<td style="text-align:right">1000</td>
+</tr>
+<tr>
+<th scope="row">100</th>
+<td>Directory</td>
+<td>0755</td>
+<td style="text-align:right">1000</td>
+<td style="text-align:right">4096</td>
+<td style="text-align:right">2000</td>
+</tr>
+<tr>
+<th scope="row">201</th>
+<td>Regular</td>
+<td>0644</td>
+<td style="text-align:right">1000</td>
+<td style="text-align:right">11</td>
+<td style="text-align:right">3000</td>
+</tr>
+<tr>
+<th scope="row">202</th>
+<td>Regular</td>
+<td>0644</td>
+<td style="text-align:right">1000</td>
+<td style="text-align:right">10</td>
+<td style="text-align:right">4000</td>
+</tr>
+</tbody>
+</table></div>
+<p>Notice that there is <strong>no filename column</strong>. The inode has no knowledge of its own filename.</p>
+<p>A simplified ext4 inode structure looks like this.</p>
+<div class="obj-code" data-object="code" data-source="deep-code-2"><p class="obj-label">Simplified ext4 inode</p><pre aria-label="Simplified ext4 inode" tabindex="0"><code class="language-c">struct ext4_inode {
+    __le16 i_mode;          // Type and permissions
+    __le16 i_uid;           // Owner
+    __le32 i_size_lo;       // File size, lower bits
+    __le32 i_atime;         // Access time
+    __le32 i_ctime;         // Metadata change time
+    __le32 i_mtime;         // Modification time
+    __le16 i_gid;           // Group
+    __le16 i_links_count;   // Hard link count
+    __le32 i_blocks_lo;     // Allocated storage
+    __le32 i_block[15];     // Block mapping information
+
+    // Other fields
+};
+</code></pre></div>
+<p>Modern ext4 generally uses an <strong>extent tree</strong> rooted in <code>i_block</code> to describe ranges of filesystem blocks assigned to the object. See <a href="https://docs.kernel.org/filesystems/ext4/ifork.html">the ext4 block mapping documentation</a>.</p>
+<h4 id="deep-directory-data-block">Directory data block</h4>
+<p>For inode <code>100</code>, data block <code>2000</code> contains directory entries.</p>
+<p>Each entry follows a structure like this.</p>
+<div class="obj-code" data-object="code" data-source="deep-code-3"><p class="obj-label">Simplified ext4 directory entry</p><pre aria-label="Simplified ext4 directory entry" tabindex="0"><code class="language-c">struct ext4_dir_entry_2 {
+    __le32 inode;
+    __le16 rec_len;
+    __u8   name_len;
+    __u8   file_type;
+    char   name[255];
+};
+</code></pre></div>
+<p>Conceptually, block <code>2000</code> contains the following records.</p>
+<div class="table-scroll obj-table" data-object="comparison" data-source="deep-table-3" role="region" aria-label="Directory records in block 2000" tabindex="0"><table><caption>Directory records in block 2000</caption>
+<thead>
+<tr>
+<th scope="col">Inode</th>
+<th scope="col">Name length</th>
+<th scope="col">File type</th>
+<th scope="col">Name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">100</th>
+<td style="text-align:right">1</td>
+<td>Directory</td>
+<td><code>.</code></td>
+</tr>
+<tr>
+<th scope="row">50</th>
+<td style="text-align:right">2</td>
+<td>Directory</td>
+<td><code>..</code></td>
+</tr>
+<tr>
+<th scope="row">201</th>
+<td style="text-align:right">9</td>
+<td>Regular</td>
+<td><code>notes.txt</code></td>
+</tr>
+<tr>
+<th scope="row">202</th>
+<td style="text-align:right">9</td>
+<td>Regular</td>
+<td><code>script.py</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>These are variable-length binary records.</p>
+<h4 id="deep-regular-file-data-block">Regular file data block</h4>
+<p>For inode <code>201</code>, data block <code>3000</code> contains the file's bytes.</p>
+<div class="obj-code" data-object="code" data-source="deep-code-4"><p class="obj-label">Bytes in block 3000</p><pre aria-label="Bytes in block 3000" tabindex="0"><code class="language-text">Hello World
+</code></pre></div>
+<p>In hexadecimal, those bytes are</p>
+<div class="obj-code" data-object="code" data-source="deep-code-5"><p class="obj-label">Block 3000 in hexadecimal</p><pre aria-label="Block 3000 in hexadecimal" tabindex="0"><code class="language-text">48 65 6c 6c 6f 20 57 6f 72 6c 64
+</code></pre></div>
+<p>Both directories and regular files can use the same underlying storage mechanism. Their contents have different interpretations.</p>
+<div class="table-scroll obj-table" data-object="comparison" data-source="deep-table-4" role="region" aria-label="What directories and regular files store" tabindex="0"><table><caption>What directories and regular files store</caption>
+<thead>
+<tr>
+<th scope="col">Property</th>
+<th scope="col">Directory</th>
+<th scope="col">Regular file</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">Inode</th>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<th scope="row">Data blocks</th>
+<td>Yes, in this example</td>
+<td>Yes, in this example</td>
+</tr>
+<tr>
+<th scope="row">Data block contents</th>
+<td>Structured directory records</td>
+<td>Arbitrary bytes</td>
+</tr>
+<tr>
+<th scope="row">Interpretation</th>
+<td>Filesystem</td>
+<td>Application</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="deep-kernel-layer--in-ram">Kernel layer — in RAM</h3><p>When Linux accesses filesystem objects, the VFS represents them using several interconnected C structures.</p>
+<div class="table-scroll obj-table" data-object="comparison" data-source="deep-table-5" role="region" aria-label="VFS structures and their responsibilities" tabindex="0"><table><caption>VFS structures and their responsibilities</caption>
+<thead>
+<tr>
+<th scope="col">Kernel structure</th>
+<th scope="col">Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row"><code>struct super_block</code></th>
+<td>Filesystem instance (mounts can share it)</td>
+</tr>
+<tr>
+<th scope="row"><code>struct inode</code></th>
+<td>Filesystem object and metadata</td>
+</tr>
+<tr>
+<th scope="row"><code>struct dentry</code></th>
+<td>Name and relationship to parent</td>
+</tr>
+<tr>
+<th scope="row"><code>struct address_space</code></th>
+<td>Page cache management</td>
+</tr>
+<tr>
+<th scope="row"><code>struct file</code></th>
+<td>Open file description</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="deep-kernel-object-relationships">Kernel object relationships</h4>
+<p>Suppose a process has opened <code>/home/user/notes.txt</code>.</p>
+<figure class="lesson-diagram vector-figure" data-object="topology" data-source="deep-fig-2" aria-labelledby="deep-fig-2-caption">
+<strong class="diagram-title obj-label">What an open file points to in RAM</strong>
+<div class="vector-scroll obj-scroll" role="region" tabindex="0" aria-labelledby="deep-fig-2-caption">
+<svg class="vector-diagram obj-svg" role="img" aria-labelledby="deep-fig-2-title deep-fig-2-desc" viewBox="0 0 660 470" width="660" height="470" style="--obj-svg-min:660px" xmlns="http://www.w3.org/2000/svg">
+<title id="deep-fig-2-title">What an open file points to in RAM</title><desc id="deep-fig-2-desc">FD 3 refers to struct file, whose f_path.dentry points to notes.txt and whose f_inode points to inode 201. The notes.txt and script.py dentries point to their parent user, which points to home. The four dentries point to inodes 50, 100, 201 and 202 respectively. Inode 201 uses its address_space to reach cached file data.</desc>
+<defs><marker id="deep-fig-2-arrow" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" refX="7" refY="4" orient="auto-start-reverse"><path class="arrow" d="M0 0 L8 4 L0 8 Z"/></marker></defs>
+<rect class="v-soft" x="12" y="86" width="636" height="114" rx="9"/><text class="v-tag" x="24" y="105">DENTRY CACHE · horizontal links: d_parent</text>
+<rect class="v-soft" x="12" y="225" width="636" height="102" rx="9"/><text class="v-tag" x="100" y="244">INODE CACHE</text>
+<rect class="v-panel" x="24" y="16" width="120" height="38" rx="7"/>
+<text class="v-small" x="84" y="40" text-anchor="middle">FD 3</text>
+<rect class="v-core" x="228" y="16" width="126" height="38" rx="7"/>
+<text class="v-small" x="291" y="40" text-anchor="middle">struct file</text>
+<rect class="v-focus" x="18" y="122" width="132" height="42" rx="7"/>
+<text class="v-small" x="84" y="148" text-anchor="middle">home</text>
+<rect class="v-focus" x="178" y="122" width="132" height="42" rx="7"/>
+<text class="v-small" x="244" y="148" text-anchor="middle">user</text>
+<rect class="v-focus" x="338" y="122" width="132" height="42" rx="7"/>
+<text class="v-small" x="404" y="148" text-anchor="middle">notes.txt</text>
+<rect class="v-focus" x="498" y="122" width="144" height="42" rx="7"/>
+<text class="v-small" x="570" y="148" text-anchor="middle">script.py</text>
+<rect class="v-core" x="18" y="260" width="132" height="52" rx="7"/>
+<text class="v-small" x="84" y="282.5" text-anchor="middle">Inode 50</text>
+<text class="v-small" x="84" y="299.5" text-anchor="middle">Directory</text>
+<rect class="v-core" x="178" y="260" width="132" height="52" rx="7"/>
+<text class="v-small" x="244" y="282.5" text-anchor="middle">Inode 100</text>
+<text class="v-small" x="244" y="299.5" text-anchor="middle">Directory</text>
+<rect class="v-core" x="338" y="260" width="132" height="52" rx="7"/>
+<text class="v-small" x="404" y="282.5" text-anchor="middle">Inode 201</text>
+<text class="v-small" x="404" y="299.5" text-anchor="middle">Regular file</text>
+<rect class="v-core" x="498" y="260" width="144" height="52" rx="7"/>
+<text class="v-small" x="570" y="282.5" text-anchor="middle">Inode 202</text>
+<text class="v-small" x="570" y="299.5" text-anchor="middle">Regular file</text>
+<rect class="v-panel" x="338" y="373" width="132" height="46" rx="7"/>
+<text class="v-small" x="404" y="401" text-anchor="middle">address_space</text>
+<rect class="v-panel" x="498" y="373" width="144" height="46" rx="7"/>
+<text class="v-small" x="570" y="392.5" text-anchor="middle">Cached pages</text>
+<text class="v-small" x="570" y="409.5" text-anchor="middle">Hello World</text>
+<path class="edge" d="M144 35H228" marker-end="url(#deep-fig-2-arrow)"/>
+<path class="edge" d="M354 45H416V122" marker-end="url(#deep-fig-2-arrow)"/>
+<text class="edge-label" x="469" y="70" text-anchor="middle">f_path.dentry</text>
+<path class="edge" d="M354 26H654V346H460V312" marker-end="url(#deep-fig-2-arrow)"/>
+<text class="edge-label" x="561" y="340" text-anchor="middle">f_inode</text>
+<path class="edge" d="M178 143H150" marker-end="url(#deep-fig-2-arrow)"/>
+<path class="edge" d="M338 143H310" marker-end="url(#deep-fig-2-arrow)"/>
+<path class="edge" d="M570 122V113H424Q416 99 408 113H244V122" marker-end="url(#deep-fig-2-arrow)"/>
+<path class="edge" d="M84 164V260" marker-end="url(#deep-fig-2-arrow)"/>
+<text class="edge-label" x="116" y="216" text-anchor="middle">d_inode</text>
+<path class="edge" d="M244 164V260" marker-end="url(#deep-fig-2-arrow)"/>
+<text class="edge-label" x="276" y="216" text-anchor="middle">d_inode</text>
+<path class="edge" d="M404 164V260" marker-end="url(#deep-fig-2-arrow)"/>
+<text class="edge-label" x="436" y="216" text-anchor="middle">d_inode</text>
+<path class="edge" d="M570 164V260" marker-end="url(#deep-fig-2-arrow)"/>
+<text class="edge-label" x="602" y="216" text-anchor="middle">d_inode</text>
+<path class="edge" d="M404 312V373" marker-end="url(#deep-fig-2-arrow)"/>
+<text class="edge-label" x="368" y="355" text-anchor="middle">i_mapping</text>
+<path class="edge" d="M470 396H498" marker-end="url(#deep-fig-2-arrow)"/>
+</svg>
+</div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<figcaption id="deep-fig-2-caption">The open file description points both to the path’s dentry and to the resolved inode.</figcaption>
+</figure>
+<p>This diagram assumes the illustrated objects and file contents are cached.</p>
+<p>The kernel uses memory pointers to connect these objects. Dentries exist in RAM and are created as needed during pathname resolution. See <a href="https://docs.kernel.org/filesystems/path-lookup.html">pathname lookup</a> and <a href="https://docs.kernel.org/filesystems/vfs.html">the VFS overview</a>.</p>
+<h4 id="deep-struct-dentry"><code>struct dentry</code></h4>
+<p>Here is a simplified representation.</p>
+<div class="obj-code" data-object="code" data-source="deep-code-6"><p class="obj-label">Simplified VFS dentry</p><pre aria-label="Simplified VFS dentry" tabindex="0"><code class="language-c">struct dentry {
+    struct dentry *d_parent;
+
+    struct qstr d_name;
+
+    struct inode *d_inode;
+
+    struct super_block *d_sb;
+
+    // Other fields
+};
+</code></pre></div>
+<p>For <code>notes.txt</code>, the values would look like this in pseudocode.</p>
+<div class="obj-code" data-object="code" data-source="deep-code-7"><p class="obj-label">Pseudocode for the notes.txt dentry</p><pre aria-label="Pseudocode for the notes.txt dentry" tabindex="0"><code class="language-c">notes_dentry = {
+    .d_name.name = &quot;notes.txt&quot;,
+    .d_parent    = &amp;user_dentry,
+    .d_inode     = &amp;inode_201,
+    .d_sb        = &amp;ext4_superblock
+};
+</code></pre></div>
+<p>The dentry answers three questions.</p>
+<ul>
+<li>What is my name?</li>
+<li>What is my parent directory?</li>
+<li>Which inode do I reference?</li>
+</ul>
+<h4 id="deep-struct-inode"><code>struct inode</code></h4>
+<p>Here is a simplified representation.</p>
+<div class="obj-code" data-object="code" data-source="deep-code-8"><p class="obj-label">Simplified VFS inode</p><pre aria-label="Simplified VFS inode" tabindex="0"><code class="language-c">struct inode {
+    unsigned long i_ino;
+    umode_t i_mode;
+
+    kuid_t i_uid;
+    kgid_t i_gid;
+
+    loff_t i_size;
+
+    struct super_block *i_sb;
+
+    struct address_space *i_mapping;
+
+    const struct inode_operations *i_op;
+    const struct file_operations *i_fop;
+
+    // Other fields
+};
+</code></pre></div>
+<p>For the directory, the values would look like this.</p>
+<div class="obj-code" data-object="code" data-source="deep-code-9"><p class="obj-label">Illustrative directory inode initializer</p><pre aria-label="Illustrative directory inode initializer" tabindex="0"><code class="language-c">inode_100 = {
+    .i_ino  = 100,
+    .i_mode = S_IFDIR | 0755,
+    .i_size = 4096,
+    .i_op   = &amp;ext4_dir_inode_operations,
+    .i_fop  = &amp;ext4_dir_operations
+};
+</code></pre></div>
+<p>For the regular file, the values would look like this.</p>
+<div class="obj-code" data-object="code" data-source="deep-code-10"><p class="obj-label">Illustrative regular-file inode initializer</p><pre aria-label="Illustrative regular-file inode initializer" tabindex="0"><code class="language-c">inode_201 = {
+    .i_ino  = 201,
+    .i_mode = S_IFREG | 0644,
+    .i_size = 11,
+    .i_op   = &amp;ext4_file_inode_operations,
+    .i_fop  = &amp;ext4_file_operations
+};
+</code></pre></div>
+<p>These are illustrative initializers.</p>
+<p>An important feature of Linux is that different filesystem objects use different <strong>operation tables</strong>.</p>
+<div class="table-scroll obj-table" data-object="comparison" data-source="deep-table-6" role="region" aria-label="Operations on directories and regular files" tabindex="0"><table><caption>Operations on directories and regular files</caption>
+<thead>
+<tr>
+<th scope="col">Directory operations</th>
+<th scope="col">Regular file operations</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Look up a filename</td>
+<td>Read bytes</td>
+</tr>
+<tr>
+<td>Create a file</td>
+<td>Write bytes</td>
+</tr>
+<tr>
+<td>Remove an entry</td>
+<td>Seek</td>
+</tr>
+<tr>
+<td>Create a subdirectory</td>
+<td>Memory mapping</td>
+</tr>
+<tr>
+<td>Enumerate entries</td>
+<td>Synchronize data</td>
+</tr>
+<tr>
+<td>Rename an entry</td>
+<td>Truncate</td>
+</tr>
+</tbody>
+</table></div>
+<p>This is similar to polymorphism implemented using function pointers in C.</p>
+<h3 id="deep-how-kernel-and-filesystem-are-connected">How kernel and filesystem are connected</h3><p>This is the central relationship.</p>
+<figure class="lesson-diagram vector-figure" data-object="topology" data-source="deep-fig-3" aria-labelledby="deep-fig-3-caption">
+<strong class="diagram-title obj-label">How the RAM objects relate to on-disk ext4</strong>
+<div class="vector-scroll obj-scroll" role="region" tabindex="0" aria-labelledby="deep-fig-3-caption">
+<svg class="vector-diagram obj-svg" role="img" aria-labelledby="deep-fig-3-title deep-fig-3-desc" viewBox="0 0 730 432" width="730" height="432" style="--obj-svg-min:730px" xmlns="http://www.w3.org/2000/svg">
+<title id="deep-fig-3-title">How the RAM objects relate to on-disk ext4</title><desc id="deep-fig-3-desc">The notes.txt dentry points to its parent user and to inode 201. User points to inode 100. Both inodes have cached data mappings. On disk, inode 100 maps block 2000, where notes.txt refers to inode 201, which maps block 3000. Dashed links show metadata, data I/O and name lookup relationships across layers.</desc>
+<defs><marker id="deep-fig-3-arrow" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" refX="7" refY="4" orient="auto-start-reverse"><path class="arrow" d="M0 0 L8 4 L0 8 Z"/></marker></defs>
+<rect class="v-soft" x="12" y="10" width="706" height="248" rx="9"/><text class="v-tag" x="24" y="29">KERNEL · RAM</text>
+<rect class="v-soft" x="12" y="323" width="706" height="99" rx="9"/><text class="v-tag" x="24" y="342">EXT4 · DISK</text>
+<rect class="v-focus" x="30" y="42" width="150" height="38" rx="7"/>
+<text class="v-small" x="105" y="66" text-anchor="middle">user dentry</text>
+<rect class="v-focus" x="538" y="42" width="160" height="38" rx="7"/>
+<text class="v-small" x="618" y="66" text-anchor="middle">notes.txt dentry</text>
+<rect class="v-core" x="30" y="120" width="150" height="42" rx="7"/>
+<text class="v-small" x="105" y="146" text-anchor="middle">Inode 100 · directory</text>
+<rect class="v-core" x="538" y="120" width="160" height="42" rx="7"/>
+<text class="v-small" x="618" y="146" text-anchor="middle">Inode 201 · file</text>
+<rect class="v-panel" x="30" y="204" width="150" height="42" rx="7"/>
+<text class="v-small" x="105" y="230" text-anchor="middle">Cached dir. data</text>
+<rect class="v-panel" x="538" y="204" width="160" height="42" rx="7"/>
+<text class="v-small" x="618" y="230" text-anchor="middle">Cached file data</text>
+<rect class="v-core" x="28" y="356" width="136" height="54" rx="7"/>
+<text class="v-small" x="96" y="379.5" text-anchor="middle">ext4 inode 100</text>
+<text class="v-small" x="96" y="396.5" text-anchor="middle">Directory</text>
+<rect class="v-focus" x="208" y="356" width="136" height="54" rx="7"/>
+<text class="v-small" x="276" y="379.5" text-anchor="middle">Block 2000</text>
+<text class="v-small" x="276" y="396.5" text-anchor="middle">notes.txt → 201</text>
+<rect class="v-core" x="386" y="356" width="136" height="54" rx="7"/>
+<text class="v-small" x="454" y="379.5" text-anchor="middle">ext4 inode 201</text>
+<text class="v-small" x="454" y="396.5" text-anchor="middle">Regular file</text>
+<rect class="v-panel" x="566" y="356" width="136" height="54" rx="7"/>
+<text class="v-small" x="634" y="379.5" text-anchor="middle">Block 3000</text>
+<text class="v-small" x="634" y="396.5" text-anchor="middle">Hello World</text>
+<path class="edge" d="M538 61H180" marker-end="url(#deep-fig-3-arrow)"/>
+<text class="edge-label" x="355" y="53" text-anchor="middle">d_parent</text>
+<path class="edge" d="M105 80V120" marker-end="url(#deep-fig-3-arrow)"/>
+<text class="edge-label" x="139" y="105" text-anchor="middle">d_inode</text>
+<path class="edge" d="M618 80V120" marker-end="url(#deep-fig-3-arrow)"/>
+<text class="edge-label" x="654" y="105" text-anchor="middle">d_inode</text>
+<path class="edge" d="M105 162V204" marker-end="url(#deep-fig-3-arrow)"/>
+<text class="edge-label" x="145" y="187" text-anchor="middle">i_mapping</text>
+<path class="edge" d="M618 162V204" marker-end="url(#deep-fig-3-arrow)"/>
+<text class="edge-label" x="659" y="187" text-anchor="middle">i_mapping</text>
+<path class="edge" d="M164 383H208" marker-end="url(#deep-fig-3-arrow)"/>
+<text class="edge-label" x="186" y="372" text-anchor="middle">extent</text>
+<path class="edge" d="M344 383H386" marker-end="url(#deep-fig-3-arrow)"/>
+<text class="edge-label" x="365" y="372" text-anchor="middle">inode</text>
+<path class="edge" d="M522 383H566" marker-end="url(#deep-fig-3-arrow)"/>
+<text class="edge-label" x="544" y="372" text-anchor="middle">extent</text>
+<path class="edge" d="M30 141H22V350H57V356" marker-end="url(#deep-fig-3-arrow)" stroke-dasharray="4 4" marker-start="url(#deep-fig-3-arrow)"/>
+<text class="edge-label" x="60" y="315" text-anchor="middle">metadata</text>
+<path class="edge" d="M538 141H498V330H453V356" marker-end="url(#deep-fig-3-arrow)" stroke-dasharray="4 4" marker-start="url(#deep-fig-3-arrow)"/>
+<text class="edge-label" x="464" y="313" text-anchor="middle">metadata</text>
+<path class="edge" d="M105 246V281H250V356" marker-end="url(#deep-fig-3-arrow)" stroke-dasharray="4 4" marker-start="url(#deep-fig-3-arrow)"/>
+<text class="edge-label" x="207" y="276" text-anchor="middle">block I/O</text>
+<path class="edge" d="M618 246V356" marker-end="url(#deep-fig-3-arrow)" stroke-dasharray="4 4" marker-start="url(#deep-fig-3-arrow)"/>
+<text class="edge-label" x="653" y="314" text-anchor="middle">block I/O</text>
+<path class="edge" d="M294 356V92H516V72H538" marker-end="url(#deep-fig-3-arrow)" stroke-dasharray="4 4"/>
+<text class="edge-label" x="411" y="86" text-anchor="middle">name lookup</text>
+</svg>
+</div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<figcaption id="deep-fig-3-caption">Dashed arrows cross the RAM/disk boundary; solid arrows stay within one layer.</figcaption>
+</figure>
+<p>The diagram simplifies the filesystem driver and page cache internals.</p>
+<div class="table-scroll obj-table" data-object="comparison" data-source="deep-table-7" role="region" aria-label="Disk representations and their RAM counterparts" tabindex="0"><table><caption>Disk representations and their RAM counterparts</caption>
+<thead>
+<tr>
+<th scope="col">Concept</th>
+<th scope="col">Filesystem — Disk</th>
+<th scope="col">Kernel — RAM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">Directory</th>
+<td><code>ext4_inode</code> + directory data</td>
+<td><code>struct inode</code> with <code>S_IFDIR</code></td>
+</tr>
+<tr>
+<th scope="row">Directory entry</th>
+<td><code>ext4_dir_entry_2</code></td>
+<td><code>struct dentry</code></td>
+</tr>
+<tr>
+<th scope="row">Inode</th>
+<td><code>struct ext4_inode</code></td>
+<td><code>struct inode</code></td>
+</tr>
+<tr>
+<th scope="row">File contents</th>
+<td>Data blocks</td>
+<td>Page cache</td>
+</tr>
+<tr>
+<th scope="row">Filename relationship</th>
+<td>Inode number</td>
+<td>Pointer to inode</td>
+</tr>
+<tr>
+<th scope="row">Parent relationship</th>
+<td><code>..</code> directory record</td>
+<td><code>d_parent</code> pointer</td>
+</tr>
+<tr>
+<th scope="row">Data location</th>
+<td>Extent tree</td>
+<td>Filesystem mapping and page cache</td>
+</tr>
+<tr>
+<th scope="row">Filesystem</th>
+<td>ext4 superblock</td>
+<td><code>struct super_block</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>There is no requirement for every on-disk directory entry to have a corresponding dentry in RAM. The kernel populates caches on demand and can reclaim unused objects.</p>
+<h3 id="deep-what-happens-when-you-execute-cat">What happens when you execute <code>cat</code></h3><div class="obj-code" data-object="code" data-source="deep-code-11"><p class="obj-label">Read notes.txt with cat</p><pre aria-label="Read notes.txt with cat" tabindex="0"><code class="language-bash">cat /home/user/notes.txt
+</code></pre></div>
+<p>Conceptually, <code>cat</code> performs operations equivalent to the following simplified single read and write.</p>
+<div class="obj-code" data-object="code" data-source="deep-code-12"><p class="obj-label">Simplified open, read, write and close sequence</p><pre aria-label="Simplified open, read, write and close sequence" tabindex="0"><code class="language-c">int fd = open(&quot;/home/user/notes.txt&quot;, O_RDONLY);
+
+ssize_t bytes_read = read(fd, buffer, sizeof(buffer));
+
+if (bytes_read &gt; 0)
+    write(STDOUT_FILENO, buffer, bytes_read);
+
+close(fd);
+</code></pre></div>
+<h4 id="deep-step-1-pathname-resolution">Step 1. Pathname resolution</h4>
+<p>The kernel resolves each pathname component.</p>
+<div class="table-scroll obj-table" data-object="comparison" data-source="deep-table-8" role="region" aria-label="Walking /home/user/notes.txt" tabindex="0"><table><caption>Walking /home/user/notes.txt</caption>
+<thead>
+<tr>
+<th scope="col">Current directory</th>
+<th scope="col">Search for</th>
+<th scope="col">Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row"><code>/</code></th>
+<td><code>home</code></td>
+<td>Inode 50</td>
+</tr>
+<tr>
+<th scope="row"><code>/home</code></th>
+<td><code>user</code></td>
+<td>Inode 100</td>
+</tr>
+<tr>
+<th scope="row"><code>/home/user</code></th>
+<td><code>notes.txt</code></td>
+<td>Inode 201</td>
+</tr>
+</tbody>
+</table></div>
+<p>For each component, the kernel can follow this simplified algorithm.</p>
+<figure class="lesson-diagram vector-figure" data-object="topology" data-source="deep-fig-4" aria-labelledby="deep-fig-4-caption">
+<strong class="diagram-title obj-label">How one pathname component is resolved</strong>
+<div class="vector-scroll obj-scroll" role="region" tabindex="0" aria-labelledby="deep-fig-4-caption">
+<svg class="vector-diagram obj-svg" role="img" aria-labelledby="deep-fig-4-title deep-fig-4-desc" viewBox="0 0 620 550" width="620" height="550" style="--obj-svg-min:620px" xmlns="http://www.w3.org/2000/svg">
+<title id="deep-fig-4-title">How one pathname component is resolved</title><desc id="deep-fig-4-desc">Check the dentry cache for the next component. On a hit, reuse and continue. On a miss, invoke filesystem lookup and search parent directory data. If there is no entry, return ENOENT. Otherwise get its inode number, reuse a cached inode or load it from disk, associate a dentry, and continue.</desc>
+<defs><marker id="deep-fig-4-arrow" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" refX="7" refY="4" orient="auto-start-reverse"><path class="arrow" d="M0 0 L8 4 L0 8 Z"/></marker></defs>
+<rect class="v-panel" x="205" y="10" width="210" height="38" rx="7"/>
+<text class="v-small" x="310" y="34" text-anchor="middle">Next pathname component</text>
+<rect class="v-focus" x="205" y="75" width="210" height="38" rx="7"/>
+<text class="v-small" x="310" y="99" text-anchor="middle">Positive dentry cache hit?</text>
+<rect class="v-panel" x="18" y="140" width="170" height="44" rx="7"/>
+<text class="v-small" x="103" y="167" text-anchor="middle">Reuse cached dentry</text>
+<rect class="v-panel" x="205" y="140" width="210" height="48" rx="7"/>
+<text class="v-small" x="310" y="160.5" text-anchor="middle">Filesystem lookup</text>
+<text class="v-small" x="310" y="177.5" text-anchor="middle">Search parent directory data</text>
+<rect class="v-focus" x="205" y="218" width="210" height="38" rx="7"/>
+<text class="v-small" x="310" y="242" text-anchor="middle">Entry exists?</text>
+<rect class="v-panel" x="461" y="218" width="140" height="38" rx="7"/>
+<text class="v-small" x="531" y="242" text-anchor="middle">Return ENOENT</text>
+<rect class="v-focus" x="205" y="295" width="210" height="45" rx="7"/>
+<text class="v-small" x="310" y="314" text-anchor="middle">Get inode number</text>
+<text class="v-small" x="310" y="331" text-anchor="middle">Is inode cached?</text>
+<rect class="v-panel" x="132" y="380" width="164" height="38" rx="7"/>
+<text class="v-small" x="214" y="404" text-anchor="middle">Reuse inode</text>
+<rect class="v-panel" x="339" y="380" width="190" height="38" rx="7"/>
+<text class="v-small" x="434" y="404" text-anchor="middle">Load inode from disk</text>
+<rect class="v-core" x="215" y="450" width="200" height="38" rx="7"/>
+<text class="v-small" x="315" y="474" text-anchor="middle">Associate dentry with inode</text>
+<rect class="v-core" x="215" y="508" width="200" height="38" rx="7"/>
+<text class="v-small" x="315" y="532" text-anchor="middle">Continue resolution</text>
+<path class="edge" d="M310 48V75" marker-end="url(#deep-fig-4-arrow)"/>
+<path class="edge" d="M205 94H103V140" marker-end="url(#deep-fig-4-arrow)"/>
+<text class="edge-label" x="148" y="86" text-anchor="middle">yes</text>
+<path class="edge" d="M310 113V140" marker-end="url(#deep-fig-4-arrow)"/>
+<text class="edge-label" x="332" y="132" text-anchor="middle">no</text>
+<path class="edge" d="M310 188V218" marker-end="url(#deep-fig-4-arrow)"/>
+<path class="edge" d="M415 237H461" marker-end="url(#deep-fig-4-arrow)"/>
+<text class="edge-label" x="438" y="229" text-anchor="middle">no</text>
+<path class="edge" d="M310 256V295" marker-end="url(#deep-fig-4-arrow)"/>
+<text class="edge-label" x="332" y="281" text-anchor="middle">yes</text>
+<path class="edge" d="M310 340V358H214V380" marker-end="url(#deep-fig-4-arrow)"/>
+<text class="edge-label" x="237" y="354" text-anchor="middle">yes</text>
+<path class="edge" d="M310 358H434V380" marker-end="url(#deep-fig-4-arrow)"/>
+<text class="edge-label" x="416" y="354" text-anchor="middle">no</text>
+<path class="edge" d="M214 418V434H315V450" marker-end="url(#deep-fig-4-arrow)"/>
+<path class="edge" d="M434 418V434H315"/>
+<path class="edge" d="M315 488V508" marker-end="url(#deep-fig-4-arrow)"/>
+<path class="edge" d="M103 184V527H215" marker-end="url(#deep-fig-4-arrow)"/>
+</svg>
+</div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<figcaption id="deep-fig-4-caption">A valid positive dentry-cache hit skips filesystem lookup; a miss can end in ENOENT or populate the cache.</figcaption>
+</figure>
+<p>This assumes a valid positive cache hit and omits permissions, symbolic links, mount traversal and concurrency handling.</p>
+<h4 id="deep-step-2-open-file">Step 2. Open file</h4>
+<p>Once inode <code>201</code> is resolved, the kernel creates an open file description.</p>
+<figure class="lesson-diagram vector-figure" data-object="topology" data-source="deep-fig-5" aria-labelledby="deep-fig-5-caption">
+<strong class="diagram-title obj-label">What open() leaves behind</strong>
+<div class="vector-scroll obj-scroll" role="region" tabindex="0" aria-labelledby="deep-fig-5-caption">
+<svg class="vector-diagram obj-svg" role="img" aria-labelledby="deep-fig-5-title deep-fig-5-desc" viewBox="0 0 615 161" width="615" height="161" style="--obj-svg-min:615px" xmlns="http://www.w3.org/2000/svg">
+<title id="deep-fig-5-title">What open() leaves behind</title><desc id="deep-fig-5-desc">File descriptor 3 refers to struct file with offset zero. It references both the notes.txt dentry and inode 201. The dentry also points to inode 201.</desc>
+<defs><marker id="deep-fig-5-arrow" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" refX="7" refY="4" orient="auto-start-reverse"><path class="arrow" d="M0 0 L8 4 L0 8 Z"/></marker></defs>
+<rect class="v-panel" x="12" y="24" width="126" height="48" rx="7"/>
+<text class="v-small" x="75" y="44.5" text-anchor="middle">Process FD table</text>
+<text class="v-small" x="75" y="61.5" text-anchor="middle">fd = 3</text>
+<rect class="v-core" x="174" y="24" width="134" height="48" rx="7"/>
+<text class="v-small" x="241" y="44.5" text-anchor="middle">struct file</text>
+<text class="v-small" x="241" y="61.5" text-anchor="middle">Offset = 0</text>
+<rect class="v-focus" x="349" y="24" width="123" height="48" rx="7"/>
+<text class="v-small" x="410.5" y="53" text-anchor="middle">notes.txt dentry</text>
+<rect class="v-core" x="497" y="24" width="106" height="48" rx="7"/>
+<text class="v-small" x="550" y="53" text-anchor="middle">Inode 201</text>
+<path class="edge" d="M138 48H174" marker-end="url(#deep-fig-5-arrow)"/>
+<path class="edge" d="M308 48H349" marker-end="url(#deep-fig-5-arrow)"/>
+<path class="edge" d="M472 48H497" marker-end="url(#deep-fig-5-arrow)"/>
+<path class="edge" d="M241 72V114H550V72" marker-end="url(#deep-fig-5-arrow)"/>
+<text class="edge-label" x="395" y="106" text-anchor="middle">f_inode</text>
+</svg>
+</div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<figcaption id="deep-fig-5-caption">The descriptor gives read() a route to the open description without looking up the pathname again.</figcaption>
+</figure>
+<h4 id="deep-step-3-read-file-contents">Step 3. Read file contents</h4>
+<figure class="lesson-diagram vector-figure" data-object="topology" data-source="deep-fig-6" aria-labelledby="deep-fig-6-caption">
+<strong class="diagram-title obj-label">When buffered read() needs storage I/O</strong>
+<div class="vector-scroll obj-scroll" role="region" tabindex="0" aria-labelledby="deep-fig-6-caption">
+<svg class="vector-diagram obj-svg" role="img" aria-labelledby="deep-fig-6-title deep-fig-6-desc" viewBox="0 0 610 422" width="610" height="422" style="--obj-svg-min:610px" xmlns="http://www.w3.org/2000/svg">
+<title id="deep-fig-6-title">When buffered read() needs storage I/O</title><desc id="deep-fig-6-desc">Read follows struct file to the inode and address_space. A page cache hit copies bytes directly to userspace. A miss resolves the extent mapping, reads block 3000 and fills the page cache before copying Hello World.</desc>
+<defs><marker id="deep-fig-6-arrow" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" refX="7" refY="4" orient="auto-start-reverse"><path class="arrow" d="M0 0 L8 4 L0 8 Z"/></marker></defs>
+<rect class="v-panel" x="20" y="12" width="175" height="44" rx="7"/>
+<text class="v-small" x="107.5" y="39" text-anchor="middle">read(fd, buffer, size)</text>
+<rect class="v-core" x="233" y="12" width="118" height="44" rx="7"/>
+<text class="v-small" x="292" y="39" text-anchor="middle">struct file</text>
+<rect class="v-core" x="390" y="12" width="208" height="44" rx="7"/>
+<text class="v-small" x="494" y="39" text-anchor="middle">Inode and address_space</text>
+<rect class="v-focus" x="390" y="84" width="208" height="44" rx="7"/>
+<text class="v-small" x="494" y="111" text-anchor="middle">Data in page cache?</text>
+<rect class="v-panel" x="36" y="153" width="200" height="38" rx="7"/>
+<text class="v-small" x="136" y="177" text-anchor="middle">Resolve extent mapping</text>
+<rect class="v-panel" x="36" y="215" width="200" height="38" rx="7"/>
+<text class="v-small" x="136" y="239" text-anchor="middle">Read ext4 block 3000</text>
+<rect class="v-panel" x="36" y="277" width="200" height="38" rx="7"/>
+<text class="v-small" x="136" y="301" text-anchor="middle">Populate page cache</text>
+<rect class="v-core" x="390" y="277" width="208" height="38" rx="7"/>
+<text class="v-small" x="494" y="301" text-anchor="middle">Copy bytes to userspace</text>
+<rect class="v-panel" x="390" y="350" width="208" height="42" rx="7"/>
+<text class="v-small" x="494" y="376" text-anchor="middle">Hello World</text>
+<path class="edge" d="M195 34H233" marker-end="url(#deep-fig-6-arrow)"/>
+<path class="edge" d="M351 34H390" marker-end="url(#deep-fig-6-arrow)"/>
+<path class="edge" d="M494 56V84" marker-end="url(#deep-fig-6-arrow)"/>
+<path class="edge" d="M390 106H136V153" marker-end="url(#deep-fig-6-arrow)"/>
+<text class="edge-label" x="260" y="98" text-anchor="middle">no</text>
+<path class="edge" d="M494 128V277" marker-end="url(#deep-fig-6-arrow)"/>
+<text class="edge-label" x="516" y="184" text-anchor="middle">yes</text>
+<path class="edge" d="M136 191V215" marker-end="url(#deep-fig-6-arrow)"/>
+<path class="edge" d="M136 253V277" marker-end="url(#deep-fig-6-arrow)"/>
+<path class="edge" d="M236 296H390" marker-end="url(#deep-fig-6-arrow)"/>
+<path class="edge" d="M494 315V350" marker-end="url(#deep-fig-6-arrow)"/>
+</svg>
+</div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<figcaption id="deep-fig-6-caption">The hit and miss paths meet before bytes are copied to the caller.</figcaption>
+</figure>
+<p>For ordinary buffered I/O, subsequent reads can be served entirely from RAM.</p>
+<h3 id="deep-three-different-caches">Three different caches</h3><p>Linux uses three important caches in this process.</p>
+<div class="table-scroll obj-table" data-object="comparison" data-source="deep-table-9" role="region" aria-label="What each cache avoids" tabindex="0"><table><caption>What each cache avoids</caption>
+<thead>
+<tr>
+<th scope="col">Cache</th>
+<th scope="col">Stores</th>
+<th scope="col">Avoids</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">Dentry cache (<code>dcache</code>)</th>
+<td>Names, parents and inode associations</td>
+<td>Repeated directory lookups</td>
+</tr>
+<tr>
+<th scope="row">Inode cache</th>
+<td>Filesystem object metadata</td>
+<td>Repeated inode table reads</td>
+</tr>
+<tr>
+<th scope="row">Page cache</th>
+<td>File and directory data</td>
+<td>Repeated data block reads</td>
+</tr>
+</tbody>
+</table></div>
+<p>Consider running the same command twice.</p>
+<div class="obj-code" data-object="code" data-source="deep-code-13"><p class="obj-label">Read notes.txt twice</p><pre aria-label="Read notes.txt twice" tabindex="0"><code class="language-bash">cat /home/user/notes.txt
+cat /home/user/notes.txt
+</code></pre></div>
+<p>Assuming initially cold caches, the two executions may differ as follows.</p>
+<div class="table-scroll obj-table" data-object="comparison" data-source="deep-table-10" role="region" aria-label="Reading the same file twice" tabindex="0"><table><caption>Reading the same file twice</caption>
+<thead>
+<tr>
+<th scope="col">Operation</th>
+<th scope="col">First execution</th>
+<th scope="col">Second execution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">Resolve pathname</th>
+<td>Filesystem lookup</td>
+<td>Dentry cache</td>
+</tr>
+<tr>
+<th scope="row">Obtain metadata</th>
+<td>Inode loading</td>
+<td>Inode cache</td>
+</tr>
+<tr>
+<th scope="row">Read contents</th>
+<td>Storage I/O</td>
+<td>Page cache</td>
+</tr>
+<tr>
+<th scope="row">Physical disk access</th>
+<td>Usually required</td>
+<td>Potentially none</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="deep-what-changes-during-filesystem-operations">What changes during filesystem operations?</h3><p>Understanding which structures change makes the architecture particularly clear.</p>
+<p>Assume successful operations within the same filesystem, with no destination file to replace during the rename.</p>
+<div class="table-scroll obj-table" data-object="comparison" data-source="deep-table-11" role="region" aria-label="What changes for each filesystem operation" tabindex="0"><table><caption>What changes for each filesystem operation</caption>
+<thead>
+<tr>
+<th scope="col">Operation</th>
+<th scope="col">Directory entries</th>
+<th scope="col">Inodes</th>
+<th scope="col">File data blocks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row"><code>touch new.txt</code> on a missing file</th>
+<td>Create entry</td>
+<td>Allocate inode</td>
+<td>Usually none</td>
+</tr>
+<tr>
+<th scope="row"><code>mkdir documents</code></th>
+<td>Create entry and directory records</td>
+<td>Allocate directory inode</td>
+<td>Usually allocate directory storage</td>
+</tr>
+<tr>
+<th scope="row"><code>echo Hello &gt; new.txt</code> on an existing file</th>
+<td>Unchanged</td>
+<td>Update metadata</td>
+<td>Write data</td>
+</tr>
+<tr>
+<th scope="row"><code>mv new.txt old.txt</code></th>
+<td>Rename entry</td>
+<td>Preserve inode number</td>
+<td>Unchanged</td>
+</tr>
+<tr>
+<th scope="row"><code>ln old.txt link.txt</code></th>
+<td>Create another entry</td>
+<td>Increment link count</td>
+<td>Unchanged</td>
+</tr>
+<tr>
+<th scope="row"><code>chmod 600 old.txt</code></th>
+<td>Unchanged</td>
+<td>Update permissions</td>
+<td>Unchanged</td>
+</tr>
+<tr>
+<th scope="row"><code>rm link.txt</code></th>
+<td>Remove entry</td>
+<td>Decrement link count</td>
+<td>Unchanged if other links remain</td>
+</tr>
+<tr>
+<th scope="row"><code>rm old.txt</code></th>
+<td>Remove last entry</td>
+<td>Eventually release inode</td>
+<td>Eventually release blocks</td>
+</tr>
+</tbody>
+</table></div>
+<p>After the last name is removed, the inode and storage remain available until the last open reference is gone.</p>
+<h3 id="deep-final-mental-model">Final mental model</h3><p>There are two fundamental relationships to remember.</p>
+<h4 id="deep-filesystem--persistent-representation">Filesystem — persistent representation</h4>
+<figure class="lesson-diagram vector-figure" data-object="topology" data-source="deep-fig-7" aria-labelledby="deep-fig-7-caption">
+<strong class="diagram-title obj-label">On disk: the name leads through a directory block</strong>
+<div class="vector-scroll obj-scroll" role="region" tabindex="0" aria-labelledby="deep-fig-7-caption">
+<svg class="vector-diagram obj-svg" role="img" aria-labelledby="deep-fig-7-title deep-fig-7-desc" viewBox="0 0 630 199" width="630" height="199" style="--obj-svg-min:630px" xmlns="http://www.w3.org/2000/svg">
+<title id="deep-fig-7-title">On disk: the name leads through a directory block</title><desc id="deep-fig-7-desc">A directory inode maps directory data blocks that contain the directory entry. The entry references a file inode by number, and that inode maps file data blocks using extents.</desc>
+<defs><marker id="deep-fig-7-arrow" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" refX="7" refY="4" orient="auto-start-reverse"><path class="arrow" d="M0 0 L8 4 L0 8 Z"/></marker></defs>
+<rect class="v-soft" x="187" y="38" width="190" height="92" rx="9"/><text class="v-tag" x="199" y="57">DIRECTORY DATA BLOCKS</text>
+<rect class="v-core" x="20" y="55" width="135" height="60" rx="7"/>
+<text class="v-small" x="87.5" y="90" text-anchor="middle">Directory inode</text>
+<rect class="v-focus" x="206" y="59" width="153" height="48" rx="7"/>
+<text class="v-small" x="282.5" y="88" text-anchor="middle">Directory entry</text>
+<rect class="v-core" x="422" y="55" width="150" height="60" rx="7"/>
+<text class="v-small" x="497" y="90" text-anchor="middle">File inode</text>
+<rect class="v-panel" x="422" y="150" width="150" height="38" rx="7"/>
+<text class="v-small" x="497" y="174" text-anchor="middle">File data blocks</text>
+<path class="edge" d="M155 83H206" marker-end="url(#deep-fig-7-arrow)"/>
+<text class="edge-label" x="174" y="75" text-anchor="middle">maps</text>
+<path class="edge" d="M359 83H422" marker-end="url(#deep-fig-7-arrow)"/>
+<text class="edge-label" x="392" y="75" text-anchor="middle">inode #</text>
+<path class="edge" d="M497 115V150" marker-end="url(#deep-fig-7-arrow)"/>
+<text class="edge-label" x="527" y="137" text-anchor="middle">extents</text>
+</svg>
+</div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<figcaption id="deep-fig-7-caption">The directory record holds a number; the file inode maps the file’s blocks.</figcaption>
+</figure>
+<h4 id="deep-kernel--runtime-representation">Kernel — runtime representation</h4>
+<figure class="lesson-diagram vector-figure" data-object="topology" data-source="deep-fig-8" aria-labelledby="deep-fig-8-caption">
+<strong class="diagram-title obj-label">In RAM: names and inodes are separate objects</strong>
+<div class="vector-scroll obj-scroll" role="region" tabindex="0" aria-labelledby="deep-fig-8-caption">
+<svg class="vector-diagram obj-svg" role="img" aria-labelledby="deep-fig-8-title deep-fig-8-desc" viewBox="0 0 610 160" width="610" height="160" style="--obj-svg-min:610px" xmlns="http://www.w3.org/2000/svg">
+<title id="deep-fig-8-title">In RAM: names and inodes are separate objects</title><desc id="deep-fig-8-desc">The file dentry has d_parent pointing to the parent dentry and d_inode pointing to the file inode. The parent dentry points to a directory inode. The file inode has i_mapping leading to its page cache.</desc>
+<defs><marker id="deep-fig-8-arrow" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" refX="7" refY="4" orient="auto-start-reverse"><path class="arrow" d="M0 0 L8 4 L0 8 Z"/></marker></defs>
+<rect class="v-focus" x="18" y="20" width="130" height="38" rx="7"/>
+<text class="v-small" x="83" y="44" text-anchor="middle">Parent dentry</text>
+<rect class="v-focus" x="18" y="104" width="130" height="38" rx="7"/>
+<text class="v-small" x="83" y="128" text-anchor="middle">File dentry</text>
+<rect class="v-core" x="218" y="20" width="130" height="38" rx="7"/>
+<text class="v-small" x="283" y="44" text-anchor="middle">Directory inode</text>
+<rect class="v-core" x="218" y="104" width="130" height="38" rx="7"/>
+<text class="v-small" x="283" y="128" text-anchor="middle">File inode</text>
+<rect class="v-panel" x="436" y="104" width="154" height="38" rx="7"/>
+<text class="v-small" x="513" y="128" text-anchor="middle">Page cache</text>
+<path class="edge" d="M83 104V58" marker-end="url(#deep-fig-8-arrow)"/>
+<text class="edge-label" x="119" y="84" text-anchor="middle">d_parent</text>
+<path class="edge" d="M148 39H218" marker-end="url(#deep-fig-8-arrow)"/>
+<text class="edge-label" x="183" y="31" text-anchor="middle">d_inode</text>
+<path class="edge" d="M148 123H218" marker-end="url(#deep-fig-8-arrow)"/>
+<text class="edge-label" x="183" y="115" text-anchor="middle">d_inode</text>
+<path class="edge" d="M348 123H436" marker-end="url(#deep-fig-8-arrow)"/>
+<text class="edge-label" x="392" y="115" text-anchor="middle">i_mapping</text>
+</svg>
+</div>
+<p class="vector-hint">Scroll the diagram horizontally to follow every connection.</p>
+<figcaption id="deep-fig-8-caption">A file dentry refers to both its parent dentry and the file inode.</figcaption>
+</figure>
+<h4 id="deep-the-most-important-conclusions">The most important conclusions</h4>
+<ul>
+<li>A <strong>directory</strong> is a filesystem object containing directory entries.</li>
+<li>A <strong>directory entry</strong> associates a name with an inode number.</li>
+<li>An <strong>inode</strong> describes a filesystem object and how to locate its data.</li>
+<li>A <strong>data block</strong> stores directory records, file contents or filesystem metadata, depending on its purpose.</li>
+<li>A <strong>dentry</strong> is a kernel object representing a name within a parent directory.</li>
+<li>The <strong>VFS</strong> connects these objects and provides a uniform interface to applications across different filesystems.</li>
+</ul>
 </section><footer class="footer"><span>Linux fieldnotes</span><a href="02-shell-and-text-tools.html">← Lesson 02</a><a href="04-root-directory-tree.html">Lesson 04 →</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>
